@@ -46,7 +46,7 @@
  const ps=document.createElement('div');ps.id='pstate';document.body.appendChild(ps);
  const pop=document.createElement('div');pop.id='apop';pop.innerHTML='<div class="sh"><div class="hd">行動・変装<span id="apX">閉じる</span></div><div class="cts" id="apC"></div><div class="gd" id="apG"></div></div>';document.body.appendChild(pop);
  const $=q=>pad.querySelector(q);
- const STN={stand:'立ち',crouch:'しゃがみ',prone:'伏せ'},WPN={hg:'拳銃',rf:'ライフル'},MVN={stand:{idle:'',turn:'向きを変える',walk:'歩く',run:'走る',cov:'壁に張り付き',covm:'壁沿いに移動'},crouch:{idle:'',turn:'向きを変える',walk:'しゃがみ歩き',run:'しゃがみダッシュ',cwend:'壁の端',cwidle:'壁際'},prone:{idle:'',turn:'向きを変える',walk:'ほふく前進',run:'速いほふく'}};
+ const STN={stand:'立ち',crouch:'しゃがみ',prone:'伏せ'},WPN={hg:'拳銃',rf:'ライフル'},MVN={stand:{idle:'',turn:'向きを変える',walk:'歩く',run:'走る',cov:'壁に張り付き',covm:'壁沿いに移動',caturn:'角へ',caim:'角で'},crouch:{idle:'',turn:'向きを変える',walk:'しゃがみ歩き',run:'しゃがみダッシュ',cwend:'壁の端',cwidle:'壁際',cwwalk:'壁沿いに移動',cwturn:'壁際で向きを変える',caturn:'角へ',caim:'角で'},prone:{idle:'',turn:'向きを変える',walk:'ほふく前進',run:'速いほふく'}};
  let lastTxt='';
  window.padRefresh=()=>{pad.querySelectorAll('[data-st]').forEach(b=>b.classList.toggle('on',b.dataset.st===PAD.st));
   pad.querySelectorAll('[data-wp]').forEach(b=>b.classList.toggle('on',(b.dataset.wp||null)===PAD.wp));

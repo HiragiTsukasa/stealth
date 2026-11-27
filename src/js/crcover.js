@@ -7,7 +7,8 @@ function lowStep(t,P,o=LOWSTEP,f=1){const TS=o.TS,FZ=o.FZ*f,BZ=o.BZ*f,D=FZ-BZ;co
  const a=(w-.15)/.75,X=D*_ss(a);P.scroll=D*_dss(a)/(.75*TS);
  const b=(w-.25)/.62,sw=_ss(b),lift=o.lift*Math.sin(Math.PI*Math.min(1,Math.max(0,b)));
  const zSt=FZ-X,zSw=BZ+2*D*sw-X;
- const pitSt=o.pit*Math.min(1,Math.max(0,(-zSt+.02)/.16)),pitSw=o.pit*(1-_ss(b*1.4));
+ // かかとの上がり（つま先を軸に）: 後ろの足ほど上がる。振り出す足は、支えていた最後の角度（後ろの端 BZ での角度）から下ろしていく（歩の切り替わりで角度が飛ばない）
+ const pitOf=z=>o.pit*Math.min(1,Math.max(0,(-z+.02)/.16));const pitSt=pitOf(zSt),pitSw=pitOf(BZ)*(1-_ss(b*1.4));
  const fp=(x,yaw,q)=>[x,q[0],yaw,q[1],'toe',q[2]];const st=[zSt,pitSt,0],swg=[zSw,pitSw,lift];
  if(swR){P.fR=fp(-.08,-.12,swg);P.fL=fp(.08,.12,st);}else{P.fL=fp(.08,.12,swg);P.fR=fp(-.08,-.12,st);}
  P.h=o.h+o.hr*Math.sin(Math.PI*Math.min(1,Math.max(0,(w-.18)/.78)));P.prz=.03*(swR?1:-1)*Math.sin(Math.PI*Math.min(1,Math.max(0,b)));

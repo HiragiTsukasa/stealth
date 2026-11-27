@@ -18,11 +18,11 @@
 | mot2.js | 姿勢を解く仕組み（solveP、DEF_POSE、C2 で作るクリップ） |
 | clips2.js | モーションの数々（壁際 WALLP、片膝 KNEEL、銃の構え weaponLayer など） |
 | crcover.js | 低いしゃがみ歩き、しゃがみ壁際のモーション |
-| pad.js | 操作（スティック・姿勢・武器・構え）と動きの帯（idle / turn / walk / run など）の切り替え |
-| carry.js | 銃の持ち方（下げ carryPose、ライフルの構え shoulderRifle、padWeapon） |
-| cover.js | 立ちの張り付き（COV）、しゃがみ壁際（CW） |
+| pad.js | 操作（スティック・姿勢・武器・構え）、動きの帯の切り替え、補間の段、体と銃の振り分け（padLower2 / padWeapon。姿勢の唯一の入口）。毎フレームの処理の順番はこのファイルの先頭に書いてある |
+| carry.js | 普段の体と銃（baseLower / baseWeapon）、銃の持ち方（下げ carryPose、ライフルの構え shoulderRifle）、伏せ |
+| cover.js | 壁際の状態を 1 か所で管理（wallPre / wallBand / wallPost）: 立ちの張り付き（COV）、しゃがみ壁際（CW）、角で構えるへの出入り、壁際でのスティックの読み方 |
 | wallaim.js | 壁際から構える案のモーション（案の比較ページ用） |
-| cornaim.js | 壁の角で構える（案C、CA）、張り付き中の構え禁止 |
+| cornaim.js | 壁の角で構える（案C、CA）の関数、張り付き中の構え禁止（caLock） |
 | padui.js | 画面のボタン |
 | tps.js | TPS の地形・移動・当たり判定 |
 | cammodes.js | カメラ（追従、構えの肩越し、壁際の画角、のぞきの回り込み） |
@@ -32,13 +32,22 @@
 python3 build/build3.py        # → dist/disguise-v26.html（モーション一覧の画面）
 python3 build/build_pp.py      # → dist/posture-proto.html（TPS で操作するプロト）
 python3 build/build_review_wa.py  # → dist/review-wallaim.html（壁際から構える 案の比較）
+python3 build/build_review_covhold.py  # → dist/review-covhold.html（張り付き中の拳銃の持ち方 案の比較）
 ```
 build_pp.py は dist/disguise-v26.html を読むので、build3.py を先に実行する。
+
+## 作りの約束
+- あとから読み込むファイルで関数を包み直さない（上書きしない）。新しい状態は pad.js の振り分けと cover.js の wallPre に書き足す
+- 姿勢が変わる条件は PAD.key（姿勢・帯・武器・構え・壁の側）に入れる。key が変われば補間を通る。key を変えずにグローバルな値で姿勢を切り替えると、ポンと飛ぶ
 
 ## 確認（テスト）
 1. `.serve/` を作り、その中で `npm install three@0.160.0`（CDN の代わりにローカルの three を使うため）
 2. `pip install playwright` と Chrome を用意
 3. `bash tests/mk.sh dist/posture-proto.html` で `.serve/index.html` を作り、`bash tests/srv.sh` で 8765 番にサーバーを立てる
 4. 例: `python3 tests/catest.py rf stand 11 0 -1`（ライフル・立ちで壁の端まで行って角で構える）、`python3 tests/lktest.py rf stand`（張り付き中の視点と構え禁止）
-- テストスクリプトは以前の環境（/tmp）から移したもの。パスが合わないところは直してよい
+5. 実際の操作で確かめる（2026-11-27 から）: `FAST=1 bash tests/mk.sh dist/posture-proto.html` のあと
+   - `python3 tests/play.py <素手|hg|rf> <stand|crouch> <wall|free>` … 画面のスティックとボタンを本物のタッチで押して、壁際の一連の流れ（wall）や普段の動き（free）を確かめる。飛び（1 フレームだけ極端に動いたところ）とカメラの速さも数える
+   - `bash tests/runall.sh [wall|free|all]` … 6 通り（立ち/しゃがみ × 素手/拳銃/ライフル）をまとめて回す。結果は `.serve/play_*.txt`
+   - FAST=1 は描画だけを軽くする（解像度 1/2・影 512・アンチエイリアスなし）。見た目のスクリーンショットは FAST なしで作り直して撮る
+- tests/ の古いスクリプト（catest.py など）は以前の環境から移したもの。パスが合わないところは直してよい
 - ヘッドレスの描画は遅く、ゲーム内の時間がゆっくり進むので、待ち時間は長めにとる

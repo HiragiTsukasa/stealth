@@ -15,6 +15,8 @@ R("function S0(){return{","function S0(){return{fin:0,pxo:0,pzo:0,chq:[0,0,0],")
 R("B.chest.rotation.x=s.spine||0;if(!window.__noBend)bendAll(s.spine||0);","{const c=s.chq||[0,0,0];B.chest.rotation.set((s.spine||0)+c[0],c[1],c[2]);if(!window.__noBend)bendQ(B.chest.quaternion);}")
 R("B.pelvis.position.y=s.py;","B.pelvis.position.set(s.pxo||0,s.py,s.pzo||0);")
 R("propDirty=false;GS=","propDirty=false;FG=null;GS=")
+# 腕の IK で使った肘の向きを記録（補間で腕を解き直すため。以前は carry.js で armIK を包み直していた）
+R("function armIK(s,k,T,pole,qd){","function armIK(s,k,T,pole,qd){s['_pole'+k]=pole?pole.slice():null;")
 R('floor.material.map.offset.y-=s.scroll*dt/(2.2/6);','floor.material.map.offset.y-=s.scroll*dt/(2.2/6);floor.material.map.offset.x+=(s.scrollX||0)*dt/(2.2/6);')
 R("B.foreR.add(tray);","B.foreR.add(tray);(window.HELD=window.HELD||[]).push(tray);")
 R("B.foreL.add(cb);","B.foreL.add(cb);(window.HELD=window.HELD||[]).push(cb);")

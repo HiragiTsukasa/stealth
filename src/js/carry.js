@@ -43,7 +43,14 @@ const CARRY={
      // 低いしゃがみ歩き（背中ほぼ水平）: 胸の下、肩の真下あたりで両手で持ち、銃口は前下へ
      crlow:{w:1,g:[-.04,-.07,.23],d:[0,-.5,.87],up:[0,.87,.5],ext:1.3,pR:[-.5,-.6,-.2],pL:[.5,-.6,-.2]}}};
 CARRY.rf.crlow=CARRY.rf.crouch;
-function carryPose(s,t,o){foldChest(s);const key=o.st==='crouch'?((o.mv==='walk'||o.mv==='turn'||o.mv==='cwidle'||o.mv==='cwend')?'crlow':'crouch'):o.mv==='run'?'run':'stand';const C=CARRY[o.wp][key];
+// 立ちの張り付き中の拳銃の持ち方（案。COVHOLD.hg で選ぶ。プレビュー: dist/review-covhold.html）
+//  A: 普段と同じ（両手で腰の前に下げる） B: 胸元に引く（両手、銃口は前下） C: 片手で体の横に下げ、反対の手のひらは壁に
+CARRY.hgcov={A:CARRY.hg.stand,
+ B:{w:1,g:[-.05,.15,.17],d:[0,-.62,.78],up:[0,.78,.62],ext:1.3,pR:[-.7,-.7,-.3],pL:[.7,-.7,-.3]},
+ C:{w:1,g:[-.21,-.13,.02],d:[.02,-.97,.24],up:[0,.24,.97],ext:1.3,pR:[-.4,.2,-1],one:true}};
+window.COVHOLD={hg:'A'};
+// low: 持ち方を外から渡すとき。ライフルは しゃがみ・横持ちの形（角で構える前後のローレディ、案の比較ページ）、拳銃は CARRY.hg と同じ形の表（張り付き中）。o.ws があれば しゃがみ壁際（壁の側）
+function carryPose(s,t,o,low){foldChest(s);const key=o.st==='crouch'?((o.mv==='walk'||o.mv==='turn'||o.mv==='cwidle'||o.mv==='cwend')?'crlow':'crouch'):o.mv==='run'?'run':'stand';const C=(o.wp==='hg'&&low)||CARRY[o.wp][key];
  // gentle sway so the gun is carried, not bolted to the chest
  const sw=Math.sin(t*2.1)*.006;
  let q=qc2p(s,qBasis(C.d,C.up));let P=c2p(s,new V3(C.g[0],C.g[1]+sw,C.g[2]));
@@ -53,7 +60,7 @@ function carryPose(s,t,o){foldChest(s);const key=o.st==='crouch'?((o.mv==='walk'
   const lf=key==='run'?Math.max(0,(s.lean||0)-.15):0;let qx=new THREE.Quaternion().setFromAxisAngle(new V3(1,0,0),lf*.8);
   // 低いしゃがみ歩き: 立ちと同じ「体の前で横に持つ」形を、倒した上体と一緒に前へ倒す（腰を軸に胸の傾きぶん回す）
   // 低いしゃがみ歩き: 膝より前（首の下あたり）で横に持つ。銃身は左へ、少し下・少し前。位置と向きは水平な腰の向き基準で直接決める
-  const LOW=window.RFLOW||((window.CW&&CW.on)?{g:[-.05,-.07,.32],d:[-.18*CW.side,-.28,.94],up:[0,.95,.3]}:{g:[-.03,-.08,.33],d:[.93,-.15,.33],up:[0,.6,.8]});// 壁際は銃身を前へ（壁と反対へ少し）
+  const LOW=low||(o.ws?{g:[-.05,-.07,.32],d:[-.18*o.ws,-.28,.94],up:[0,.95,.3]}:{g:[-.03,-.08,.33],d:[.93,-.15,.33],up:[0,.6,.8]});// 壁際は銃身を前へ（壁と反対へ少し）
   const qW=key==='crlow'?qy.clone().multiply(qBasis(LOW.d,LOW.up)):qy.clone().multiply(qx).multiply(qBasis(K.d,[.42,.78,.45]));q=qw2p(s,qW);
   const g=new V3(...(key==='crlow'?LOW.g:K.g));g.z+=lf*.5;g.y-=lf*.12;const Pw=g.applyQuaternion(qy).add(pelPos(s));Pw.y+=sw;
   let Pg=gunFromGrip('rf',q,w2p(s,Pw));const my=muzzleY(s,q,Pg,'rf');if(my<.04)Pg.add(new V3(0,.04-my,0).applyQuaternion(pelQ(s).invert()));
@@ -209,8 +216,9 @@ const RF_ST=-.6,RF_KN=-.45;
 function rfAimLower(s,t,o){const br=Math.sin(t*TAU2/4.5);
  if(o.st==='stand'){const P={...DEF_POSE,h:.965,lean:.1,pry:RF_ST,fL:rotF([.075,.13,.3,0,'mid'],RF_ST,0),fR:rotF([-.085,-.13,-.75,0,'mid'],RF_ST,0),kL:[.3,0],kR:[-.35,0],ch:[.0-.006*br,0,0],lv:1};solveP(s,P);}
  else{const P={...DEF_POSE,...KNEEL,h:kneelH(.12),lean:.12,pry:RF_KN,fL:rotF(KNEEL.fL,RF_KN,0),fR:rotF(KNEEL.fR,RF_KN,0)};solveP(s,P);}}
-function padLower2(s,t,o){if(o.st==='prone'){proneLower(s,t,o);return;}if(o.wp==='rf'&&o.mv==='idle'){rfAimLower(s,t,o);return;}padLower(s,t,o);}
-function padWeapon(s,t,o){if(!o.wp)return;if(o.st==='prone'){proneWeapon(s,t,o);return;}if(o.md==='low'){carryPose(s,t,o);return;}
+// 普段の姿勢（壁際・角の姿勢は pad.js の振り分けが受け持つ）
+function baseLower(s,t,o){if(o.st==='prone'){proneLower(s,t,o);return;}if(o.wp==='rf'&&o.mv==='idle'){rfAimLower(s,t,o);return;}padLower(s,t,o);}
+function baseWeapon(s,t,o){if(!o.wp)return;if(o.st==='prone'){proneWeapon(s,t,o);return;}if(o.md==='low'){carryPose(s,t,o);return;}
  if(o.wp==='rf'){const r=o.md==='fire'?recoil('rf',t):0;
   if(o.mv==='idle'){foldChest(s);if(o.st==='crouch')s.spine=(s.spine||0)-.05;else s.spine=(s.spine||0)*.5;s.poleL=o.st==='crouch'?[.25,-1,.2]:[.3,-1,.05];}
   else{if(o.st==='crouch'){foldChest(s);s.spine-=.1;}else settleForAim(s,o.st);s.poleL=[.3,-1,.05];}
@@ -219,8 +227,7 @@ function padWeapon(s,t,o){if(!o.wp)return;if(o.st==='prone'){proneWeapon(s,t,o);
 // catalog clips use the same postures
 if(CLIPS.prone)CLIPS.prone.pose=(t,s)=>{const P={...DEF_POSE,...PRB};const b=Math.sin(t*TAU2/4);P.ch=[P.ch[0]-.01*b,0,0];P.hd=[-.05,.2*Math.sin(Math.PI*t/4)**2,0];solveP(s,P);};
 if(CLIPS.crawl){CLIPS.crawl.pose=(t,s)=>{const P={...DEF_POSE,...PRB};lowCrawl(t,P);solveP(s,P);};CLIPS.crawl.dur=LC.T*2;}
-if(CLIPS.prone_shoot)CLIPS.prone_shoot.pose=(t,s)=>{solveP(s,{...DEF_POSE,...PRA_RF});foldChest(s);s.neck=[-.9,0,0];s.poleR=[-.6,.1,1];s.poleL=[.3,.2,1];scopePose(s,Math.exp(-since(SHB,t)*24));};
-for(const[id,,o]of COMBOS)if(CLIPS[id])CLIPS[id].pose=(t,s)=>{const r=S0();padLower2(r,t,o);padWeapon(r,t,o);Object.assign(s,r);};
+for(const[id,,o]of COMBOS)if(CLIPS[id])CLIPS[id].pose=(t,s)=>{const r=S0();baseLower(r,t,o);baseWeapon(r,t,o);Object.assign(s,r);};
 // catalog rifle clips use the same shouldered hold (the old eye-locked scopePose put the rifle through the big head)
 if(CLIPS.prone_shoot)CLIPS.prone_shoot.pose=(t,s)=>{solveP(s,{...DEF_POSE,...PRA_RF});foldChest(s);shoulderRifle(s,Math.exp(-since(SHB,t)*24),SR_PRONE);};
 if(CLIPS.tranq)CLIPS.tranq.pose=(t,s)=>{rfAimLower(s,t,{st:'crouch'});foldChest(s);s.spine=(s.spine||0)-.05;s.poleL=[.25,-1,.2];shoulderRifle(s,Math.exp(-since(SHT,t)*10)*1.6);};
@@ -257,11 +264,10 @@ function proneScope(s,r){const G=GUN.rf;const ext=Math.max(1,.85/PROP.arms);s.ar
   armIKF(s,'R',T.R.W,dn.clone().add(new V3(-.45,0,0)).toArray(),T.R.qd,.035);armIKF(s,'L',T.L.W,dn.clone().add(new V3(.45,0,0)).toArray(),T.L.qd,.035);}finally{LU=LU0;LF=LF0;}
  const e=new THREE.Euler().setFromQuaternion(q,'YXZ');s.gunType='rf';s.gunP=[P.x,P.y,P.z];s.gunR=[e.x,e.y,e.z];s.gripL=1;s.gripR=1;s.gunHold=null;}
 
-// remember the elbow pole of every arm IK so blends can re-solve the arms consistently
-armIK=(orig=>function(s,k,T,pole,qd){s['_pole'+k]=pole?pole.slice():null;return orig(s,k,T,pole,qd);})(armIK);
+// 腕の IK で使った肘の向き（_poleL / _poleR）は、土台の armIK が記録する（build3.py で差し込み）。補間で腕を解き直すときに使う
 // while blending between two poses that both hold the same gun, blend the gun itself and put the hands back on it
 // (blending joint angles alone lets the hands drift off the gun)
-window.gunBlendFix=function(r,a,b,e){const ty=b.gunType;if(!ty||a.gunType!==ty||!a.gunP||!b.gunP||!a.gunR||!b.gunR)return;
+function gunBlendFix(r,a,b,e){const ty=b.gunType;if(!ty||a.gunType!==ty||!a.gunP||!b.gunP||!a.gunR||!b.gunR)return;
  const qa=new THREE.Quaternion().setFromEuler(new THREE.Euler(a.gunR[0],a.gunR[1],a.gunR[2]||0,'YXZ')),qb=new THREE.Quaternion().setFromEuler(new THREE.Euler(b.gunR[0],b.gunR[1],b.gunR[2]||0,'YXZ'));
  const q=qa.clone().slerp(qb,e);const P=new V3(...a.gunP).lerp(new V3(...b.gunP),e);const eu=new THREE.Euler().setFromQuaternion(q,'YXZ');r.gunP=[P.x,P.y,P.z];r.gunR=[eu.x,eu.y,eu.z];r.gunType=ty;
  const ext=r.armExt||1;withExt(ext,()=>{const T=gunTargets(r,GUN[ty],q,P);for(const k of['R','L']){if((a['grip'+k]||0)<.5||(b['grip'+k]||0)<.5)continue;const pa=a['_pole'+k],pb=b['_pole'+k];if(!pa||!pb)continue;
@@ -273,8 +279,9 @@ function headLookWorld(s,pitchDown=0){const Qp=pelQ(s);const c=s.chq||[0,0,0];co
 
 // head held steady in the world (vestibular / gaze stabilisation): keeps looking toward the head-lead direction with only a small
 // share of the trunk's yaw / roll leaking through; pitch keeps the pose's own gaze. Not applied while aiming (head is on the sights).
-function headSteady(s,o){if(o.wp&&o.md!=='low')return;if(o.mv==='cov'||o.mv==='covm'||o.mv==='cwend'||o.mv==='cwidle')return;// in cover the head turns on purpose (looking along the wall / round the corner)
-if(!s.head||!s.neck)return;
+// 使うかどうか（構え中・壁際・角では使わない。壁際では頭はわざと壁沿いや角の向こうへ向ける）。切り替えは pad.js の重み PAD.hsw でなめらかに
+function headSteadyOn(o){if(o.wp&&o.md!=='low')return false;return!['cov','covm','cwend','cwidle','caim'].includes(o.mv);}
+function headSteady(s){if(!s.head||!s.neck)return;
  const Qp=pelQ(s);const c=s.chq||[0,0,0];const Qc=new THREE.Quaternion().setFromEuler(new THREE.Euler((s.spine||0)+c[0],c[1],c[2]));
  const Qn=new THREE.Quaternion().setFromEuler(new THREE.Euler(...s.neck));const Qh=new THREE.Quaternion().setFromEuler(new THREE.Euler(...s.head));
  const Qpar=Qp.clone().multiply(Qc).multiply(Qn);const cur=new THREE.Euler().setFromQuaternion(Qpar.clone().multiply(Qh),'YXZ');

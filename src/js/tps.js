@@ -34,7 +34,7 @@
   // しゃがみは上体を前へ倒すので、体の前（頭・持っている銃）にも当たり判定を置く
   if(PAD.sst==='crouch'&&!(window.CA&&CA.on)){const fx=Math.sin(a),fz=Math.cos(a),FO=window.CRFO??.22;for(let it=0;it<2;it++)for(const b of TPS.boxes){if(b.h<.2)continue;const qx=P.x+fx*FO,qz=P.z+fz*FO;
    const cx=Math.max(b.x0,Math.min(qx,b.x1)),cz=Math.max(b.z0,Math.min(qz,b.z1));const dx=qx-cx,dz=qz-cz,d=Math.hypot(dx,dz);if(d<R&&d>1e-6){P.x+=dx/d*(R-d);P.z+=dz/d*(R-d);}}}
-  if(window.COVpost)COVpost(P,dt);
+  wallPost(P,dt);// 壁際の位置合わせ（cover.js）
   root.position.x+=P.x;root.position.z+=P.z;
   key.position.set(P.x+KO.x,KO.y,P.z+KO.z);key.target.position.set(P.x,0,P.z);
   // camera follows the body (the user can still orbit by dragging); aiming swings it behind the shoulder

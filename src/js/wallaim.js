@@ -49,15 +49,15 @@
  function gunLayer(s,t,st,wp,g,kneel,lr){if(!wp)return s;
   // 下げた持ち方: しゃがみは壁際と同じく銃口を前へ。立ちのライフルは、壁際では胸の前で横持ち、壁から出たら銃口を前下へ向けた「ローレディ」（横持ちのままだと壁に当たる）
   const carry=(mode)=>{const a=structuredClone(s);const py=WA.PYA??.35;
-   window.RFLOW=st==='crouch'?{g:[-.05,-.07,.32],d:[-.18,-.28,.94],up:[0,.95,.3]}:{g:[-.03,.1,.2],d:[Math.sin(py)*.86,-.5,Math.cos(py)*.86],up:[0,.86,.5]};
-   const lowR=wp==='rf'&&(st==='crouch'||mode);try{carryPose(a,t,{wp,md:'low',st:lowR?'crouch':st,mv:lowR?'cwidle':(st==='stand'?'idle':'cwidle')});}finally{window.RFLOW=null;}return a;};
-  let a;if(st==='stand'&&wp==='rf'&&lr>0){const a0=carry(0),a1=carry(1);if(lr>=1)a=a1;else{a=blendS(a0,a1,lr);if(window.gunBlendFix)gunBlendFix(a,a0,a1,lr);}}else a=carry(0);
+   const LOW=st==='crouch'?{g:[-.05,-.07,.32],d:[-.18,-.28,.94],up:[0,.95,.3]}:{g:[-.03,.1,.2],d:[Math.sin(py)*.86,-.5,Math.cos(py)*.86],up:[0,.86,.5]};
+   const lowR=wp==='rf'&&(st==='crouch'||mode);carryPose(a,t,{wp,md:'low',st:lowR?'crouch':st,mv:lowR?'cwidle':(st==='stand'?'idle':'cwidle')},wp==='rf'?LOW:null);return a;};
+  let a;if(st==='stand'&&wp==='rf'&&lr>0){const a0=carry(0),a1=carry(1);if(lr>=1)a=a1;else{a=blendS(a0,a1,lr);gunBlendFix(a,a0,a1,lr);}}else a=carry(0);
   if(g<=0)return a;
   const b=structuredClone(s);
   if(wp==='rf'){foldChest(b);b.gunRoll=(WA.GR??1)*(s._prz||0);if(kneel)b.spine=(b.spine||0)-.05;else b.spine=(b.spine||0)*.5;b.poleL=kneel?[.25,-1,.2]:[.3,-1,.05];shoulderRifle(b,0);}
   else weaponLayer(b,t,{wp:'hg',md:'aim',mv:'idle',st:kneel?'crouch':'stand'});
   if(g>=1)return b;const r=blendS(a,b,g);
-  if(window.gunBlendFix){const mid=b.gunR?{...b,gunR:[b.gunR[0]+.15,b.gunR[1],b.gunR[2]||0],gunP:[b.gunP[0],b.gunP[1]-.05,b.gunP[2]-.03]}:b;if(g<.5)gunBlendFix(r,a,mid,ss(g*2));else gunBlendFix(r,mid,b,ss(g*2-1));}
+  {const mid=b.gunR?{...b,gunR:[b.gunR[0]+.15,b.gunR[1],b.gunR[2]||0],gunP:[b.gunP[0],b.gunP[1]-.05,b.gunP[2]-.03]}:b;if(g<.5)gunBlendFix(r,a,mid,ss(g*2));else gunBlendFix(r,mid,b,ss(g*2-1));}
   return r;}
  // ---- 案ごとの流れ: キー（時刻, 位置, 向き, 傾け, 銃）を順につなぐ ----
  function keys(opt,st,wp,t){const c=CORNER[st],en=ENEMY(st);const thE=thOf(en[0]-c[0],en[1]-c[1]);
