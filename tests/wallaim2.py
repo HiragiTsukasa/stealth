@@ -46,7 +46,7 @@ async def main():
             await g.stick(sx,sy,.9);await g.wait(1500);await g.release();await g.wait(1200)
             a=await g.st(AIM);d=(a['狙いの左右(度)']-a0['狙いの左右(度)'],a['狙いの上下(度)']-a0['狙いの上下(度)'])
             want={'右':d[0]!=0,'左':True,'上':d[1]>3,'下':True}[lab]
-            atlim=lab=='左' and abs(a['CA'][0]-0.05)<.02  # 壁の側の端（それ以上は壁へ向けない）にいれば動かないのが正しい
+            atlim=lab=='左' and abs(a['CA'][0])<.07  # 壁の側の端（それ以上は壁へ向けない）にいれば動かないのが正しい
             log(f'C. スティックを{lab}へ倒すと狙いが動く'+('（壁の側の端にいるので動かない）' if atlim else ''),abs(d[0])>3 or abs(d[1])>3 or atlim,{'左右の変化(度)':round(d[0],1),'上下の変化(度)':round(d[1],1),**{k:a[k] for k in['レティクルと銃の向きのずれ(度)','カメラが箱の中','CA']}})
             a0=a
         # 画面のドラッグ（スティックやボタンのない所）
@@ -57,7 +57,7 @@ async def main():
         # 手前まで: スティックを右へ倒し続ける → 壁から真っすぐ離れる向き（壁の面の向き n）に近づくか
         await g.stick(1,0,1);await g.wait(9000);await g.release();await g.wait(1500)
         a=await g.st(AIM);near=await g.st("(()=>{const D=__dbg,V=D.T.Vector3;D.root.updateMatrixWorld(true);const G=D.GUN[lastS.gunType];const mz=G.g.localToWorld(new V(...G.muz)),bk=G.g.localToWorld(new V(G.muz[0],G.muz[1],G.muz[2]-.3));const b=mz.sub(bk);const l=Math.hypot(b.x,b.z);return +(Math.acos((b.x*CA.n[0]+b.z*CA.n[1])/l)*57.3).toFixed(1);})()")
-        log('C. スティックを右へ倒し続けると、手前（壁から離れる向き）まで狙える',near<25,{'壁から離れる向きとの差(度)':near,**{k:a[k] for k in['レティクルと銃の向きのずれ(度)','カメラが箱の中','CA']}})
+        log('C. スティックを右へ倒し続けると、壁に垂直（壁から真っすぐ離れる向き）まで狙える',near<4,{'壁から離れる向きとの差(度)':near,**{k:a[k] for k in['レティクルと銃の向きのずれ(度)','カメラが箱の中','CA']}})
         if SHOT:await g.pg.screenshot(path=f'{SHOT}/aim_{wp}_{st}_2.png')
         J=await g.joints(0);pops=await g.pops(0)
         log('飛び',not pops,pops[:3]);log('可動域',not J['可動域'],{k:v['n'] for k,v in J['可動域'].items()})

@@ -17,9 +17,9 @@ REC=r"""()=>{const JN=['armL','armR','foreL','foreR','handL','handR','neck','hea
   const T=D.T,J={},rom=[];R.q0=R.q0||{};const deg=180/Math.PI;
   for(const n of JN){const b=D.B[n];if(!b)continue;const q=b.quaternion.clone(),p=R.q0[n];if(p&&dt>0){const d=Math.abs(p.dot(q));J[n]=Math.round(2*Math.acos(Math.min(1,d))*deg/dt);}R.q0[n]=q;}
   const tw=(q)=>{const t=new T.Quaternion(0,q.y,0,q.w).normalize();const sw=q.clone().multiply(t.clone().invert());const ta=2*Math.acos(Math.min(1,Math.abs(t.w)))*deg,sa=2*Math.acos(Math.min(1,Math.abs(sw.w)))*deg;return[sa,ta];};
-  for(const k of['L','R']){const fx=D.B['fore'+k].rotation.x*deg;if(fx>3)rom.push('肘の伸ばしすぎ'+k);if(fx<-155)rom.push('肘の曲げすぎ'+k);
-   const[ws,wt]=tw(D.B['hand'+k].quaternion);if(ws>85)rom.push('手首の曲げ'+k);if(wt>110)rom.push('手首のねじり'+k);
-   const[,st]=tw(D.B['arm'+k].quaternion);if(st>120)rom.push('肩のねじり'+k);}
+  for(const k of['L','R']){const hold=window.lastS&&lastS.gunType&&(lastS['grip'+k]||0)>.9;/* 銃を握っている手の手首・肩のねじりは見ない（ゲーム側でも制限していない。持ち方は姿勢ごとに調整済み） */const fx=D.B['fore'+k].rotation.x*deg;if(fx>3)rom.push('肘の伸ばしすぎ'+k);if(fx<-155)rom.push('肘の曲げすぎ'+k);
+   if(!hold){const[ws,wt]=tw(D.B['hand'+k].quaternion);if(ws>85)rom.push('手首の曲げ'+k);if(wt>110)rom.push('手首のねじり'+k);
+   const[,st]=tw(D.B['arm'+k].quaternion);if(st>120)rom.push('肩のねじり'+k);}}
   {const q=D.B.neck.quaternion.clone().multiply(D.B.head.quaternion);const e=new T.Euler().setFromQuaternion(q,'YXZ');if(Math.abs(e.y*deg)>95)rom.push('首の左右');if(Math.abs(e.x*deg)>75)rom.push('首の上下');if(Math.abs(e.z*deg)>50)rom.push('首の傾き');}
   const tp=window.__tp;window.__tp=0;R.f.push({dt,tp,k:PAD.key,b:PAD.band,L:(PAD.L||[]).length,Ls:(PAD.L||[]).map(l=>l.o?l.o.st[0]+':'+l.o.mv+(l.o.ws||'')+':'+l.bw.toFixed(2):'snap').join(','),p:pts,J,rom});if(R.f.length>40000)R.f.shift();};}"""
 JN=['armL','armR','foreL','foreR','handL','handR','neck','head','chest','thighL','thighR','shinL','shinR','footL','footR']

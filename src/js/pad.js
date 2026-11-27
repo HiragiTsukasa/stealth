@@ -63,7 +63,7 @@ CLIPS.pad={id:'pad',cat:'-',name:'操作',dur:1e6,loop:true,v2:true,pose:(t,s)=>
  // 頭を世界に対して安定させる（構え中・壁際では切る）。入り切りは重み PAD.hsw でなめらかに
  if(PAD.hsw>.001&&s.head&&s.neck){const h0=s.head.slice();headSteady(s);const w=PAD.hsw;s.head=h0.map((v,i)=>v+wrapA(s.head[i]-v)*w);}
  // 仕上げ: 人の可動域に収め、関節が回る速さに上限をかける（どの状態・どの切り替えでも、最後に必ず通る）
- jointLimits(s);jointRate(s);
+ if(!window.__noJL)jointLimits(s);if(!window.__noJR)jointRate(s);// __noJL / __noJR: 見比べ用に外から切れる
  const a=s.yaw||0,x=s.scrollX||0,z=s.scroll||0;s.scrollX=x*Math.cos(a)+z*Math.sin(a);s.scroll=-x*Math.sin(a)+z*Math.cos(a);}};
 PAD.update=(dt,cam,tgtV)=>{PAD.dt=dt;PAD.tick=(PAD.tick||0)+1;
  wallPre(dt,cam,tgtV);const inWall=WALL.mode!=='free';
@@ -107,7 +107,7 @@ PAD.stopFire=()=>{PAD.firing=false;};
 
 // ===================== 人の可動域と、関節の回る速さ =====================
 // 可動域（関節の角度、目安）: 肘 0〜150°（伸ばしすぎなし）、手首 曲げ 80°・ねじり 100°、肩のねじり 110°、首と頭（胸に対して）左右 85°・上下 72°・傾き 45°
-// 手首を戻したときは、握っている銃も手と一緒に回し、もう片方の手を銃に付け直す（手と銃がずれない）
+// 銃を握っている手の手首・肩のねじりは制限しない（持ち方は姿勢ごとに調整済み）
 const ROM={elbow:150,wristSwing:80,wristTwist:100,shTwist:110,nkYaw:85,nkPitch:72,nkRoll:45};
 const JD=Math.PI/180,_q=()=>new THREE.Quaternion(),_eQ=(a,o)=>_q().setFromEuler(new THREE.Euler(a[0],a[1],a[2],o||'XYZ'));
 const _qE=(q,o)=>{const e=new THREE.Euler().setFromQuaternion(q,o||'XYZ');return[e.x,e.y,e.z];};
@@ -118,26 +118,17 @@ function jointLimits(s){
  for(const k of['L','R']){
   // 肘
   const f=s['fore'+k];if(f){const x=Math.max(-ROM.elbow*JD,Math.min(0,f[0]));if(x!==f[0])s['fore'+k]=[x,f[1],f[2]];}
+  // 銃を握っている手は、肩のねじりと手首を制限しない（銃の持ち方は姿勢ごとに調整してあり、ここで手首を戻すと銃ごと回って持ち方が崩れた）
+  const hold=(s['grip'+k]||0)>.9&&s.gunType;
   // 肩のねじり
-  const a=s['arm'+k];if(a){const[sw,tw]=swingTwistY(_eQ(a));const t2=clampAngle(tw,ROM.shTwist*JD);if(t2!==tw)s['arm'+k]=_qE(sw.multiply(t2));}
+  const a=s['arm'+k];if(a&&!hold){const[sw,tw]=swingTwistY(_eQ(a));const t2=clampAngle(tw,ROM.shTwist*JD);if(t2!==tw)s['arm'+k]=_qE(sw.multiply(t2));}
   // 手首
-  const h=s['hand'+k];if(h){const q0=_eQ(h);const[sw,tw]=swingTwistY(q0);const s2=clampAngle(sw,ROM.wristSwing*JD),t2=clampAngle(tw,ROM.wristTwist*JD);
-   if(s2!==sw||t2!==tw){const q1=s2.clone().multiply(t2);s['hand'+k]=_qE(q1);if((s['grip'+k]||0)>.9&&s.gunType&&s.gunP&&s.gunR)gunFollowHand(s,k,q0,q1);}}}
+  const h=s['hand'+k];if(h&&!hold){const q0=_eQ(h);const[sw,tw]=swingTwistY(q0);const s2=clampAngle(sw,ROM.wristSwing*JD),t2=clampAngle(tw,ROM.wristTwist*JD);
+   if(s2!==sw||t2!==tw)s['hand'+k]=_qE(s2.clone().multiply(t2));}}
  // 首と頭（胸に対して）
  if(s.neck&&s.head){const qn=_eQ(s.neck),qh=_eQ(s.head),e=new THREE.Euler().setFromQuaternion(qn.clone().multiply(qh),'YXZ');
   const y=Math.max(-ROM.nkYaw*JD,Math.min(ROM.nkYaw*JD,e.y)),x=Math.max(-ROM.nkPitch*JD,Math.min(ROM.nkPitch*JD,e.x)),z=Math.max(-ROM.nkRoll*JD,Math.min(ROM.nkRoll*JD,e.z));
   if(y!==e.y||x!==e.x||z!==e.z){const q=_q().setFromEuler(new THREE.Euler(x,y,z,'YXZ'));s.head=_qE(qn.invert().multiply(q));}}}
-// 手首を戻した分だけ、銃を握る所を中心に回す。もう片方の手も銃を握っていれば付け直す
-// 戻した量が小さいときは、付け直しも少しだけ（入る・切れるの境目で手が跳ねない）
-function gunFollowHand(s,k,q0,q1){const amt=Math.min(1,_eQ(s['hand'+k]).angleTo(q0)/(6*JD));const chain=q=>chestQW(s).multiply(_eQ(s['arm'+k])).multiply(_q().setFromAxisAngle(new THREE.Vector3(1,0,0),s['fore'+k][0])).multiply(q);
- const Rp=pelQ(s),Ri=Rp.clone().invert();const dW=chain(q1).multiply(chain(q0).invert());const dL=Ri.clone().multiply(dW).multiply(Rp);// 骨盤の枠での回転
- const G=GUN[s.gunType],qg=_q().setFromEuler(new THREE.Euler(s.gunR[0],s.gunR[1],s.gunR[2]||0,'YXZ')),P=new THREE.Vector3(...s.gunP);
- const H=k==='L'&&s._gmL===1?G.R:G[k];const c=new THREE.Vector3(...H.c).multiplyScalar(PROP.gun).applyQuaternion(qg).add(P);
- const qn=dL.clone().multiply(qg),Pn=P.clone().sub(c).applyQuaternion(dL).add(c);s.gunR=_qE(qn,'YXZ');s.gunP=[Pn.x,Pn.y,Pn.z];
- const o=k==='L'?'R':'L';if((s['grip'+o]||0)>.9){const T=o==='L'&&s._gmL===1?leftGripTarget(G,qn,Pn):gunTargets(s,G,qn,Pn)[o];const pole=s['_pole'+o]||(o==='L'?[.5,-.6,-.2]:[-.5,-.6,-.2]);
-  const a0=s['arm'+o].slice(),f0=s['fore'+o].slice(),h0=s['hand'+o].slice();withExt(s.armExt||1,()=>armIK(s,o,T.W,pole,T.qd));
-  if(amt<1){const sl=(a,b)=>_qE(_eQ(a).slerp(_eQ(b),amt));s['arm'+o]=sl(a0,s['arm'+o]);s['fore'+o]=sl(f0,s['fore'+o]);s['hand'+o]=sl(h0,s['hand'+o]);}
-  const h=s['hand'+o];if(h){const[sw,tw]=swingTwistY(_eQ(h));s['hand'+o]=_qE(clampAngle(sw,ROM.wristSwing*JD).multiply(clampAngle(tw,ROM.wristTwist*JD)));}}}
 // 関節の回る速さの上限（度/秒）。何かの理由で姿勢の計算が一瞬で大きく変わっても、腕などが暴れない
 const RATE={armL:720,armR:720,foreL:720,foreR:720,handL:720,handR:720,neck:500,head:500,chq:400};
 // 銃も同じく（回転 450°/秒、位置 3m/秒。骨盤の枠で）。同じ銃を持ち続けている間だけ
