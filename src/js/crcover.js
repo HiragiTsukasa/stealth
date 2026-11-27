@@ -26,17 +26,19 @@ function palmToWall(s,k,side,fd,grip){const Qc=chestQW(s);const aw=Qc.clone().mu
  const f=(fd||new V3(0,.3,1)).clone().normalize(),x=new V3(k==='L'?-side:side,0,0),y=f.clone().negate(),z=new V3().crossVectors(x,y);
  const Dq=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z));const e=new THREE.Euler().setFromQuaternion(aw.clone().invert().multiply(Dq),'XYZ');s['hand'+k]=[e.x,e.y,e.z];s['grip'+k]=grip??.05;}
 function cwArm(P,side,tz,ty,off){const k=side>0?'L':'R';P['w'+k]=1;P['t'+k]=[side*(CWD-.01-(off||0)),ty,tz];P['p'+k]=[side*.8,-.3,.1];return k;}
+// 壁に添えた手を覚えておく（銃を持つときは、銃の持ち方を当てたあとで壁の手を当て直す: cwWallHand）
+function wallHandRec(s,P,k,side,fd,grip){s._whK=k;s._whT=P['t'+k].slice();s._whP=P['p'+k].slice();s._whS=side;s._whF=fd?[fd.x,fd.y,fd.z]:null;s._whG=grip??.05;}
+function cwWallHand(s){const k=s._whK;if(!k||!s._whT)return;const r=arm3(s,k,new V3(...s._whT),new V3(...s._whP),s.armExt||1);s['arm'+k]=r.arm;s['fore'+k]=r.fore;
+ palmToWall(s,k,s._whS,s._whF?new V3(...s._whF):undefined,s._whG);}
 // 壁沿いのしゃがみ歩き
-function crouchWallSolve(s,t,f,side){const P=lowWalkPose(t,f);const k=cwArm(P,side,.42,.24);solveP(s,P);palmToWall(s,k,side);}
+function crouchWallSolve(s,t,f,side){const P=lowWalkPose(t,f);const k=cwArm(P,side,.42,.24);solveP(s,P);palmToWall(s,k,side);wallHandRec(s,P,k,side);}
 // 壁の端: 止まって指を角に掛け（eh）、体と頭を少し出してのぞく（ep）。ahead は体の中心から壁の端までの前方距離
 function crouchWallEndSolve(s,t,side,ahead,eh,ep){const P=lowWalkPose(LOWSTEP.TS*2-1e-4,1);P.scroll=0;
  const hw=Math.min(.42,ahead-.12),k=cwArm(P,side,hw+(ahead-.04-hw)*eh,.24,.012*eh);
  const look=Math.sin(t*1.3)*.1*ep;
  P.px=(P.px||0)+side*.03*ep;P.pz=.05*ep;P.prz=(P.prz||0)-side*.16*ep;P.ch=[LOWSTEP.ch-.05*ep,side*.25*ep,-side*.1*ep];P.hd=[-.05*ep,side*(1.05*ep)+look,-side*.12*ep];
- solveP(s,P);palmToWall(s,k,side,new V3(0,.05,1),.05+.45*eh);}
-// 銃持ちで壁際に止まる / 壁の端でのぞく: 手は銃（あとで持ち方を当てる）、体と頭だけを少し出す
-function crouchWallEndSolveW(s,t,side,ep){const P=lowWalkPose(LOWSTEP.TS*2-1e-4,1);P.scroll=0;const look=Math.sin(t*1.3)*.1*ep;
- P.px=(P.px||0)+side*.03*ep;P.pz=.05*ep;P.prz=(P.prz||0)-side*.16*ep;P.ch=[LOWSTEP.ch-.05*ep,side*.25*ep,-side*.1*ep];P.hd=[-.05*ep,side*(1.05*ep)+look,-side*.12*ep];solveP(s,P);}
+ solveP(s,P);palmToWall(s,k,side,new V3(0,.05,1),.05+.45*eh);wallHandRec(s,P,k,side,new V3(0,.05,1),.05+.45*eh);}
+// 銃を持っていても体と壁側の手は素手と同じ（決定 2026-11-27）。銃は反対の手で片手持ち（carry.js の cwCarry）
 
 // ===================== しゃがみ張り付き（試作）: 低い壁に背中をつけてしゃがむ / 片膝立ち、見回し → 右の壁端からのぞき込み、しゃがみ横移動 =====================
 {

@@ -82,7 +82,7 @@ function cwFindPush(P,maxd){let best=null;for(const b of TPS.boxes){if(b.h<.5)co
  const ix=P.x>b.x0&&P.x<b.x1,iz=P.z>b.z0&&P.z<b.z1;let n;if(ix&&!iz)n=[0,Math.sign(dz)];else if(iz&&!ix)n=[Math.sign(dx),0];else continue;
  if((n[0]===0?b.x1-b.x0:b.z1-b.z0)<.8)continue;best={...wallOf(b,n),d};}return best;}
 // 壁に入る: w は壁の情報（n, ax, face, a0, a1）、dir は壁沿いに進む向き（t 方向の ±1）
-function cwEnter(w,dir,cs){const n=w.n,t=[-n[1],n[0]];Object.assign(CW,{on:true,n,t,ax:w.ax,face:w.face,a0:w.a0,a1:w.a1,dir:dir||1,cs:cs||dir||1,push:0,away:0,end:false,mv:false,turn:false,ahead:9});cwFace();}
+function cwEnter(w,dir,cs){const n=w.n,t=[-n[1],n[0]];Object.assign(CW,{on:true,n,t,ax:w.ax,face:w.face,a0:w.a0,a1:w.a1,dir:dir||1,cs:cs||dir||1,push:0,away:0,end:false,mv:false,turn:false,ahead:9,ahs:{}});cwFace();}
 function cwFace(){const t=CW.t,n=CW.n,fx=t[0]*CW.dir,fz=t[1]*CW.dir;const a=Math.atan2(fx,fz);PAD.tgt=PAD.H+wrapA(a-PAD.H);
  // 壁が体の左（+1）か右（-1）か: 左向きベクトル (cos a, -sin a) と、体から壁への向き (-n)
  CW.side=Math.sign(-(n[0]*Math.cos(a)-n[1]*Math.sin(a)))||1;}
@@ -91,14 +91,14 @@ function cwStep(dt,iw){const m=PAD.m,n=CW.n,t=CW.t,[lat,away]=latAway(iw,t,n);co
  if(Math.abs(lat)>.3&&Math.sign(lat)!==CW.dir){CW.dir=Math.sign(lat);CW.end=false;}
  cwFace();
  const P=TPS.pos,dA=CW.dir*(CW.ax==='x'?t[0]:t[1]);// 進む向き（座標軸の向き）
- const along=CW.ax==='x'?P.x:P.z,endA=dA>0?CW.a1:CW.a0;CW.ahead=(endA-along)*dA;
+ const along=CW.ax==='x'?P.x:P.z,endA=dA>0?CW.a1:CW.a0;CW.ahead=(endA-along)*dA;CW.ahs[CW.side]=CW.ahead;// 壁の側ごとに覚える（補間で消えていく古い姿勢は、自分の側の値を使う）
  const fwd=Math.abs(lat)>(CW.mv||CW.end?.2:.3)?1:0;// 進む向きへ倒しているか
  CW.end=CW.ahead<=CWD+CW_ENDZ+(CW.end?.02:0);CW.mv=!CW.end&&fwd>0;
  CW.eh+=((CW.end?1:0)-CW.eh)*k;CW.ep+=((CW.end&&fwd>0?1:0)-CW.ep)*(1-Math.exp(-dt*4));
  const dy=Math.abs(wrapA(PAD.tgt-PAD.Y));CW.turn=CW.turn?dy>.25:dy>.5;}
 // 壁際の姿勢: 止まる・壁の端（指を角に掛ける eh、のぞく ep）は同じ姿勢の作り方で、値がなめらかに変わるだけ
-function cwLower(s,t,o){const side=o.ws||CW.side;if(o.wp){crouchWallEndSolveW(s,t,side,CW.ep);return;}// 銃持ち: 腕はあとで銃の持ち方に
- crouchWallEndSolve(s,t,side,Math.max(CWD,CW.ahead),CW.eh,CW.ep);}
+function cwLower(s,t,o){const side=o.ws||CW.side;// 銃を持っていても同じ（銃は padWeapon で反対の手に）
+ crouchWallEndSolve(s,t,side,Math.max(CWD,(CW.ahs||{})[side]??CW.ahead),CW.eh,CW.ep);}
 
 // ===================== 毎フレーム: 出入りと、壁際での動き =====================
 function wallPre(dt,cam,tgtV){WALL.cf=camF(cam,tgtV);if(!window.TPS)return;

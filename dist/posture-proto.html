@@ -616,7 +616,7 @@ function widen(s,a){s.thighL=[s.thighL[0],0,a];s.thighR=[s.thighR[0],0,-a];s.foo
 function gait(ph,f,S,H,run){const u=((ph/TAU)%1+1)%1;if(u<f){const s=u/f;return{z:S-2*S*s,y:ANK,p:0};}
  const s=(u-f)/(1-f),e=s*s*(3-2*s);return{z:-S+2*S*e,y:ANK+H*Math.pow(Math.sin(Math.PI*s),run?0.7:1),p:-(run?.5:.3)*Math.sin(Math.PI*s)};}
 function K(keys,t){if(t<=keys[0][0])return keys[0][1];for(let i=0;i<keys.length-1;i++){const[a,va]=keys[i],[b,vb]=keys[i+1];if(t<=b){const u=(t-a)/(b-a),e=u*u*(3-2*u);return va+(vb-va)*e;}}return keys[keys.length-1][1];}
-function S0(){return{fin:0,pxo:0,pzo:0,chq:[0,0,0],rx:0,ry:0,rz:0,yaw:0,gunHold:null,gunHolster:null,armExt:1,gripL:0,gripR:0,trig:0,pull:0,spine:0,shO:[0,0,0],shOL:[0,0,0],shOR:[0,0,0],py:.965,lean:0,pry:0,prz:0,scroll:0,armL:[.03,0,.09],armR:[.03,0,-.09],foreL:[-.15,0,0],foreR:[-.15,0,0],handL:[0,0,0],handR:[0,0,0],neck:[0,0,0],head:[0,0,0]};}
+function S0(){return{fin:0,pxo:0,pzo:0,chq:[0,0,0],_gmL:0,rx:0,ry:0,rz:0,yaw:0,gunHold:null,gunHolster:null,armExt:1,gripL:0,gripR:0,trig:0,pull:0,spine:0,shO:[0,0,0],shOL:[0,0,0],shOR:[0,0,0],py:.965,lean:0,pry:0,prz:0,scroll:0,armL:[.03,0,.09],armR:[.03,0,-.09],foreL:[-.15,0,0],foreR:[-.15,0,0],handL:[0,0,0],handR:[0,0,0],neck:[0,0,0],head:[0,0,0]};}
 const MOTIONS=[{id:'idle',name:'立ち待機',cat:'基本'},{id:'walk',name:'歩く',cat:'基本'},{id:'run',name:'走る',cat:'基本'},{id:'sneak',name:'しゃがみ歩き（忍び足）',cat:'基本'},{id:'crouch',name:'しゃがみ待機',cat:'基本'},{id:'throw',name:'下手投げ',cat:'投擲・ガジェット'},{id:'hg_aim',name:'拳銃 構え撃ち',cat:'銃'},{id:'hg_walk',name:'拳銃 構え歩き',cat:'銃'},{id:'rf_aim',name:'ライフル 構え撃ち',cat:'銃'},{id:'rf_walk',name:'ライフル 構え歩き',cat:'銃'}];
 const HGP={lean: 0.0963, spine: 0.0004, pry: -0.0909, neck: 0.6997, head: 0.08, py: 0.9457, fL: 0.1616, fR: -0.2001, heel: 0, wid: 0.1, shy: 0.052, shz: -0.006, shzL: 0.028, reach: 0.536, pRx: -1.36, pRy: -1.066, pLx: 0.2769, pLy: -0.8921, rp: 1.182};
 const THROW_P=2.4,REL=.98;
@@ -1551,17 +1551,19 @@ function palmToWall(s,k,side,fd,grip){const Qc=chestQW(s);const aw=Qc.clone().mu
  const f=(fd||new V3(0,.3,1)).clone().normalize(),x=new V3(k==='L'?-side:side,0,0),y=f.clone().negate(),z=new V3().crossVectors(x,y);
  const Dq=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z));const e=new THREE.Euler().setFromQuaternion(aw.clone().invert().multiply(Dq),'XYZ');s['hand'+k]=[e.x,e.y,e.z];s['grip'+k]=grip??.05;}
 function cwArm(P,side,tz,ty,off){const k=side>0?'L':'R';P['w'+k]=1;P['t'+k]=[side*(CWD-.01-(off||0)),ty,tz];P['p'+k]=[side*.8,-.3,.1];return k;}
+// 壁に添えた手を覚えておく（銃を持つときは、銃の持ち方を当てたあとで壁の手を当て直す: cwWallHand）
+function wallHandRec(s,P,k,side,fd,grip){s._whK=k;s._whT=P['t'+k].slice();s._whP=P['p'+k].slice();s._whS=side;s._whF=fd?[fd.x,fd.y,fd.z]:null;s._whG=grip??.05;}
+function cwWallHand(s){const k=s._whK;if(!k||!s._whT)return;const r=arm3(s,k,new V3(...s._whT),new V3(...s._whP),s.armExt||1);s['arm'+k]=r.arm;s['fore'+k]=r.fore;
+ palmToWall(s,k,s._whS,s._whF?new V3(...s._whF):undefined,s._whG);}
 // 壁沿いのしゃがみ歩き
-function crouchWallSolve(s,t,f,side){const P=lowWalkPose(t,f);const k=cwArm(P,side,.42,.24);solveP(s,P);palmToWall(s,k,side);}
+function crouchWallSolve(s,t,f,side){const P=lowWalkPose(t,f);const k=cwArm(P,side,.42,.24);solveP(s,P);palmToWall(s,k,side);wallHandRec(s,P,k,side);}
 // 壁の端: 止まって指を角に掛け（eh）、体と頭を少し出してのぞく（ep）。ahead は体の中心から壁の端までの前方距離
 function crouchWallEndSolve(s,t,side,ahead,eh,ep){const P=lowWalkPose(LOWSTEP.TS*2-1e-4,1);P.scroll=0;
  const hw=Math.min(.42,ahead-.12),k=cwArm(P,side,hw+(ahead-.04-hw)*eh,.24,.012*eh);
  const look=Math.sin(t*1.3)*.1*ep;
  P.px=(P.px||0)+side*.03*ep;P.pz=.05*ep;P.prz=(P.prz||0)-side*.16*ep;P.ch=[LOWSTEP.ch-.05*ep,side*.25*ep,-side*.1*ep];P.hd=[-.05*ep,side*(1.05*ep)+look,-side*.12*ep];
- solveP(s,P);palmToWall(s,k,side,new V3(0,.05,1),.05+.45*eh);}
-// 銃持ちで壁際に止まる / 壁の端でのぞく: 手は銃（あとで持ち方を当てる）、体と頭だけを少し出す
-function crouchWallEndSolveW(s,t,side,ep){const P=lowWalkPose(LOWSTEP.TS*2-1e-4,1);P.scroll=0;const look=Math.sin(t*1.3)*.1*ep;
- P.px=(P.px||0)+side*.03*ep;P.pz=.05*ep;P.prz=(P.prz||0)-side*.16*ep;P.ch=[LOWSTEP.ch-.05*ep,side*.25*ep,-side*.1*ep];P.hd=[-.05*ep,side*(1.05*ep)+look,-side*.12*ep];solveP(s,P);}
+ solveP(s,P);palmToWall(s,k,side,new V3(0,.05,1),.05+.45*eh);wallHandRec(s,P,k,side,new V3(0,.05,1),.05+.45*eh);}
+// 銃を持っていても体と壁側の手は素手と同じ（決定 2026-11-27）。銃は反対の手で片手持ち（carry.js の cwCarry）
 
 // ===================== しゃがみ張り付き（試作）: 低い壁に背中をつけてしゃがむ / 片膝立ち、見回し → 右の壁端からのぞき込み、しゃがみ横移動 =====================
 {
@@ -1674,13 +1676,14 @@ function padLower(s,t,o){const aim=o.wp&&o.md!=='low';const turn=o.mv==='turn';c
 function padLower2(s,t,o){switch(o.mv){
  case 'cov':case 'covm':covLower(s,t,o);return;
  case 'cwidle':case 'cwend':cwLower(s,t,o);return;
- case 'cwwalk':case 'cwturn':if(!o.wp){crouchWallSolve(s,t,o.mv==='cwturn'?.12:1,o.ws);return;}baseLower(s,t,{...o,mv:o.mv==='cwturn'?'turn':'walk'});return;
+ case 'cwwalk':case 'cwturn':crouchWallSolve(s,t,o.mv==='cwturn'?.12:1,o.ws);return;
  case 'caturn':baseLower(s,t,{...o,mv:'turn'});return;
  case 'caim':caLower(s,t,o);return;}
  baseLower(s,t,o);}
 // ---- 振り分け（銃）----
 function padWeapon(s,t,o){if(!o.wp)return;
  if(o.mv==='caturn'&&o.wp==='rf'&&o.st!=='prone'){caLowReady(s,t,o);return;}
+ if(WALLMV[o.mv]===2&&o.md==='low'){cwCarry(s,t,o);return;}// しゃがみ壁際: 壁側の手は壁、銃は反対の手で片手持ち
  if(o.wp==='hg'&&o.md==='low'&&(o.mv==='cov'||o.mv==='covm')){carryPose(s,t,o,CARRY.hgcov[o.hold]||CARRY.hgcov.A);return;}// 立ちの張り付き中の拳銃
  const mv={cwwalk:'walk',cwturn:'turn',caturn:'turn',caim:'idle'}[o.mv]||o.mv;baseWeapon(s,t,mv===o.mv?o:{...o,mv});}
 function padEval(t,o){const s=S0();padLower2(s,t,o);padWeapon(s,o.md==='fire'?PAD.fireT:t,o);return s;}
@@ -1785,7 +1788,7 @@ CARRY.rf.crlow=CARRY.rf.crouch;
 CARRY.hgcov={A:CARRY.hg.stand,
  B:{w:1,g:[-.05,.15,.17],d:[0,-.62,.78],up:[0,.78,.62],ext:1.3,pR:[-.7,-.7,-.3],pL:[.7,-.7,-.3]},
  C:{w:1,g:[-.21,-.13,.02],d:[.02,-.97,.24],up:[0,.24,.97],ext:1.3,pR:[-.4,.2,-1],one:true}};
-window.COVHOLD={hg:'A'};
+window.COVHOLD={hg:'B'};// 決定 2026-11-27: 案B
 // low: 持ち方を外から渡すとき。ライフルは しゃがみ・横持ちの形（角で構える前後のローレディ、案の比較ページ）、拳銃は CARRY.hg と同じ形の表（張り付き中）。o.ws があれば しゃがみ壁際（壁の側）
 function carryPose(s,t,o,low){foldChest(s);const key=o.st==='crouch'?((o.mv==='walk'||o.mv==='turn'||o.mv==='cwidle'||o.mv==='cwend')?'crlow':'crouch'):o.mv==='run'?'run':'stand';const C=(o.wp==='hg'&&low)||CARRY[o.wp][key];
  // gentle sway so the gun is carried, not bolted to the chest
@@ -1797,7 +1800,7 @@ function carryPose(s,t,o,low){foldChest(s);const key=o.st==='crouch'?((o.mv==='w
   const lf=key==='run'?Math.max(0,(s.lean||0)-.15):0;let qx=new THREE.Quaternion().setFromAxisAngle(new V3(1,0,0),lf*.8);
   // 低いしゃがみ歩き: 立ちと同じ「体の前で横に持つ」形を、倒した上体と一緒に前へ倒す（腰を軸に胸の傾きぶん回す）
   // 低いしゃがみ歩き: 膝より前（首の下あたり）で横に持つ。銃身は左へ、少し下・少し前。位置と向きは水平な腰の向き基準で直接決める
-  const LOW=low||(o.ws?{g:[-.05,-.07,.32],d:[-.18*o.ws,-.28,.94],up:[0,.95,.3]}:{g:[-.03,-.08,.33],d:[.93,-.15,.33],up:[0,.6,.8]});// 壁際は銃身を前へ（壁と反対へ少し）
+  const LOW=low||{g:[-.03,-.08,.33],d:[.93,-.15,.33],up:[0,.6,.8]};
   const qW=key==='crlow'?qy.clone().multiply(qBasis(LOW.d,LOW.up)):qy.clone().multiply(qx).multiply(qBasis(K.d,[.42,.78,.45]));q=qw2p(s,qW);
   const g=new V3(...(key==='crlow'?LOW.g:K.g));g.z+=lf*.5;g.y-=lf*.12;const Pw=g.applyQuaternion(qy).add(pelPos(s));Pw.y+=sw;
   let Pg=gunFromGrip('rf',q,w2p(s,Pw));const my=muzzleY(s,q,Pg,'rf');if(my<.04)Pg.add(new V3(0,.04-my,0).applyQuaternion(pelQ(s).invert()));
@@ -1808,6 +1811,28 @@ function carryPose(s,t,o,low){foldChest(s);const key=o.st==='crouch'?((o.mv==='w
  let Pg=gunFromGrip(o.wp,q,P);const my=muzzleY(s,q,Pg,o.wp);if(my<.04){const lift=new V3(0,.04-my,0).applyQuaternion(pelQ(s).invert());P.add(lift);Pg=gunFromGrip(o.wp,q,P);}
  setGun(s,o.wp,q,Pg);handsOn(s,o.wp,q,Pg,{ext:C.ext,pR:C.pR,pL:C.pL,L:C.one?false:true});
  s.trig=0;s.pull=0;}
+// 左手でグリップ（右手の握る所）を握るときの手の目標: 右手の握りを銃の左右で反対にしたもの
+function leftGripTarget(G,q,P){const H=G.R,Hm={c:[-H.c[0],H.c[1],H.c[2]],f:[-H.f[0],H.f[1],H.f[2]],pn:[-H.pn[0],H.pn[1],H.pn[2]]};const{qd,pn}=handQ(q,Hm,true);
+ const c=new V3(...Hm.c).multiplyScalar(PROP.gun).applyQuaternion(q).add(P);return{W:c.sub(new V3(0,-.055*PROP.hands,0).applyQuaternion(qd)).addScaledVector(pn,-.022*PROP.hands),qd};}
+// ---------- しゃがみ壁際の銃持ち（決定 2026-11-27）: 壁側の手は素手と同じく壁に添え、銃は反対の手で片手持ち ----------
+// 値は体の向きの水平な枠（腰の位置・腰の向き）で、壁が体の左（右手で持つ）ときのもの。壁が右のときは左右を反対にして左手で持つ
+const CWHOLD={hg:{g:[-.1,-.06,.24],d:[0,-.5,.87],up:[0,.87,.5],pole:[-.5,-.6,-.2]},// 拳銃: 胸元、銃口は前下
+ rf:{g:[-.07,-.07,.3],d:[-.26,-.32,.91],up:[0,.95,.3],pole:[-1,-.6,-.4]}};// ライフル: グリップを持ち、銃口は前下・壁と反対へ少し
+function cwCarry(s,t,o){const side=o.ws||1,free=side>0?'R':'L',m=side>0?1:-1,C=CWHOLD[o.wp],G=GUN[o.wp];foldChest(s);
+ const sw=Math.sin(t*2.1)*.006,qy=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,s.pry||0,0));
+ const dL=new V3(C.d[0]*m,C.d[1],C.d[2]).applyQuaternion(qy),uL=new V3(...C.up).applyQuaternion(qy);const Pw=new V3(C.g[0]*m,C.g[1]+sw,C.g[2]).applyQuaternion(qy).add(pelPos(s));
+ // 壁際で向きを変えている途中など体が壁の方を向いていても、銃口は壁の方へ向けず、グリップは壁から 10cm 以上離す（体の座標は HEADING だけ回っている）
+ if(CW.n){const Y=new V3(0,1,0),H=window.HEADING||0,nL=new V3(CW.n[0],0,CW.n[1]).applyAxisAngle(Y,-H);
+  const a=dL.dot(nL);if(a<.2){dL.addScaledVector(nL,.2-a).normalize();}
+  const Pg0=Pw.clone().applyAxisAngle(Y,H).add(TPS.pos),dist=CW.ax==='x'?(Pg0.z-CW.face)*CW.n[1]:(Pg0.x-CW.face)*CW.n[0];if(dist<.1)Pw.addScaledVector(nL,.1-dist);}
+ const q=qw2p(s,qBasis(dL.toArray(),uL.toArray()));
+ let Pg=gunFromGrip(o.wp,q,w2p(s,Pw));const my=muzzleY(s,q,Pg,o.wp);if(my<.04)Pg.add(new V3(0,.04-my,0).applyQuaternion(pelQ(s).invert()));
+ setGun(s,o.wp,q,Pg);
+ // 持つ手の目標: 右手はいつものグリップの握り。左手で持つときは、グリップの握りを銃の左右で反対にしたもの
+ const T=free==='R'?gunTargets(s,G,q,Pg).R:leftGripTarget(G,q,Pg);if(free==='L')s._gmL=1;// 左手でグリップを握っている印（補間で手を合わせ直すときに使う）
+ // 肘の向きは決めた向きのまま（床よけの計算は肘の向きが途中で入れ替わることがあり、手が飛ぶ。しゃがみ壁際の高さでは肘は床に届かない）
+ withExt(1.3,()=>armIK(s,free,T.W,[C.pole[0]*m,C.pole[1],C.pole[2]],T.qd));s.armExt=1.3;s['grip'+free]=1;s.trig=0;s.pull=0;
+ cwWallHand(s);}
 // ---------- prone ----------
 const PRB={...PRN,h:.18,lean:1.5,ch:[-.36,0,0],nk:-.2,hd:[-.05,0,0],lv:1,wL:1,wR:1,tL:[.115,.03,.34],tR:[-.115,.03,.34],pL:[.5,-1,-.3],pR:[-.5,-1,-.3],gL:.06,gR:.06,
  fLw:1,fRw:1,yL:-.18,yR:.18,fL:[.1,-.46,.22,2.95,'ankle',AY,0],fR:[-.1,-.46,-.22,2.95,'ankle',AY,0]};
@@ -2007,8 +2032,10 @@ function proneScope(s,r){const G=GUN.rf;const ext=Math.max(1,.85/PROP.arms);s.ar
 function gunBlendFix(r,a,b,e){const ty=b.gunType;if(!ty||a.gunType!==ty||!a.gunP||!b.gunP||!a.gunR||!b.gunR)return;
  const qa=new THREE.Quaternion().setFromEuler(new THREE.Euler(a.gunR[0],a.gunR[1],a.gunR[2]||0,'YXZ')),qb=new THREE.Quaternion().setFromEuler(new THREE.Euler(b.gunR[0],b.gunR[1],b.gunR[2]||0,'YXZ'));
  const q=qa.clone().slerp(qb,e);const P=new V3(...a.gunP).lerp(new V3(...b.gunP),e);const eu=new THREE.Euler().setFromQuaternion(q,'YXZ');r.gunP=[P.x,P.y,P.z];r.gunR=[eu.x,eu.y,eu.z];r.gunType=ty;
- const ext=r.armExt||1;withExt(ext,()=>{const T=gunTargets(r,GUN[ty],q,P);for(const k of['R','L']){if((a['grip'+k]||0)<.5||(b['grip'+k]||0)<.5)continue;const pa=a['_pole'+k],pb=b['_pole'+k];if(!pa||!pb)continue;
-  const pole=new V3(...pa).normalize().lerp(new V3(...pb).normalize(),e);if(pole.lengthSq()<1e-6)pole.set(...pb);armIK(r,k,T[k].W,pole.toArray(),T[k].qd);}});};
+ const ext=r.armExt||1;withExt(ext,()=>{const T=gunTargets(r,GUN[ty],q,P);for(const k of['R','L']){if((a['grip'+k]||0)<.9||(b['grip'+k]||0)<.9)continue;/* 両方とも銃を握っているときだけ（壁に添えた手との補間の途中では合わせ直さない） */const pa=a['_pole'+k],pb=b['_pole'+k];if(!pa||!pb)continue;
+  // 握る所が違う（左手がグリップを握る／前を支える）2つの姿勢の間では合わせ直さない（関節の補間のまま）。同じなら、その握る所へ
+  if((a['_gm'+k]||0)!==(b['_gm'+k]||0))continue;const Tk=(k==='L'&&b._gmL===1)?leftGripTarget(GUN[ty],q,P):T[k];
+  const pole=new V3(...pa).normalize().lerp(new V3(...pb).normalize(),e);if(pole.lengthSq()<1e-6)pole.set(...pb);armIK(r,k,Tk.W,pole.toArray(),Tk.qd);}});};
 
 function headLookWorld(s,pitchDown=0){const Qp=pelQ(s);const c=s.chq||[0,0,0];const Qc=new THREE.Quaternion().setFromEuler(new THREE.Euler((s.spine||0)+c[0],c[1],c[2]));
  const Qn=new THREE.Quaternion().setFromEuler(new THREE.Euler(...(s.neck||[0,0,0])));const want=new THREE.Quaternion().setFromEuler(new THREE.Euler(pitchDown,0,0,'YXZ'));
@@ -2109,7 +2136,7 @@ function cwFindPush(P,maxd){let best=null;for(const b of TPS.boxes){if(b.h<.5)co
  const ix=P.x>b.x0&&P.x<b.x1,iz=P.z>b.z0&&P.z<b.z1;let n;if(ix&&!iz)n=[0,Math.sign(dz)];else if(iz&&!ix)n=[Math.sign(dx),0];else continue;
  if((n[0]===0?b.x1-b.x0:b.z1-b.z0)<.8)continue;best={...wallOf(b,n),d};}return best;}
 // 壁に入る: w は壁の情報（n, ax, face, a0, a1）、dir は壁沿いに進む向き（t 方向の ±1）
-function cwEnter(w,dir,cs){const n=w.n,t=[-n[1],n[0]];Object.assign(CW,{on:true,n,t,ax:w.ax,face:w.face,a0:w.a0,a1:w.a1,dir:dir||1,cs:cs||dir||1,push:0,away:0,end:false,mv:false,turn:false,ahead:9});cwFace();}
+function cwEnter(w,dir,cs){const n=w.n,t=[-n[1],n[0]];Object.assign(CW,{on:true,n,t,ax:w.ax,face:w.face,a0:w.a0,a1:w.a1,dir:dir||1,cs:cs||dir||1,push:0,away:0,end:false,mv:false,turn:false,ahead:9,ahs:{}});cwFace();}
 function cwFace(){const t=CW.t,n=CW.n,fx=t[0]*CW.dir,fz=t[1]*CW.dir;const a=Math.atan2(fx,fz);PAD.tgt=PAD.H+wrapA(a-PAD.H);
  // 壁が体の左（+1）か右（-1）か: 左向きベクトル (cos a, -sin a) と、体から壁への向き (-n)
  CW.side=Math.sign(-(n[0]*Math.cos(a)-n[1]*Math.sin(a)))||1;}
@@ -2118,14 +2145,14 @@ function cwStep(dt,iw){const m=PAD.m,n=CW.n,t=CW.t,[lat,away]=latAway(iw,t,n);co
  if(Math.abs(lat)>.3&&Math.sign(lat)!==CW.dir){CW.dir=Math.sign(lat);CW.end=false;}
  cwFace();
  const P=TPS.pos,dA=CW.dir*(CW.ax==='x'?t[0]:t[1]);// 進む向き（座標軸の向き）
- const along=CW.ax==='x'?P.x:P.z,endA=dA>0?CW.a1:CW.a0;CW.ahead=(endA-along)*dA;
+ const along=CW.ax==='x'?P.x:P.z,endA=dA>0?CW.a1:CW.a0;CW.ahead=(endA-along)*dA;CW.ahs[CW.side]=CW.ahead;// 壁の側ごとに覚える（補間で消えていく古い姿勢は、自分の側の値を使う）
  const fwd=Math.abs(lat)>(CW.mv||CW.end?.2:.3)?1:0;// 進む向きへ倒しているか
  CW.end=CW.ahead<=CWD+CW_ENDZ+(CW.end?.02:0);CW.mv=!CW.end&&fwd>0;
  CW.eh+=((CW.end?1:0)-CW.eh)*k;CW.ep+=((CW.end&&fwd>0?1:0)-CW.ep)*(1-Math.exp(-dt*4));
  const dy=Math.abs(wrapA(PAD.tgt-PAD.Y));CW.turn=CW.turn?dy>.25:dy>.5;}
 // 壁際の姿勢: 止まる・壁の端（指を角に掛ける eh、のぞく ep）は同じ姿勢の作り方で、値がなめらかに変わるだけ
-function cwLower(s,t,o){const side=o.ws||CW.side;if(o.wp){crouchWallEndSolveW(s,t,side,CW.ep);return;}// 銃持ち: 腕はあとで銃の持ち方に
- crouchWallEndSolve(s,t,side,Math.max(CWD,CW.ahead),CW.eh,CW.ep);}
+function cwLower(s,t,o){const side=o.ws||CW.side;// 銃を持っていても同じ（銃は padWeapon で反対の手に）
+ crouchWallEndSolve(s,t,side,Math.max(CWD,(CW.ahs||{})[side]??CW.ahead),CW.eh,CW.ep);}
 
 // ===================== 毎フレーム: 出入りと、壁際での動き =====================
 function wallPre(dt,cam,tgtV){WALL.cf=camF(cam,tgtV);if(!window.TPS)return;

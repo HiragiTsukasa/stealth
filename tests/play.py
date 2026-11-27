@@ -12,8 +12,8 @@ WP={'素手':None,'none':None,'hg':'hg','rf':'rf'}[wp]
 ON="(COV.on||CW.on)"
 S="""()=>{const P=TPS.pos;return{帯:PAD.band,壁:COV.on?'立ち張り付き':CW.on?'しゃがみ壁際':CA.on?'角で構え':'なし',のぞき:+(COV.on?COV.peek:CW.ep).toFixed(2),構え:PAD.md,位置:[+P.x.toFixed(2),+P.z.toFixed(2)],表示:document.getElementById('pstate').textContent}}"""
 PEN=r"""()=>{window.__pen={max:0};const D=window.__dbg,V=D.T.Vector3;setInterval(()=>{if(!window.lastS||!lastS.gunType)return;const G=D.GUN[lastS.gunType];if(!G.g.visible)return;D.root.updateMatrixWorld(true);let c=0;
- G.g.traverse(m=>{if(m.isMesh){const pos=m.geometry.attributes.position;for(let k=0;k<pos.count;k+=4){const p=new V().fromBufferAttribute(pos,k).applyMatrix4(m.matrixWorld);for(const b of TPS.boxes){if(b.h<.5)continue;if(p.x>b.x0+.005&&p.x<b.x1-.005&&p.z>b.z0+.005&&p.z<b.z1-.005&&p.y<b.h)c++;}}}});
- if(c>__pen.max){__pen.max=c;__pen.at=PAD.key;}if(c){const k=PAD.key;__pen.by=__pen.by||{};__pen.by[k]=Math.max(__pen.by[k]||0,c);}},120);}"""
+ const bx={};G.g.traverse(m=>{if(m.isMesh){const pos=m.geometry.attributes.position;for(let k=0;k<pos.count;k+=4){const p=new V().fromBufferAttribute(pos,k).applyMatrix4(m.matrixWorld);for(const b of TPS.boxes){if(b.h<.5)continue;if(p.x>b.x0+.005&&p.x<b.x1-.005&&p.z>b.z0+.005&&p.z<b.z1-.005&&p.y<b.h){c++;bx[b.h>=1.2&&(b.x1-b.x0>.8||b.z1-b.z0>.8)?'壁':'箱・柱']=1;}}}}});
+ if(c>__pen.max){__pen.max=c;__pen.at=PAD.key;}if(c){const k=PAD.key;__pen.by=__pen.by||{};__pen.by[k]=Math.max(__pen.by[k]||0,c);}if(c>40){(__pen.log=__pen.log||[]).push([c,Object.keys(bx).join('+'),PAD.L.map(l=>l.o.mv+(l.o.ws||'')+':'+l.bw.toFixed(2)).join(','),+PAD.Y.toFixed(2)]);if(__pen.log.length>30)__pen.log.shift();}},120);}"""
 res=[]
 def log(lab,ok,info=''):
     res.append((lab,ok));print(('○' if ok else '×'),lab,json.dumps(info,ensure_ascii=False) if info!='' else '',flush=True)

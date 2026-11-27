@@ -31,13 +31,14 @@ function padLower(s,t,o){const aim=o.wp&&o.md!=='low';const turn=o.mv==='turn';c
 function padLower2(s,t,o){switch(o.mv){
  case 'cov':case 'covm':covLower(s,t,o);return;
  case 'cwidle':case 'cwend':cwLower(s,t,o);return;
- case 'cwwalk':case 'cwturn':if(!o.wp){crouchWallSolve(s,t,o.mv==='cwturn'?.12:1,o.ws);return;}baseLower(s,t,{...o,mv:o.mv==='cwturn'?'turn':'walk'});return;
+ case 'cwwalk':case 'cwturn':crouchWallSolve(s,t,o.mv==='cwturn'?.12:1,o.ws);return;
  case 'caturn':baseLower(s,t,{...o,mv:'turn'});return;
  case 'caim':caLower(s,t,o);return;}
  baseLower(s,t,o);}
 // ---- 振り分け（銃）----
 function padWeapon(s,t,o){if(!o.wp)return;
  if(o.mv==='caturn'&&o.wp==='rf'&&o.st!=='prone'){caLowReady(s,t,o);return;}
+ if(WALLMV[o.mv]===2&&o.md==='low'){cwCarry(s,t,o);return;}// しゃがみ壁際: 壁側の手は壁、銃は反対の手で片手持ち
  if(o.wp==='hg'&&o.md==='low'&&(o.mv==='cov'||o.mv==='covm')){carryPose(s,t,o,CARRY.hgcov[o.hold]||CARRY.hgcov.A);return;}// 立ちの張り付き中の拳銃
  const mv={cwwalk:'walk',cwturn:'turn',caturn:'turn',caim:'idle'}[o.mv]||o.mv;baseWeapon(s,t,mv===o.mv?o:{...o,mv});}
 function padEval(t,o){const s=S0();padLower2(s,t,o);padWeapon(s,o.md==='fire'?PAD.fireT:t,o);return s;}

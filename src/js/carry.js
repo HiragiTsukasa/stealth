@@ -48,7 +48,7 @@ CARRY.rf.crlow=CARRY.rf.crouch;
 CARRY.hgcov={A:CARRY.hg.stand,
  B:{w:1,g:[-.05,.15,.17],d:[0,-.62,.78],up:[0,.78,.62],ext:1.3,pR:[-.7,-.7,-.3],pL:[.7,-.7,-.3]},
  C:{w:1,g:[-.21,-.13,.02],d:[.02,-.97,.24],up:[0,.24,.97],ext:1.3,pR:[-.4,.2,-1],one:true}};
-window.COVHOLD={hg:'A'};
+window.COVHOLD={hg:'B'};// 決定 2026-11-27: 案B
 // low: 持ち方を外から渡すとき。ライフルは しゃがみ・横持ちの形（角で構える前後のローレディ、案の比較ページ）、拳銃は CARRY.hg と同じ形の表（張り付き中）。o.ws があれば しゃがみ壁際（壁の側）
 function carryPose(s,t,o,low){foldChest(s);const key=o.st==='crouch'?((o.mv==='walk'||o.mv==='turn'||o.mv==='cwidle'||o.mv==='cwend')?'crlow':'crouch'):o.mv==='run'?'run':'stand';const C=(o.wp==='hg'&&low)||CARRY[o.wp][key];
  // gentle sway so the gun is carried, not bolted to the chest
@@ -60,7 +60,7 @@ function carryPose(s,t,o,low){foldChest(s);const key=o.st==='crouch'?((o.mv==='w
   const lf=key==='run'?Math.max(0,(s.lean||0)-.15):0;let qx=new THREE.Quaternion().setFromAxisAngle(new V3(1,0,0),lf*.8);
   // 低いしゃがみ歩き: 立ちと同じ「体の前で横に持つ」形を、倒した上体と一緒に前へ倒す（腰を軸に胸の傾きぶん回す）
   // 低いしゃがみ歩き: 膝より前（首の下あたり）で横に持つ。銃身は左へ、少し下・少し前。位置と向きは水平な腰の向き基準で直接決める
-  const LOW=low||(o.ws?{g:[-.05,-.07,.32],d:[-.18*o.ws,-.28,.94],up:[0,.95,.3]}:{g:[-.03,-.08,.33],d:[.93,-.15,.33],up:[0,.6,.8]});// 壁際は銃身を前へ（壁と反対へ少し）
+  const LOW=low||{g:[-.03,-.08,.33],d:[.93,-.15,.33],up:[0,.6,.8]};
   const qW=key==='crlow'?qy.clone().multiply(qBasis(LOW.d,LOW.up)):qy.clone().multiply(qx).multiply(qBasis(K.d,[.42,.78,.45]));q=qw2p(s,qW);
   const g=new V3(...(key==='crlow'?LOW.g:K.g));g.z+=lf*.5;g.y-=lf*.12;const Pw=g.applyQuaternion(qy).add(pelPos(s));Pw.y+=sw;
   let Pg=gunFromGrip('rf',q,w2p(s,Pw));const my=muzzleY(s,q,Pg,'rf');if(my<.04)Pg.add(new V3(0,.04-my,0).applyQuaternion(pelQ(s).invert()));
@@ -71,6 +71,28 @@ function carryPose(s,t,o,low){foldChest(s);const key=o.st==='crouch'?((o.mv==='w
  let Pg=gunFromGrip(o.wp,q,P);const my=muzzleY(s,q,Pg,o.wp);if(my<.04){const lift=new V3(0,.04-my,0).applyQuaternion(pelQ(s).invert());P.add(lift);Pg=gunFromGrip(o.wp,q,P);}
  setGun(s,o.wp,q,Pg);handsOn(s,o.wp,q,Pg,{ext:C.ext,pR:C.pR,pL:C.pL,L:C.one?false:true});
  s.trig=0;s.pull=0;}
+// 左手でグリップ（右手の握る所）を握るときの手の目標: 右手の握りを銃の左右で反対にしたもの
+function leftGripTarget(G,q,P){const H=G.R,Hm={c:[-H.c[0],H.c[1],H.c[2]],f:[-H.f[0],H.f[1],H.f[2]],pn:[-H.pn[0],H.pn[1],H.pn[2]]};const{qd,pn}=handQ(q,Hm,true);
+ const c=new V3(...Hm.c).multiplyScalar(PROP.gun).applyQuaternion(q).add(P);return{W:c.sub(new V3(0,-.055*PROP.hands,0).applyQuaternion(qd)).addScaledVector(pn,-.022*PROP.hands),qd};}
+// ---------- しゃがみ壁際の銃持ち（決定 2026-11-27）: 壁側の手は素手と同じく壁に添え、銃は反対の手で片手持ち ----------
+// 値は体の向きの水平な枠（腰の位置・腰の向き）で、壁が体の左（右手で持つ）ときのもの。壁が右のときは左右を反対にして左手で持つ
+const CWHOLD={hg:{g:[-.1,-.06,.24],d:[0,-.5,.87],up:[0,.87,.5],pole:[-.5,-.6,-.2]},// 拳銃: 胸元、銃口は前下
+ rf:{g:[-.07,-.07,.3],d:[-.26,-.32,.91],up:[0,.95,.3],pole:[-1,-.6,-.4]}};// ライフル: グリップを持ち、銃口は前下・壁と反対へ少し
+function cwCarry(s,t,o){const side=o.ws||1,free=side>0?'R':'L',m=side>0?1:-1,C=CWHOLD[o.wp],G=GUN[o.wp];foldChest(s);
+ const sw=Math.sin(t*2.1)*.006,qy=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,s.pry||0,0));
+ const dL=new V3(C.d[0]*m,C.d[1],C.d[2]).applyQuaternion(qy),uL=new V3(...C.up).applyQuaternion(qy);const Pw=new V3(C.g[0]*m,C.g[1]+sw,C.g[2]).applyQuaternion(qy).add(pelPos(s));
+ // 壁際で向きを変えている途中など体が壁の方を向いていても、銃口は壁の方へ向けず、グリップは壁から 10cm 以上離す（体の座標は HEADING だけ回っている）
+ if(CW.n){const Y=new V3(0,1,0),H=window.HEADING||0,nL=new V3(CW.n[0],0,CW.n[1]).applyAxisAngle(Y,-H);
+  const a=dL.dot(nL);if(a<.2){dL.addScaledVector(nL,.2-a).normalize();}
+  const Pg0=Pw.clone().applyAxisAngle(Y,H).add(TPS.pos),dist=CW.ax==='x'?(Pg0.z-CW.face)*CW.n[1]:(Pg0.x-CW.face)*CW.n[0];if(dist<.1)Pw.addScaledVector(nL,.1-dist);}
+ const q=qw2p(s,qBasis(dL.toArray(),uL.toArray()));
+ let Pg=gunFromGrip(o.wp,q,w2p(s,Pw));const my=muzzleY(s,q,Pg,o.wp);if(my<.04)Pg.add(new V3(0,.04-my,0).applyQuaternion(pelQ(s).invert()));
+ setGun(s,o.wp,q,Pg);
+ // 持つ手の目標: 右手はいつものグリップの握り。左手で持つときは、グリップの握りを銃の左右で反対にしたもの
+ const T=free==='R'?gunTargets(s,G,q,Pg).R:leftGripTarget(G,q,Pg);if(free==='L')s._gmL=1;// 左手でグリップを握っている印（補間で手を合わせ直すときに使う）
+ // 肘の向きは決めた向きのまま（床よけの計算は肘の向きが途中で入れ替わることがあり、手が飛ぶ。しゃがみ壁際の高さでは肘は床に届かない）
+ withExt(1.3,()=>armIK(s,free,T.W,[C.pole[0]*m,C.pole[1],C.pole[2]],T.qd));s.armExt=1.3;s['grip'+free]=1;s.trig=0;s.pull=0;
+ cwWallHand(s);}
 // ---------- prone ----------
 const PRB={...PRN,h:.18,lean:1.5,ch:[-.36,0,0],nk:-.2,hd:[-.05,0,0],lv:1,wL:1,wR:1,tL:[.115,.03,.34],tR:[-.115,.03,.34],pL:[.5,-1,-.3],pR:[-.5,-1,-.3],gL:.06,gR:.06,
  fLw:1,fRw:1,yL:-.18,yR:.18,fL:[.1,-.46,.22,2.95,'ankle',AY,0],fR:[-.1,-.46,-.22,2.95,'ankle',AY,0]};
@@ -270,8 +292,10 @@ function proneScope(s,r){const G=GUN.rf;const ext=Math.max(1,.85/PROP.arms);s.ar
 function gunBlendFix(r,a,b,e){const ty=b.gunType;if(!ty||a.gunType!==ty||!a.gunP||!b.gunP||!a.gunR||!b.gunR)return;
  const qa=new THREE.Quaternion().setFromEuler(new THREE.Euler(a.gunR[0],a.gunR[1],a.gunR[2]||0,'YXZ')),qb=new THREE.Quaternion().setFromEuler(new THREE.Euler(b.gunR[0],b.gunR[1],b.gunR[2]||0,'YXZ'));
  const q=qa.clone().slerp(qb,e);const P=new V3(...a.gunP).lerp(new V3(...b.gunP),e);const eu=new THREE.Euler().setFromQuaternion(q,'YXZ');r.gunP=[P.x,P.y,P.z];r.gunR=[eu.x,eu.y,eu.z];r.gunType=ty;
- const ext=r.armExt||1;withExt(ext,()=>{const T=gunTargets(r,GUN[ty],q,P);for(const k of['R','L']){if((a['grip'+k]||0)<.5||(b['grip'+k]||0)<.5)continue;const pa=a['_pole'+k],pb=b['_pole'+k];if(!pa||!pb)continue;
-  const pole=new V3(...pa).normalize().lerp(new V3(...pb).normalize(),e);if(pole.lengthSq()<1e-6)pole.set(...pb);armIK(r,k,T[k].W,pole.toArray(),T[k].qd);}});};
+ const ext=r.armExt||1;withExt(ext,()=>{const T=gunTargets(r,GUN[ty],q,P);for(const k of['R','L']){if((a['grip'+k]||0)<.9||(b['grip'+k]||0)<.9)continue;/* 両方とも銃を握っているときだけ（壁に添えた手との補間の途中では合わせ直さない） */const pa=a['_pole'+k],pb=b['_pole'+k];if(!pa||!pb)continue;
+  // 握る所が違う（左手がグリップを握る／前を支える）2つの姿勢の間では合わせ直さない（関節の補間のまま）。同じなら、その握る所へ
+  if((a['_gm'+k]||0)!==(b['_gm'+k]||0))continue;const Tk=(k==='L'&&b._gmL===1)?leftGripTarget(GUN[ty],q,P):T[k];
+  const pole=new V3(...pa).normalize().lerp(new V3(...pb).normalize(),e);if(pole.lengthSq()<1e-6)pole.set(...pb);armIK(r,k,Tk.W,pole.toArray(),Tk.qd);}});};
 
 function headLookWorld(s,pitchDown=0){const Qp=pelQ(s);const c=s.chq||[0,0,0];const Qc=new THREE.Quaternion().setFromEuler(new THREE.Euler((s.spine||0)+c[0],c[1],c[2]));
  const Qn=new THREE.Quaternion().setFromEuler(new THREE.Euler(...(s.neck||[0,0,0])));const want=new THREE.Quaternion().setFromEuler(new THREE.Euler(pitchDown,0,0,'YXZ'));
