@@ -3,15 +3,16 @@
   A:{name:'中央＋構え寄り',desc:'通常は真後ろの中央視点。銃を構えた時だけ肩越しに一番寄り、体は左端へ',dist:3.4,up:.75,side:0,fov:50,follow:1,aim:{dist:1.35,side:.37,up:.24,tyA:.12,fov:48},aimCam:{back:1.35,side:.37,up:.14}}};
  window.CAMMODE='A';const C={yaw:Math.PI,ty:.62,dist:2,side:0,up:.3,fov:55,elev:.3,manual:0};let drag=null;
  controls.enabled=false;camera.clearViewOffset();camera.updateProjectionMatrix();
- C.wOff=0;C.wUp=0;canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,id:e.pointerId,yaw:C.yaw,elev:C.elev,wo:C.wOff,wu:C.wUp};});
+ C.wOff=0;C.wUp=0;canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,id:e.pointerId,yaw:C.yaw,elev:C.elev,wo:C.wOff,wu:C.wUp};});
  addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const m=MODES[CAMMODE];if(m.fixed)return;
+ /* 角で構えている間は、ドラッグで狙う（横: 狙いの向き、縦: 上下） */const ddx=e.clientX-drag.lx,ddy=e.clientY-drag.ly;drag.lx=e.clientX;drag.ly=e.clientY;if(window.CA&&CA.on&&!CA.ret&&PAD.band==='caim'){caAimDrag(ddx,ddy);drag.yaw=C.yaw;drag.x=e.clientX;return;}
  if((C.cw||0)>.5){C.wOff=Math.max(-.45,Math.min(.45,drag.wo-(e.clientX-drag.x)*.006));C.wUp=Math.max(-.25,Math.min(.45,drag.wu+(e.clientY-drag.y)*.004));return;}C.yaw=drag.yaw-(e.clientX-drag.x)*.008;C.manual=1.5;});
  addEventListener('pointerup',e=>{if(drag&&e.pointerId===drag.id)drag=null;});
  const camOccF=(p,P,ty)=>{let f=1;for(const oy of[.15,-.25]){const o=new THREE.Vector3(P.x,ty+oy,P.z),d=p.clone().sub(o);
      for(const b of TPS.boxes){if(b.h<.2)continue;let t0=0,t1=1,ok=true;for(const[a0,a1,oa,da]of[[b.x0,b.x1,o.x,d.x],[0,b.h,o.y,d.y],[b.z0,b.z1,o.z,d.z]]){
       if(Math.abs(da)<1e-9){if(oa<a0||oa>a1){ok=false;break;}continue;}let u0=(a0-oa)/da,u1=(a1-oa)/da;if(u0>u1)[u0,u1]=[u1,u0];t0=Math.max(t0,u0);t1=Math.min(t1,u1);if(t0>t1){ok=false;break;}}
       if(ok&&t0>0&&t0<f)f=t0;}}return f;};
- const PEEKCAM=window.PEEKCAM={e:1.0,n:2.6,y:1.3,le:-.4,ln:-3,ly:.6};window.__camC=C;window.camRig=(dt)=>{const m=MODES[CAMMODE];const P=TPS.pos;const aiming=PAD.wp&&(PAD.md==='aim'||PAD.firing)&&curM==='pad';const a=(aiming&&m.aim)?{...m,...m.aim}:m;
+ const PEEKCAM=window.PEEKCAM={e:1.0,n:2.6,y:1.3,le:-.4,ln:-3,ly:.6};window.__camC=C;window.camRig=(dt)=>{const m=MODES[CAMMODE];const P=TPS.pos;const aiming=PAD.wp&&(PAD.md==='aim'||PAD.firing)&&curM==='pad'&&PAD.band!=='caturn';/* 角へ出る・戻る途中は銃を下げているので、構えのカメラにしない */const a=(aiming&&m.aim)?{...m,...m.aim}:m;
   const ty=(PAD.sst==='prone'?.22:PAD.sst==='crouch'?.44:.64)+((aiming&&m.aim?m.aim.tyA:0)||0)+(m.tyAdd||0)*(PAD.sst==='prone'?.4:1);const k=1-Math.exp(-dt*6);
   C.ty+=(ty-C.ty)*k;C.dist+=(a.dist-C.dist)*k;C.side+=((a.side||0)-C.side)*k;C.up+=((a.up||0)+(PAD.sst==='prone'?.55:PAD.sst==='crouch'?.12:0)-C.up)*k;C.fov+=(a.fov-C.fov)*k;C.elev+=((a.elev??.25)-C.elev)*k;
   const H=window.HEADING||0;C.manual=Math.max(0,C.manual-dt);const yaw0=C.yaw;
@@ -19,7 +20,7 @@
   else if(C.manual||drag){C.fr=0;}
   else{// 後ろへの追従: 追従の速さ C.fr は動き出し・止まりでなめらかに変える。追従で回した先がふさがるときは、強さ C.fg をなめらかに 0 へ
    // （以前は「回す／元に戻す」をフレームごとに入れ替えていて、カクカクした）
-   const moving=PAD.m>.4||aiming;const rate=(window.COV&&COV.on)?0:aiming?5:moving?1.6*m.follow:0;C.fr=(C.fr||0)+(rate-(C.fr||0))*(1-Math.exp(-dt*4));
+   const moving=PAD.m>.4||aiming;/* 張り付き中（立ち・しゃがみ）は自由視点: 後ろへ回らない */const rate=(COV.on||CW.on)?0:aiming?5:moving?1.6*m.follow:0;C.fr=(C.fr||0)+(rate-(C.fr||0))*(1-Math.exp(-dt*4));
    const want=H+Math.PI;const d=Math.atan2(Math.sin(want-C.yaw),Math.cos(want-C.yaw));let step=d*(1-Math.exp(-dt*C.fr));
    let blk=false;if(!aiming&&Math.abs(step)>1e-5){const bp=y=>new THREE.Vector3(P.x+Math.sin(y)*C.dist,C.ty+C.up,P.z+Math.cos(y)*C.dist);blk=camOccF(bp(C.yaw+step*3),P,C.ty)<1&&camOccF(bp(C.yaw),P,C.ty)>=1;}
    C.fg=(C.fg??1)+((blk?0:1)-(C.fg??1))*(1-Math.exp(-dt*8));C.yaw+=step*C.fg;}
@@ -89,4 +90,4 @@
  // reticle at the screen centre while aiming
  const ret=document.createElement('div');ret.id='reticle';ret.innerHTML='<i></i><i></i><i></i><i></i><b></b>';document.body.appendChild(ret);
  const rs=document.createElement('style');rs.textContent='#reticle{position:fixed;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;pointer-events:none;z-index:6;opacity:0;transform:scale(1.6);transition:opacity .2s,transform .25s}#reticle.on{opacity:1;transform:scale(1)}#reticle i{position:absolute;background:#fff;box-shadow:0 0 2px #000,0 0 1px #000}#reticle i:nth-child(1){left:16px;top:0;width:2px;height:10px}#reticle i:nth-child(2){left:16px;bottom:0;width:2px;height:10px}#reticle i:nth-child(3){top:16px;left:0;height:2px;width:10px}#reticle i:nth-child(4){top:16px;right:0;height:2px;width:10px}#reticle b{position:absolute;left:15px;top:15px;width:4px;height:4px;border-radius:50%;background:#ff4d4d;box-shadow:0 0 2px #000}#reticle.fire{transform:scale(1.25)}';document.head.appendChild(rs);
- window.retUpd=()=>{const a=PAD.wp&&(PAD.md==='aim'||PAD.firing)&&curM==='pad';ret.classList.toggle('on',!!a);ret.classList.toggle('fire',!!(a&&PAD.firing));};}
+ window.retUpd=()=>{const a=PAD.wp&&(PAD.md==='aim'||PAD.firing)&&curM==='pad'&&PAD.band!=='caturn';ret.classList.toggle('on',!!a);ret.classList.toggle('fire',!!(a&&PAD.firing));};}

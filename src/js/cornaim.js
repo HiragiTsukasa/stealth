@@ -10,25 +10,31 @@ const caD=()=>[CA.e[0]*.34-CA.n[0]*.94,CA.e[1]*.34-CA.n[1]*.94];// 角を回り�
 function caTarget(){const T=CAT[CA.st][PAD.wp||'rf'];const ce=T[0]+(CA.nat?0:CA.st==='crouch'?.36:.3),cn=T[1];
  CA.pos=[CA.c[0]+CA.e[0]*ce+CA.n[0]*cn,CA.c[1]+CA.e[1]*ce+CA.n[1]*cn];
  const D=caD(),en=[CA.c[0]+D[0]*4.5,CA.c[1]+D[1]*4.5];CA.yaw0=Math.atan2(en[0]-CA.pos[0],en[1]-CA.pos[1]);CA.lean=(CA.nat?1:-1)*T[2];}
-function caStart(st,c,e,n,save){Object.assign(CA,{on:true,ret:false,st,c,e,n,off:0,save,hi:null,appr:true,pyS:null});const D=caD(),left=[D[1],-D[0]];CA.nat=(-n[0]*left[0]-n[1]*left[1])>0;caTarget();}
+function caStart(st,c,e,n,save){Object.assign(CA,{on:true,ret:false,st,c,e,n,off:0,pitch:0,save,hi:null,appr:true,pyS:null});const D=caD(),left=[D[1],-D[0]];CA.nat=(-n[0]*left[0]-n[1]*left[1])>0;caTarget();}
 function caEnd(){const S=CA.save;CA.on=false;CA.ret=false;WALL.lf=null;
  if(S.k==='cov')Object.assign(COV,S.d,{on:true,push:0,away:0,peek:0,mv:false,edge:false});else Object.assign(CW,S.d,{on:true,push:0,away:0,mv:false,turn:false});}
-// 毎フレーム: 構えている間は左右で狙いを少し振れる（壁の側へはほとんど振れない）。構えを下げたら元の壁際へ戻る
+// 毎フレーム: 構えている間はスティックで狙う（左右: 開けた側へ約 65°、壁の側へはほとんど振れない。上下: ±25°）。ドラッグでも狙える（caAimDrag）。構えを下げたら元の壁際へ戻る
+const CA_YAW=1.15,CA_PIT=.44;
+const caClamp=()=>{const s=CA.nat?1:-1;CA.off=Math.max(s>0?-CA_YAW:-.05,Math.min(s>0?.05:CA_YAW,CA.off));CA.pitch=Math.max(-CA_PIT,Math.min(CA_PIT,CA.pitch||0));};
+function caAimDrag(dx,dy){CA.off-=dx*.005;CA.pitch=(CA.pitch||0)-dy*.004;caClamp();}window.caAimDrag=caAimDrag;
 function caUpdate(dt){if(PAD.sst!==CA.st&&PAD.st!==CA.st){CA.on=false;return;}
  if(!CA.ret&&!caAimed())CA.ret=true;if(CA.ret&&caAimed())CA.ret=false;
- if(!CA.ret){caTarget();const s=CA.nat?1:-1;CA.off=Math.max(s>0?-.6:0,Math.min(s>0?.03:.6,CA.off-PAD.sx*Math.abs(PAD.sx)*1.4*dt));}}
+ if(!CA.ret){caTarget();if(PAD.band==='caim'){CA.off-=PAD.sx*Math.abs(PAD.sx)*1.6*dt;CA.pitch=(CA.pitch||0)-PAD.sy*Math.abs(PAD.sy)*1.0*dt;}caClamp();}}
 function caBand(){const P=TPS.pos;
  if(CA.ret){PAD.tgt=PAD.H+wrapA(CA.save.tgt-PAD.H);const d=Math.hypot(P.x-CA.save.p[0],P.z-CA.save.p[1]);
   if(d<.03&&Math.abs(wrapA(CA.save.tgt-PAD.Y))<.12){caEnd();return CA.save.k==='cov'?'cov':'cwidle';}return 'caturn';}
  const y=CA.yaw0+CA.off;PAD.tgt=PAD.H+wrapA(y-PAD.H);const d=Math.hypot(P.x-CA.pos[0],P.z-CA.pos[1]),dy=Math.abs(wrapA(y-PAD.Y));
  // 角の位置へ向かっている間は銃を下げたまま（着いてから構える）。着いたあとの小さな狙い直しは足を踏まずに体ごと回す（着いたら少し離れても構えたまま）
- CA.appr=CA.appr?(d>.05||dy>.5):(d>.12||dy>.8);return CA.appr?'caturn':'caim';}
+ // 構えたあとは、狙いを大きく振っても構え直しに戻らない（位置が離れたときだけ）
+ CA.appr=CA.appr?(d>.05||dy>.5):d>.12;return CA.appr?'caturn':'caim';}
 // 張り付き中（壁の端以外）は銃を構えられない。構え・撃つボタンも薄くする
 function caLock(){const lock=(COV.on&&!covEnd())||(CW.on&&!CW.end);if(lock&&PAD.wp&&(PAD.md!=='low'||PAD.firing)){PAD.md='low';PAD.firing=false;}
  for(const q of['#aimB','#fireB']){const b=document.querySelector(q);if(b)b.classList.toggle('walllock',!!(lock&&PAD.wp));}return lock;}
 {const st=document.createElement('style');st.textContent='.walllock{opacity:.3!important;pointer-events:none!important;transition:opacity .2s}';document.head.appendChild(st);}
 // 位置: 角の構える位置へ（戻るときは元の壁際の位置へ）なめらかに寄せる。戻るときは先に向きを変えてから壁へ下がる（銃口を壁に向けたまま下がらない）
 function caPost(P,dt){const g=CA.ret&&Math.abs(wrapA(CA.save.tgt-PAD.Y))<.6?CA.save.p:CA.pos;const k=1-Math.exp(-dt*4.5);P.x+=(g[0]-P.x)*k;P.z+=(g[1]-P.z)*k;}
+// 上下の狙い: 構えの計算に上下の角度を渡す（銃が上下を向き、手・頭が付いていく）。胸も少し反らす／かがめる。p は上向きが正。銃の構えの前に呼ぶ
+function caPitch(s,p){if(!p)return;s.aimPitch=p;s.spine=(s.spine||0)-p*.4;}
 // 体（caim）: 構えの立ち方（しゃがみは片膝）に、外側の足へ体重を乗せる傾けを足す。ライフルは傾けない
 function caLower(s,t,o){if(o.st==='prone'||!window.WALLAIM_P){baseLower(s,t,{...o,mv:'idle'});return;}const W=WALLAIM_P;
  const P=W.leanPS(o.st==='crouch'?W.kneelP(o.wp):W.standP(o.wp),CA.lean);solveP(s,P);s.gunRoll=-(P.prz||0);}

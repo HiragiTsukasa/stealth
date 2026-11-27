@@ -1,9 +1,16 @@
 
 // ===================== 低いしゃがみ歩き（背中ほぼ水平・膝はつけない）: 壁際の移動と普段のしゃがみ歩きで共通 =====================
-const LOWSTEP={TS:.62,FZ:.15,BZ:-.1,lean:1.12,ch:.38,h:.62,hr:.04,pit:.55,lift:.05};
+const LOWSTEP={TS:.62,FZ:.15,BZ:-.1,lean:1.12,ch:.38,h:.62,hr:.04,pit:.55,lift:.05,TSc:.5};// TSc: 壁沿いの流れる歩き方の1歩の時間（歩幅を縮めて速さは同じ）
 const _ss=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x);},_dss=x=>(x<=0||x>=1)?0:6*x*(1-x);
 // 1歩ごと: 少し溜めてから腰が前へ出て、後ろの足が体の下を通って前へ。前にあった足は腰が越えるにつれかかとが上がる。f は歩幅の倍率（その場の向き変えでは小さく）
-function lowStep(t,P,o=LOWSTEP,f=1){const TS=o.TS,FZ=o.FZ*f,BZ=o.BZ*f,D=FZ-BZ;const u=t/TS,k=Math.floor(u),w=u-k;const swR=(k%2===0);
+// cont=true: 止まらずに流れる歩き方（壁沿いのしゃがみ歩き）。腰は一定の速さで進み、後ろの足は1歩の間ずっと振り出す
+function lowStepCont(t,P,o,f){const TS=o.TSc,kk=o.TSc/o.TS,FZ=o.FZ*f*kk,BZ=o.BZ*f*kk,D=FZ-BZ;const u=t/TS,k=Math.floor(u),w=u-k;const swR=(k%2===0);
+ const X=D*w;P.scroll=D/TS;const sw=_ss(w),lift=o.lift*.8*Math.sin(Math.PI*w);const zSt=FZ-X,zSw=BZ+2*D*sw-X;
+ const pitOf=z=>o.pit*Math.min(1,Math.max(0,(-z+.02)/.16));const pitSt=pitOf(zSt),pitSw=pitOf(BZ)*(1-_ss(Math.min(1,w*1.6)));
+ const fp=(x,yaw,q)=>[x,q[0],yaw,q[1],'toe',q[2]];const st=[zSt,pitSt,0],swg=[zSw,pitSw,lift];
+ if(swR){P.fR=fp(-.08,-.12,swg);P.fL=fp(.08,.12,st);}else{P.fL=fp(.08,.12,swg);P.fR=fp(-.08,-.12,st);}
+ P.h=o.h+o.hr*.6*Math.sin(Math.PI*w);P.prz=.03*(swR?1:-1)*Math.sin(Math.PI*w);return{swR,b:w};}
+function lowStep(t,P,o=LOWSTEP,f=1,cont=false){if(cont)return lowStepCont(t,P,o,f);const TS=o.TS,FZ=o.FZ*f,BZ=o.BZ*f,D=FZ-BZ;const u=t/TS,k=Math.floor(u),w=u-k;const swR=(k%2===0);
  const a=(w-.15)/.75,X=D*_ss(a);P.scroll=D*_dss(a)/(.75*TS);
  const b=(w-.25)/.62,sw=_ss(b),lift=o.lift*Math.sin(Math.PI*Math.min(1,Math.max(0,b)));
  const zSt=FZ-X,zSw=BZ+2*D*sw-X;
@@ -14,8 +21,8 @@ function lowStep(t,P,o=LOWSTEP,f=1){const TS=o.TS,FZ=o.FZ*f,BZ=o.BZ*f,D=FZ-BZ;co
  P.h=o.h+o.hr*Math.sin(Math.PI*Math.min(1,Math.max(0,(w-.18)/.78)));P.prz=.03*(swR?1:-1)*Math.sin(Math.PI*Math.min(1,Math.max(0,b)));
  return {swR,b};}
 // 普段のしゃがみ歩きの上半身: 背中は水平、顔は前、腕は肩の下で軽く前後に振る
-function lowWalkPose(t,f=1){const P={...DEF_POSE,lean:LOWSTEP.lean,ch:[LOWSTEP.ch,0,0],nk:-.02,lv:1,hd:[0,0,0],kL:[.2,0],kR:[-.2,0]};
- const r=lowStep(t,P,LOWSTEP,f);const sw=Math.sin(Math.PI*Math.min(1,Math.max(0,r.b)))*(r.swR?1:-1)*f;
+function lowWalkPose(t,f=1,cont=false){const P={...DEF_POSE,lean:LOWSTEP.lean,ch:[LOWSTEP.ch,0,0],nk:-.02,lv:1,hd:[0,0,0],kL:[.2,0],kR:[-.2,0]};
+ const r=lowStep(t,P,LOWSTEP,f,cont);const sw=Math.sin(Math.PI*Math.min(1,Math.max(0,r.b)))*(r.swR?1:-1)*f;
  // 手は肩の真下あたりへ楽に下ろし、肘は軽く曲げて外へ。指は軽く握る
  Object.assign(P,{wL:1,wR:1,tL:[.12,.24,.19+.03*sw],tR:[-.12,.24,.19-.03*sw],pL:[.8,-.2,-.6],pR:[-.8,-.2,-.6],hL:[.35,0,.1],hR:[.35,0,-.1],gL:.55,gR:.55});return P;}
 M2.sneak=(s,t)=>{solveP(s,lowWalkPose(t));};
@@ -31,7 +38,8 @@ function wallHandRec(s,P,k,side,fd,grip){s._whK=k;s._whT=P['t'+k].slice();s._whP
 function cwWallHand(s){const k=s._whK;if(!k||!s._whT)return;const r=arm3(s,k,new V3(...s._whT),new V3(...s._whP),s.armExt||1);s['arm'+k]=r.arm;s['fore'+k]=r.fore;
  palmToWall(s,k,s._whS,s._whF?new V3(...s._whF):undefined,s._whG);}
 // 壁沿いのしゃがみ歩き
-function crouchWallSolve(s,t,f,side){const P=lowWalkPose(t,f);const k=cwArm(P,side,.42,.24);solveP(s,P);palmToWall(s,k,side);wallHandRec(s,P,k,side);}
+// 壁沿いのしゃがみ歩きは止まらずに流れる歩き方（決定 2026-11-27「普通の歩行にして」）
+function crouchWallSolve(s,t,f,side){const P=lowWalkPose(t,f,true);const k=cwArm(P,side,.42,.24);solveP(s,P);palmToWall(s,k,side);wallHandRec(s,P,k,side);}
 // 壁の端: 止まって指を角に掛け（eh）、体と頭を少し出してのぞく（ep）。ahead は体の中心から壁の端までの前方距離
 function crouchWallEndSolve(s,t,side,ahead,eh,ep){const P=lowWalkPose(LOWSTEP.TS*2-1e-4,1);P.scroll=0;
  const hw=Math.min(.42,ahead-.12),k=cwArm(P,side,hw+(ahead-.04-hw)*eh,.24,.012*eh);

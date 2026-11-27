@@ -94,7 +94,7 @@ class Game:
 async def open_game(p):
     b=await p.chromium.launch(executable_path=CHROME,args=['--use-gl=swiftshader','--enable-unsafe-swiftshader'])
     ctx=await b.new_context(viewport={'width':VW,'height':VH},has_touch=True,is_mobile=True,device_scale_factor=1)
-    pg=await ctx.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
+    pg=await ctx.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)+' '+(e.stack or '')[:300]))
     await pg.goto(URL);await pg.wait_for_timeout(5000)
     cdp=await ctx.new_cdp_session(pg);g=Game(pg,cdp);g.errs=errs;g.browser=b
     await pg.evaluate(REC)

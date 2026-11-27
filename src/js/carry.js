@@ -211,14 +211,15 @@ const GS_=[];for(let z=0;z<=.42;z+=.03)for(const y of[.04,.07,.095])for(const x 
 const SR_STAND={pk:[.01,.05,0],x0:[.4,.15,.3,.1],lo:[.2,.05,.25,-.3],hi:[.9,.25,.45,.45],tilt:.2,pR:[-.75,-.75,-.25],pL:null};
 const SR_PRONE={shY:.06,pk:[.03,.02,.09],x0:[-.6,.12,.3,0,.2],lo:[-1.4,0,.15,-.3,.05],hi:[-.2,.3,.9,.45,.45],tilt:.2,pR:[-.6,.1,1],pL:[.3,.2,1],down:1};
 function shoulderRifle(s,r,C=SR_STAND){const G=GUN.rf;const ext=Math.max(1,.85/PROP.arms)*(C.down?1.12:1);s.armExt=ext;s.shOR=[.02,C.shY??SRP.shY,C.shZ??SRP.shZ];
- const ex=-s.lean-G.kick*r,ey=-(s.pry||0),ez=s.gunRoll||0;const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(ex,ey,ez,'YXZ'));
- const set=(x)=>{s.neck=[x[0],0,x[1]];s.head=[-(x[0]+(s.spine||0)+s.lean)+x[2],-(s.pry||0)*.9+x[3],x[4]??C.tilt];};
+ const ex=-s.lean-G.kick*r-(s.aimPitch||0),ey=-(s.pry||0),ez=s.gunRoll||0;/* aimPitch: 上下の狙い（上が正。銃は肩の付け根を軸に上下する） */const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(ex,ey,ez,'YXZ'));
+ const set=(x)=>{s.neck=[x[0],0,x[1]];s.head=[-(x[0]+(s.spine||0)+s.lean)+x[2]-(s.aimPitch||0)*.8,-(s.pry||0)*.9+x[3],x[4]??C.tilt];};
  const mkP=(k,rr=r)=>{const pk=C.pk||[.03,.05,.07];const B=shP(s,'R').add(new V3(pk[0]-.006*k,pk[1]-.012*k,pk[2]));const P=B.clone().sub(new V3(0,.035*PROP.gun,0).applyQuaternion(q));P.addScaledVector(new V3(0,0,1).applyQuaternion(q),-G.back*rr);
   if(C.down){const Rp=pelQ(s),pp=pelPos(s);let mn=9;for(const v of[[0,-.165,.33],[0,-.12,.3],[0,-.03,.9],[0,-.04,0]]){const w=P.clone().add(new V3(...v).multiplyScalar(PROP.gun).applyQuaternion(q)).applyQuaternion(Rp).add(pp);mn=Math.min(mn,w.y);}if(mn<.012)P.add(new V3(0,.012-mn,0).applyQuaternion(Rp.clone().invert()));}return P;};
  const penAt=(P,R=HR)=>{let w=0;for(const v of GS_){const p=P.clone().add(v.clone().multiplyScalar(PROP.gun).applyQuaternion(q));const l=p2head(s,p).sub(HC);const e=(l.x/R.x)**2+(l.y/R.y)**2+(l.z/R.z)**2;if(e<1)w=Math.max(w,1-Math.sqrt(e));}return w;};
  // the head pose (relative to the chest) is solved once per body attitude and then held, so moving (crawling, walking) cannot make it
  // jitter between solutions; a slightly inflated head volume gives the held pose some clearance
- C._fx=C._fx||{};const key=Math.round(((s.lean||0)+(s.spine||0))*20)+'|'+Math.round((s.pry||0)*20);
+ // 区切りに余裕（呼吸などで区切りをまたいで行き来すると、頭と銃の位置が入れ替わって揺れる）: 前の区切りから 0.75 以上離れたときだけ変える
+ C._fx=C._fx||{};const raw=[((s.lean||0)+(s.spine||0))*20,(s.pry||0)*20,(s.aimPitch||0)*20];if(!C._lk||raw.some((v,i)=>Math.abs(v-C._lk[i])>.75))C._lk=raw.map(Math.round);const key=C._lk.join('|');
  if(!C._fx[key]){let best=null;for(let k=0;k<=8;k++){const P=mkP(k,0);const EP=P.clone().add(new V3(0,.072*PROP.gun,(.23-SRP.er)*PROP.gun).applyQuaternion(q));
    const f=(x)=>{set(x);return eyeR(s).distanceTo(EP)+20*penAt(P,HRM);};let x=C.x0.slice(),fx=f(x);
    for(const st of[.1,.05,.025,.0125,.006])for(let kk=0;kk<x.length;kk++)for(const sg of[1,-1]){const y=x.slice();y[kk]=Math.min(C.hi[kk],Math.max(C.lo[kk],y[kk]+sg*st));const fy=f(y);if(fy<fx){x=y;fx=fy;}}

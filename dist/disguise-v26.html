@@ -709,7 +709,7 @@ function eyeP(s){const n=s.neck||[0,0,0],h=s.head||[0,0,0];const e=new V3(0,.104
 function gunTargets(s,G,q,P){const out={};for(const[k,H,left]of[['R',G.R,false],['L',G.L,true]]){const{qd,pn}=handQ(q,H,left);const c=new V3(...H.c).multiplyScalar(PROP.gun).applyQuaternion(q).add(P);out[k]={W:c.sub(new V3(0,-.055*PROP.hands,0).applyQuaternion(qd)).addScaledVector(pn,-.022*PROP.hands),qd};}return out;}
 let GUNNEAR=.78;
 function gunPose(s,type,r){const ext=Math.max(1,.85/PROP.arms);s.armExt=ext;const LU0=LU,LF0=LF;LU*=ext;LF*=ext;try{gunPose0(s,type,r,ext);}finally{LU=LU0;LF=LF0;}}
-function gunPose0(s,type,r,ext){const G=GUN[type];const ex=-s.lean-G.kick*r,ey=-s.pry;const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(ex,ey,0,'YXZ'));
+function gunPose0(s,type,r,ext){const G=GUN[type];const ex=-s.lean-G.kick*r-(s.aimPitch||0),ey=-s.pry;const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(ex,ey,0,'YXZ'));
  let P;
  if(type==='hg'){const l=s.lean,E=eyeP(s);const ey2=E.y*Math.cos(l)-E.z*Math.sin(l);const tgt=ey2-.046*PROP.gun-PROP.aim;
   const at=z=>new V3(z*Math.tan(-s.pry),(tgt+z*Math.sin(l))/Math.cos(l),z);let lo=.15,hi=.8;
@@ -1526,10 +1526,17 @@ function hgAtEye(s,r){const G=GUN.hg;const ext=Math.max(1,.85/PROP.arms);s.armEx
  s.gunType='hg';s.gunP=[P.x,P.y,P.z];s.gunR=[-s.lean-G.kick*r,0,0];s.gripL=1;s.gripR=1;}
 
 // ===================== 低いしゃがみ歩き（背中ほぼ水平・膝はつけない）: 壁際の移動と普段のしゃがみ歩きで共通 =====================
-const LOWSTEP={TS:.62,FZ:.15,BZ:-.1,lean:1.12,ch:.38,h:.62,hr:.04,pit:.55,lift:.05};
+const LOWSTEP={TS:.62,FZ:.15,BZ:-.1,lean:1.12,ch:.38,h:.62,hr:.04,pit:.55,lift:.05,TSc:.5};// TSc: 壁沿いの流れる歩き方の1歩の時間（歩幅を縮めて速さは同じ）
 const _ss=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x);},_dss=x=>(x<=0||x>=1)?0:6*x*(1-x);
 // 1歩ごと: 少し溜めてから腰が前へ出て、後ろの足が体の下を通って前へ。前にあった足は腰が越えるにつれかかとが上がる。f は歩幅の倍率（その場の向き変えでは小さく）
-function lowStep(t,P,o=LOWSTEP,f=1){const TS=o.TS,FZ=o.FZ*f,BZ=o.BZ*f,D=FZ-BZ;const u=t/TS,k=Math.floor(u),w=u-k;const swR=(k%2===0);
+// cont=true: 止まらずに流れる歩き方（壁沿いのしゃがみ歩き）。腰は一定の速さで進み、後ろの足は1歩の間ずっと振り出す
+function lowStepCont(t,P,o,f){const TS=o.TSc,kk=o.TSc/o.TS,FZ=o.FZ*f*kk,BZ=o.BZ*f*kk,D=FZ-BZ;const u=t/TS,k=Math.floor(u),w=u-k;const swR=(k%2===0);
+ const X=D*w;P.scroll=D/TS;const sw=_ss(w),lift=o.lift*.8*Math.sin(Math.PI*w);const zSt=FZ-X,zSw=BZ+2*D*sw-X;
+ const pitOf=z=>o.pit*Math.min(1,Math.max(0,(-z+.02)/.16));const pitSt=pitOf(zSt),pitSw=pitOf(BZ)*(1-_ss(Math.min(1,w*1.6)));
+ const fp=(x,yaw,q)=>[x,q[0],yaw,q[1],'toe',q[2]];const st=[zSt,pitSt,0],swg=[zSw,pitSw,lift];
+ if(swR){P.fR=fp(-.08,-.12,swg);P.fL=fp(.08,.12,st);}else{P.fL=fp(.08,.12,swg);P.fR=fp(-.08,-.12,st);}
+ P.h=o.h+o.hr*.6*Math.sin(Math.PI*w);P.prz=.03*(swR?1:-1)*Math.sin(Math.PI*w);return{swR,b:w};}
+function lowStep(t,P,o=LOWSTEP,f=1,cont=false){if(cont)return lowStepCont(t,P,o,f);const TS=o.TS,FZ=o.FZ*f,BZ=o.BZ*f,D=FZ-BZ;const u=t/TS,k=Math.floor(u),w=u-k;const swR=(k%2===0);
  const a=(w-.15)/.75,X=D*_ss(a);P.scroll=D*_dss(a)/(.75*TS);
  const b=(w-.25)/.62,sw=_ss(b),lift=o.lift*Math.sin(Math.PI*Math.min(1,Math.max(0,b)));
  const zSt=FZ-X,zSw=BZ+2*D*sw-X;
@@ -1540,8 +1547,8 @@ function lowStep(t,P,o=LOWSTEP,f=1){const TS=o.TS,FZ=o.FZ*f,BZ=o.BZ*f,D=FZ-BZ;co
  P.h=o.h+o.hr*Math.sin(Math.PI*Math.min(1,Math.max(0,(w-.18)/.78)));P.prz=.03*(swR?1:-1)*Math.sin(Math.PI*Math.min(1,Math.max(0,b)));
  return {swR,b};}
 // 普段のしゃがみ歩きの上半身: 背中は水平、顔は前、腕は肩の下で軽く前後に振る
-function lowWalkPose(t,f=1){const P={...DEF_POSE,lean:LOWSTEP.lean,ch:[LOWSTEP.ch,0,0],nk:-.02,lv:1,hd:[0,0,0],kL:[.2,0],kR:[-.2,0]};
- const r=lowStep(t,P,LOWSTEP,f);const sw=Math.sin(Math.PI*Math.min(1,Math.max(0,r.b)))*(r.swR?1:-1)*f;
+function lowWalkPose(t,f=1,cont=false){const P={...DEF_POSE,lean:LOWSTEP.lean,ch:[LOWSTEP.ch,0,0],nk:-.02,lv:1,hd:[0,0,0],kL:[.2,0],kR:[-.2,0]};
+ const r=lowStep(t,P,LOWSTEP,f,cont);const sw=Math.sin(Math.PI*Math.min(1,Math.max(0,r.b)))*(r.swR?1:-1)*f;
  // 手は肩の真下あたりへ楽に下ろし、肘は軽く曲げて外へ。指は軽く握る
  Object.assign(P,{wL:1,wR:1,tL:[.12,.24,.19+.03*sw],tR:[-.12,.24,.19-.03*sw],pL:[.8,-.2,-.6],pR:[-.8,-.2,-.6],hL:[.35,0,.1],hR:[.35,0,-.1],gL:.55,gR:.55});return P;}
 M2.sneak=(s,t)=>{solveP(s,lowWalkPose(t));};
@@ -1557,7 +1564,8 @@ function wallHandRec(s,P,k,side,fd,grip){s._whK=k;s._whT=P['t'+k].slice();s._whP
 function cwWallHand(s){const k=s._whK;if(!k||!s._whT)return;const r=arm3(s,k,new V3(...s._whT),new V3(...s._whP),s.armExt||1);s['arm'+k]=r.arm;s['fore'+k]=r.fore;
  palmToWall(s,k,s._whS,s._whF?new V3(...s._whF):undefined,s._whG);}
 // 壁沿いのしゃがみ歩き
-function crouchWallSolve(s,t,f,side){const P=lowWalkPose(t,f);const k=cwArm(P,side,.42,.24);solveP(s,P);palmToWall(s,k,side);wallHandRec(s,P,k,side);}
+// 壁沿いのしゃがみ歩きは止まらずに流れる歩き方（決定 2026-11-27「普通の歩行にして」）
+function crouchWallSolve(s,t,f,side){const P=lowWalkPose(t,f,true);const k=cwArm(P,side,.42,.24);solveP(s,P);palmToWall(s,k,side);wallHandRec(s,P,k,side);}
 // 壁の端: 止まって指を角に掛け（eh）、体と頭を少し出してのぞく（ep）。ahead は体の中心から壁の端までの前方距離
 function crouchWallEndSolve(s,t,side,ahead,eh,ep){const P=lowWalkPose(LOWSTEP.TS*2-1e-4,1);P.scroll=0;
  const hw=Math.min(.42,ahead-.12),k=cwArm(P,side,hw+(ahead-.04-hw)*eh,.24,.012*eh);
@@ -1686,7 +1694,8 @@ function padWeapon(s,t,o){if(!o.wp)return;
  if(o.mv==='caturn'&&o.wp==='rf'&&o.st!=='prone'){caLowReady(s,t,o);return;}
  if(WALLMV[o.mv]===2&&o.md==='low'){cwCarry(s,t,o);return;}// しゃがみ壁際: 壁側の手は壁、銃は反対の手で片手持ち
  if(o.wp==='hg'&&o.md==='low'&&(o.mv==='cov'||o.mv==='covm')){carryPose(s,t,o,CARRY.hgcov[o.hold]||CARRY.hgcov.A);return;}// 立ちの張り付き中の拳銃
- const mv={cwwalk:'walk',cwturn:'turn',caturn:'turn',caim:'idle'}[o.mv]||o.mv;baseWeapon(s,t,mv===o.mv?o:{...o,mv});}
+ const mv={cwwalk:'walk',cwturn:'turn',caturn:'turn',caim:'idle'}[o.mv]||o.mv;if(o.mv==='caim')caPitch(s,CA.pitch||0);baseWeapon(s,t,mv===o.mv?o:{...o,mv});
+ if(o.mv==='caim'&&o.wp==='hg'&&s.head)s.head=[s.head[0]-(CA.pitch||0)*.8,s.head[1],s.head[2]];}
 function padEval(t,o){const s=S0();padLower2(s,t,o);padWeapon(s,o.md==='fire'?PAD.fireT:t,o);return s;}
 window.__padEval=padEval;// 調整用（テストから姿勢だけを計算する）
 window.__GAIT={WALK,RUN,SNEAK,CRUN};
@@ -1721,7 +1730,7 @@ PAD.update=(dt,cam,tgtV)=>{PAD.dt=dt;PAD.tick=(PAD.tick||0)+1;
  // layered springs: head fastest, chest next, hips last with a little overshoot
  const mov=band==='walk'||band==='run';const N=4,h=dt/N;
  for(let i=0;i<N;i++){const sp=(x,v,g,w,z)=>{const a=w*w*(g-x)-2*z*w*v;v+=a*h;x+=v*h;return[x,v];};
-  [PAD.H,PAD.vH]=sp(PAD.H,PAD.vH,PAD.tgt,11,1);[PAD.C,PAD.vC]=sp(PAD.C,PAD.vC,PAD.H,7.5,.95);[PAD.Y,PAD.vY]=sp(PAD.Y,PAD.vY,PAD.C,mov?6:4.6,.72);}
+  [PAD.H,PAD.vH]=sp(PAD.H,PAD.vH,PAD.tgt,11,1);[PAD.C,PAD.vC]=sp(PAD.C,PAD.vC,PAD.H,7.5,.95);[PAD.Y,PAD.vY]=sp(PAD.Y,PAD.vY,PAD.C,PAD.band==='caim'?10:mov?6:4.6,PAD.band==='caim'?.95:.72);}// 角で構えている間は狙いに速く付いていく
  // head/chest lead only for sharp turns (> ~60deg at once); ordinary steering turns the head with the body
  {const d=Math.abs(PAD.tgt-PAD.Y);const k=Math.min(1,Math.max(0,(d-1.0)/.6));PAD.lk=Math.max(k,(PAD.lk||0)*Math.exp(-dt*1.2));}
  {const d=Math.abs(PAD.tgt-PAD.Y),v=Math.abs(PAD.vY);const busy=pb==='turn'?(d>.05||v>.2):(d>.1||v>.35);
@@ -1773,12 +1782,15 @@ function jointLimits(s){
   const y=Math.max(-ROM.nkYaw*JD,Math.min(ROM.nkYaw*JD,e.y)),x=Math.max(-ROM.nkPitch*JD,Math.min(ROM.nkPitch*JD,e.x)),z=Math.max(-ROM.nkRoll*JD,Math.min(ROM.nkRoll*JD,e.z));
   if(y!==e.y||x!==e.x||z!==e.z){const q=_q().setFromEuler(new THREE.Euler(x,y,z,'YXZ'));s.head=_qE(qn.invert().multiply(q));}}}
 // 手首を戻した分だけ、銃を握る所を中心に回す。もう片方の手も銃を握っていれば付け直す
-function gunFollowHand(s,k,q0,q1){const chain=q=>chestQW(s).multiply(_eQ(s['arm'+k])).multiply(_q().setFromAxisAngle(new THREE.Vector3(1,0,0),s['fore'+k][0])).multiply(q);
+// 戻した量が小さいときは、付け直しも少しだけ（入る・切れるの境目で手が跳ねない）
+function gunFollowHand(s,k,q0,q1){const amt=Math.min(1,_eQ(s['hand'+k]).angleTo(q0)/(6*JD));const chain=q=>chestQW(s).multiply(_eQ(s['arm'+k])).multiply(_q().setFromAxisAngle(new THREE.Vector3(1,0,0),s['fore'+k][0])).multiply(q);
  const Rp=pelQ(s),Ri=Rp.clone().invert();const dW=chain(q1).multiply(chain(q0).invert());const dL=Ri.clone().multiply(dW).multiply(Rp);// 骨盤の枠での回転
  const G=GUN[s.gunType],qg=_q().setFromEuler(new THREE.Euler(s.gunR[0],s.gunR[1],s.gunR[2]||0,'YXZ')),P=new THREE.Vector3(...s.gunP);
  const H=k==='L'&&s._gmL===1?G.R:G[k];const c=new THREE.Vector3(...H.c).multiplyScalar(PROP.gun).applyQuaternion(qg).add(P);
  const qn=dL.clone().multiply(qg),Pn=P.clone().sub(c).applyQuaternion(dL).add(c);s.gunR=_qE(qn,'YXZ');s.gunP=[Pn.x,Pn.y,Pn.z];
- const o=k==='L'?'R':'L';if((s['grip'+o]||0)>.9){const T=o==='L'&&s._gmL===1?leftGripTarget(G,qn,Pn):gunTargets(s,G,qn,Pn)[o];const pole=s['_pole'+o]||(o==='L'?[.5,-.6,-.2]:[-.5,-.6,-.2]);withExt(s.armExt||1,()=>armIK(s,o,T.W,pole,T.qd));
+ const o=k==='L'?'R':'L';if((s['grip'+o]||0)>.9){const T=o==='L'&&s._gmL===1?leftGripTarget(G,qn,Pn):gunTargets(s,G,qn,Pn)[o];const pole=s['_pole'+o]||(o==='L'?[.5,-.6,-.2]:[-.5,-.6,-.2]);
+  const a0=s['arm'+o].slice(),f0=s['fore'+o].slice(),h0=s['hand'+o].slice();withExt(s.armExt||1,()=>armIK(s,o,T.W,pole,T.qd));
+  if(amt<1){const sl=(a,b)=>_qE(_eQ(a).slerp(_eQ(b),amt));s['arm'+o]=sl(a0,s['arm'+o]);s['fore'+o]=sl(f0,s['fore'+o]);s['hand'+o]=sl(h0,s['hand'+o]);}
   const h=s['hand'+o];if(h){const[sw,tw]=swingTwistY(_eQ(h));s['hand'+o]=_qE(clampAngle(sw,ROM.wristSwing*JD).multiply(clampAngle(tw,ROM.wristTwist*JD)));}}}
 // 関節の回る速さの上限（度/秒）。何かの理由で姿勢の計算が一瞬で大きく変わっても、腕などが暴れない
 const RATE={armL:720,armR:720,foreL:720,foreR:720,handL:720,handR:720,neck:500,head:500,chq:400};
@@ -2003,14 +2015,15 @@ const GS_=[];for(let z=0;z<=.42;z+=.03)for(const y of[.04,.07,.095])for(const x 
 const SR_STAND={pk:[.01,.05,0],x0:[.4,.15,.3,.1],lo:[.2,.05,.25,-.3],hi:[.9,.25,.45,.45],tilt:.2,pR:[-.75,-.75,-.25],pL:null};
 const SR_PRONE={shY:.06,pk:[.03,.02,.09],x0:[-.6,.12,.3,0,.2],lo:[-1.4,0,.15,-.3,.05],hi:[-.2,.3,.9,.45,.45],tilt:.2,pR:[-.6,.1,1],pL:[.3,.2,1],down:1};
 function shoulderRifle(s,r,C=SR_STAND){const G=GUN.rf;const ext=Math.max(1,.85/PROP.arms)*(C.down?1.12:1);s.armExt=ext;s.shOR=[.02,C.shY??SRP.shY,C.shZ??SRP.shZ];
- const ex=-s.lean-G.kick*r,ey=-(s.pry||0),ez=s.gunRoll||0;const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(ex,ey,ez,'YXZ'));
- const set=(x)=>{s.neck=[x[0],0,x[1]];s.head=[-(x[0]+(s.spine||0)+s.lean)+x[2],-(s.pry||0)*.9+x[3],x[4]??C.tilt];};
+ const ex=-s.lean-G.kick*r-(s.aimPitch||0),ey=-(s.pry||0),ez=s.gunRoll||0;/* aimPitch: 上下の狙い（上が正。銃は肩の付け根を軸に上下する） */const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(ex,ey,ez,'YXZ'));
+ const set=(x)=>{s.neck=[x[0],0,x[1]];s.head=[-(x[0]+(s.spine||0)+s.lean)+x[2]-(s.aimPitch||0)*.8,-(s.pry||0)*.9+x[3],x[4]??C.tilt];};
  const mkP=(k,rr=r)=>{const pk=C.pk||[.03,.05,.07];const B=shP(s,'R').add(new V3(pk[0]-.006*k,pk[1]-.012*k,pk[2]));const P=B.clone().sub(new V3(0,.035*PROP.gun,0).applyQuaternion(q));P.addScaledVector(new V3(0,0,1).applyQuaternion(q),-G.back*rr);
   if(C.down){const Rp=pelQ(s),pp=pelPos(s);let mn=9;for(const v of[[0,-.165,.33],[0,-.12,.3],[0,-.03,.9],[0,-.04,0]]){const w=P.clone().add(new V3(...v).multiplyScalar(PROP.gun).applyQuaternion(q)).applyQuaternion(Rp).add(pp);mn=Math.min(mn,w.y);}if(mn<.012)P.add(new V3(0,.012-mn,0).applyQuaternion(Rp.clone().invert()));}return P;};
  const penAt=(P,R=HR)=>{let w=0;for(const v of GS_){const p=P.clone().add(v.clone().multiplyScalar(PROP.gun).applyQuaternion(q));const l=p2head(s,p).sub(HC);const e=(l.x/R.x)**2+(l.y/R.y)**2+(l.z/R.z)**2;if(e<1)w=Math.max(w,1-Math.sqrt(e));}return w;};
  // the head pose (relative to the chest) is solved once per body attitude and then held, so moving (crawling, walking) cannot make it
  // jitter between solutions; a slightly inflated head volume gives the held pose some clearance
- C._fx=C._fx||{};const key=Math.round(((s.lean||0)+(s.spine||0))*20)+'|'+Math.round((s.pry||0)*20);
+ // 区切りに余裕（呼吸などで区切りをまたいで行き来すると、頭と銃の位置が入れ替わって揺れる）: 前の区切りから 0.75 以上離れたときだけ変える
+ C._fx=C._fx||{};const raw=[((s.lean||0)+(s.spine||0))*20,(s.pry||0)*20,(s.aimPitch||0)*20];if(!C._lk||raw.some((v,i)=>Math.abs(v-C._lk[i])>.75))C._lk=raw.map(Math.round);const key=C._lk.join('|');
  if(!C._fx[key]){let best=null;for(let k=0;k<=8;k++){const P=mkP(k,0);const EP=P.clone().add(new V3(0,.072*PROP.gun,(.23-SRP.er)*PROP.gun).applyQuaternion(q));
    const f=(x)=>{set(x);return eyeR(s).distanceTo(EP)+20*penAt(P,HRM);};let x=C.x0.slice(),fx=f(x);
    for(const st of[.1,.05,.025,.0125,.006])for(let kk=0;kk<x.length;kk++)for(const sg of[1,-1]){const y=x.slice();y[kk]=Math.min(C.hi[kk],Math.max(C.lo[kk],y[kk]+sg*st));const fy=f(y);if(fy<fx){x=y;fx=fy;}}
@@ -2365,25 +2378,31 @@ const caD=()=>[CA.e[0]*.34-CA.n[0]*.94,CA.e[1]*.34-CA.n[1]*.94];// 角を回り�
 function caTarget(){const T=CAT[CA.st][PAD.wp||'rf'];const ce=T[0]+(CA.nat?0:CA.st==='crouch'?.36:.3),cn=T[1];
  CA.pos=[CA.c[0]+CA.e[0]*ce+CA.n[0]*cn,CA.c[1]+CA.e[1]*ce+CA.n[1]*cn];
  const D=caD(),en=[CA.c[0]+D[0]*4.5,CA.c[1]+D[1]*4.5];CA.yaw0=Math.atan2(en[0]-CA.pos[0],en[1]-CA.pos[1]);CA.lean=(CA.nat?1:-1)*T[2];}
-function caStart(st,c,e,n,save){Object.assign(CA,{on:true,ret:false,st,c,e,n,off:0,save,hi:null,appr:true,pyS:null});const D=caD(),left=[D[1],-D[0]];CA.nat=(-n[0]*left[0]-n[1]*left[1])>0;caTarget();}
+function caStart(st,c,e,n,save){Object.assign(CA,{on:true,ret:false,st,c,e,n,off:0,pitch:0,save,hi:null,appr:true,pyS:null});const D=caD(),left=[D[1],-D[0]];CA.nat=(-n[0]*left[0]-n[1]*left[1])>0;caTarget();}
 function caEnd(){const S=CA.save;CA.on=false;CA.ret=false;WALL.lf=null;
  if(S.k==='cov')Object.assign(COV,S.d,{on:true,push:0,away:0,peek:0,mv:false,edge:false});else Object.assign(CW,S.d,{on:true,push:0,away:0,mv:false,turn:false});}
-// 毎フレーム: 構えている間は左右で狙いを少し振れる（壁の側へはほとんど振れない）。構えを下げたら元の壁際へ戻る
+// 毎フレーム: 構えている間はスティックで狙う（左右: 開けた側へ約 65°、壁の側へはほとんど振れない。上下: ±25°）。ドラッグでも狙える（caAimDrag）。構えを下げたら元の壁際へ戻る
+const CA_YAW=1.15,CA_PIT=.44;
+const caClamp=()=>{const s=CA.nat?1:-1;CA.off=Math.max(s>0?-CA_YAW:-.05,Math.min(s>0?.05:CA_YAW,CA.off));CA.pitch=Math.max(-CA_PIT,Math.min(CA_PIT,CA.pitch||0));};
+function caAimDrag(dx,dy){CA.off-=dx*.005;CA.pitch=(CA.pitch||0)-dy*.004;caClamp();}window.caAimDrag=caAimDrag;
 function caUpdate(dt){if(PAD.sst!==CA.st&&PAD.st!==CA.st){CA.on=false;return;}
  if(!CA.ret&&!caAimed())CA.ret=true;if(CA.ret&&caAimed())CA.ret=false;
- if(!CA.ret){caTarget();const s=CA.nat?1:-1;CA.off=Math.max(s>0?-.6:0,Math.min(s>0?.03:.6,CA.off-PAD.sx*Math.abs(PAD.sx)*1.4*dt));}}
+ if(!CA.ret){caTarget();if(PAD.band==='caim'){CA.off-=PAD.sx*Math.abs(PAD.sx)*1.6*dt;CA.pitch=(CA.pitch||0)-PAD.sy*Math.abs(PAD.sy)*1.0*dt;}caClamp();}}
 function caBand(){const P=TPS.pos;
  if(CA.ret){PAD.tgt=PAD.H+wrapA(CA.save.tgt-PAD.H);const d=Math.hypot(P.x-CA.save.p[0],P.z-CA.save.p[1]);
   if(d<.03&&Math.abs(wrapA(CA.save.tgt-PAD.Y))<.12){caEnd();return CA.save.k==='cov'?'cov':'cwidle';}return 'caturn';}
  const y=CA.yaw0+CA.off;PAD.tgt=PAD.H+wrapA(y-PAD.H);const d=Math.hypot(P.x-CA.pos[0],P.z-CA.pos[1]),dy=Math.abs(wrapA(y-PAD.Y));
  // 角の位置へ向かっている間は銃を下げたまま（着いてから構える）。着いたあとの小さな狙い直しは足を踏まずに体ごと回す（着いたら少し離れても構えたまま）
- CA.appr=CA.appr?(d>.05||dy>.5):(d>.12||dy>.8);return CA.appr?'caturn':'caim';}
+ // 構えたあとは、狙いを大きく振っても構え直しに戻らない（位置が離れたときだけ）
+ CA.appr=CA.appr?(d>.05||dy>.5):d>.12;return CA.appr?'caturn':'caim';}
 // 張り付き中（壁の端以外）は銃を構えられない。構え・撃つボタンも薄くする
 function caLock(){const lock=(COV.on&&!covEnd())||(CW.on&&!CW.end);if(lock&&PAD.wp&&(PAD.md!=='low'||PAD.firing)){PAD.md='low';PAD.firing=false;}
  for(const q of['#aimB','#fireB']){const b=document.querySelector(q);if(b)b.classList.toggle('walllock',!!(lock&&PAD.wp));}return lock;}
 {const st=document.createElement('style');st.textContent='.walllock{opacity:.3!important;pointer-events:none!important;transition:opacity .2s}';document.head.appendChild(st);}
 // 位置: 角の構える位置へ（戻るときは元の壁際の位置へ）なめらかに寄せる。戻るときは先に向きを変えてから壁へ下がる（銃口を壁に向けたまま下がらない）
 function caPost(P,dt){const g=CA.ret&&Math.abs(wrapA(CA.save.tgt-PAD.Y))<.6?CA.save.p:CA.pos;const k=1-Math.exp(-dt*4.5);P.x+=(g[0]-P.x)*k;P.z+=(g[1]-P.z)*k;}
+// 上下の狙い: 構えの計算に上下の角度を渡す（銃が上下を向き、手・頭が付いていく）。胸も少し反らす／かがめる。p は上向きが正。銃の構えの前に呼ぶ
+function caPitch(s,p){if(!p)return;s.aimPitch=p;s.spine=(s.spine||0)-p*.4;}
 // 体（caim）: 構えの立ち方（しゃがみは片膝）に、外側の足へ体重を乗せる傾けを足す。ライフルは傾けない
 function caLower(s,t,o){if(o.st==='prone'||!window.WALLAIM_P){baseLower(s,t,{...o,mv:'idle'});return;}const W=WALLAIM_P;
  const P=W.leanPS(o.st==='crouch'?W.kneelP(o.wp):W.standP(o.wp),CA.lean);solveP(s,P);s.gunRoll=-(P.prz||0);}
