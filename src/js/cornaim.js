@@ -7,23 +7,31 @@ const CA={on:false,ret:false,st:'stand',c:null,e:null,n:null,nat:true,off:0,pos:
 const CAT={stand:{rf:[-.19,.29,.08],hg:[-.15,.35,.2]},crouch:{rf:[-.24,.28,.08],hg:[-.12,.28,.3]}};window.CAT=CAT;
 const caAimed=()=>!!PAD.wp&&(PAD.md!=='low'||PAD.firing);
 const caD=()=>[CA.e[0]*.34-CA.n[0]*.94,CA.e[1]*.34-CA.n[1]*.94];// 角を回り込んだ先の向き
-function caTarget(){const T=CAT[CA.st][PAD.wp||'rf'];const ce=T[0]+(CA.nat?0:CA.st==='crouch'?.36:.3),cn=T[1];
+function caTarget(){const T=CAT[CA.st][PAD.wp||'rf'];const ce=T[0]+(CA.nat?0:CA.st==='crouch'?.36:.3)+(CA.pushE||0),cn=T[1];// pushE: 銃が壁の端より外に出るよう、壁の端の外へずらす量（caClearance）
  CA.pos=[CA.c[0]+CA.e[0]*ce+CA.n[0]*cn,CA.c[1]+CA.e[1]*ce+CA.n[1]*cn];
  const D=caD(),en=[CA.c[0]+D[0]*4.5,CA.c[1]+D[1]*4.5];CA.yaw0=Math.atan2(en[0]-CA.pos[0],en[1]-CA.pos[1]);CA.lean=(CA.nat?1:-1)*T[2];}
-function caStart(st,c,e,n,save){Object.assign(CA,{on:true,ret:false,st,c,e,n,off:0,pitch:0,offN:null,dOff:0,dPit:0,save,hi:null,appr:true,pyS:null});const D=caD(),left=[D[1],-D[0]];CA.nat=(-n[0]*left[0]-n[1]*left[1])>0;caTarget();}
+function caStart(st,c,e,n,save){Object.assign(CA,{on:true,ret:false,st,c,e,n,off:0,pitch:0,lim:null,pushE:0,dOff:0,dPit:0,save,hi:null,appr:true,pyS:null});const D=caD(),left=[D[1],-D[0]];CA.nat=(-n[0]*left[0]-n[1]*left[1])>0;caTarget();}
 function caEnd(){const S=CA.save;CA.on=false;CA.ret=false;WALL.lf=null;
  if(S.k==='cov')Object.assign(COV,S.d,{on:true,push:0,away:0,peek:0,mv:false,edge:false});else Object.assign(CW,S.d,{on:true,push:0,away:0,mv:false,turn:false});}
-// 毎フレーム: 構えている間はスティックで狙う（左右: 開けた側へ、銃口が壁に垂直＝手前まで、壁の側へはほとんど振れない。上下: ±25°）。ドラッグでも狙える（caAimDrag）。構えを下げたら元の壁際へ戻る
-const CA_YAW=3.6,CA_PIT=.44;// 左右: 開けた側へ、銃口が壁に垂直になる所まで（caNearLimit）。CA_YAW は念のための上限
-// 手前の限界: 銃口が壁にちょうど垂直（壁から真っすぐ離れる向き）になる所。構えた姿勢では体と銃口の向きが少しずれるので、実際の銃口の向きから計算する（決定 2026-11-27「垂直 90 度まで」）
-function caNearLimit(){const G=GUN[PAD.wp||'rf'];if(!G||!G.g.visible)return null;G.g.updateMatrixWorld(true);const mz=G.g.localToWorld(new V3(...G.muz)),bk=G.g.localToWorld(new V3(G.muz[0],G.muz[1],G.muz[2]-.3));
- const bl=wrapA(Math.atan2(mz.x-bk.x,mz.z-bk.z)-PAD.Y);let o=Math.atan2(CA.n[0],CA.n[1])-bl-CA.yaw0;if(CA.nat){while(o>0)o-=2*Math.PI;while(o<=-2*Math.PI)o+=2*Math.PI;}else{while(o<0)o+=2*Math.PI;while(o>=2*Math.PI)o-=2*Math.PI;}return o;}
-const caClamp=()=>{const s=CA.nat?1:-1;const nl=CA.offN??(s>0?-CA_YAW:CA_YAW);CA.off=Math.max(s>0?Math.max(-CA_YAW,nl):-.05,Math.min(s>0?.05:Math.min(CA_YAW,nl),CA.off));CA.pitch=Math.max(-CA_PIT,Math.min(CA_PIT,CA.pitch||0));};
+// 毎フレーム: 構えている間はスティックで狙う（左右: 壁に垂直＝壁の端の面に沿って真っすぐ向こうから、壁の延長方向までの 90°。上下: ±25°）。ドラッグでも狙える（caAimDrag）。構えを下げたら元の壁際へ戻る
+const CA_PIT=.44;
+// 銃が壁に入らないように: 銃のどこかが壁の面より奥（または面から 2cm 以内）で、壁の端の面から 3cm 外より内側にあれば、その分だけ体を壁の端の外へずらす。
+// 余裕が 2cm を超えたら少しずつ戻す（壁に垂直へ向けるほど外へ出る）
+function caClearance(dt){const G=GUN[PAD.wp||'rf'];if(!G||!G.g.visible)return;G.g.updateMatrixWorld(true);const c=CA.c,n=CA.n,e=CA.e,v=new V3();let need=0,slack=9;
+ G.g.traverse(m=>{if(!m.isMesh)return;const pos=m.geometry.attributes.position;for(let k=0;k<pos.count;k+=6){v.fromBufferAttribute(pos,k).applyMatrix4(m.matrixWorld);if(v.y>2.2)continue;
+  const dn=(v.x-c[0])*n[0]+(v.z-c[1])*n[1],de=(v.x-c[0])*e[0]+(v.z-c[1])*e[1];if(dn<.02){need=Math.max(need,.03-de);slack=Math.min(slack,de-.03);}}});
+ const p=CA.pushE||0;if(need>0)CA.pushE=p+need*Math.min(1,dt*12);else if(slack>.02&&p>0)CA.pushE=Math.max(0,p-Math.min(slack-.02,p)*Math.min(1,dt*3));CA.pushE=Math.min(.45,CA.pushE||0);}
+// 左右の範囲（決定 2026-11-27、Shuji の絵）: 壁の端の面に沿って真っすぐ向こう（壁に垂直、-n）から、壁の延長方向（e）までの 90°。
+// 構えた姿勢では体と銃口の向きが少しずれるので、両端とも実際の銃口の向きから計算する
+function caLimits(){const G=GUN[PAD.wp||'rf'];if(!G||!G.g.visible)return null;G.g.updateMatrixWorld(true);const mz=G.g.localToWorld(new V3(...G.muz)),bk=G.g.localToWorld(new V3(G.muz[0],G.muz[1],G.muz[2]-.3));
+ const bl=wrapA(Math.atan2(mz.x-bk.x,mz.z-bk.z)-PAD.Y);const off=(dx,dz)=>wrapA(Math.atan2(dx,dz)-bl-CA.yaw0);
+ const a=off(-CA.n[0],-CA.n[1]),b=off(CA.e[0],CA.e[1]);return[Math.min(a,b),Math.max(a,b)];}
+const caClamp=()=>{const s=CA.nat?1:-1;const L=CA.lim||(s>0?[-1.2,.05]:[-.05,1.2]);CA.off=Math.max(L[0],Math.min(L[1],CA.off));CA.pitch=Math.max(-CA_PIT,Math.min(CA_PIT,CA.pitch||0));};
 // ドラッグで動かした分は、すぐには入れず 0.1 秒ほどかけて入れる（指の動きの知らせが飛び飛びでも、狙いが段にならない）
 function caAimDrag(dx,dy){CA.dOff=(CA.dOff||0)-dx*.005;CA.dPit=(CA.dPit||0)-dy*.004;}window.caAimDrag=caAimDrag;
 function caUpdate(dt){if(PAD.sst!==CA.st&&PAD.st!==CA.st){CA.on=false;return;}
  if(!CA.ret&&!caAimed())CA.ret=true;if(CA.ret&&caAimed())CA.ret=false;
- if(!CA.ret){caTarget();{const k=1-Math.exp(-dt*25),a=(CA.dOff||0)*k,b=(CA.dPit||0)*k;CA.off+=a;CA.pitch=(CA.pitch||0)+b;CA.dOff=(CA.dOff||0)-a;CA.dPit=(CA.dPit||0)-b;}if(PAD.band==='caim'){const nl=caNearLimit();/* 限界は今の銃口の向きから計算するので、そのまま使うと体の向きと限界が揺れ合う。ゆっくり追わせる */if(nl!=null)CA.offN=CA.offN==null?nl:CA.offN+(nl-CA.offN)*Math.min(1,dt*1.5);CA.off-=PAD.sx*Math.abs(PAD.sx)*1.6*dt;CA.pitch=(CA.pitch||0)-PAD.sy*Math.abs(PAD.sy)*1.0*dt;}caClamp();}}
+ if(!CA.ret){caTarget();{const k=1-Math.exp(-dt*25),a=(CA.dOff||0)*k,b=(CA.dPit||0)*k;CA.off+=a;CA.pitch=(CA.pitch||0)+b;CA.dOff=(CA.dOff||0)-a;CA.dPit=(CA.dPit||0)-b;}if(PAD.band==='caim'){caClearance(dt);const nl=caLimits();/* 範囲は今の銃口の向きから計算するので、そのまま使うと体の向きと範囲が揺れ合う。ゆっくり追わせる */if(nl){if(!CA.lim)CA.lim=nl;else{const k=Math.min(1,dt*1.5);CA.lim=[CA.lim[0]+(nl[0]-CA.lim[0])*k,CA.lim[1]+(nl[1]-CA.lim[1])*k];}}CA.off-=PAD.sx*Math.abs(PAD.sx)*1.6*dt;CA.pitch=(CA.pitch||0)-PAD.sy*Math.abs(PAD.sy)*1.0*dt;}caClamp();}}
 function caBand(){const P=TPS.pos;
  if(CA.ret){PAD.tgt=PAD.H+wrapA(CA.save.tgt-PAD.H);const d=Math.hypot(P.x-CA.save.p[0],P.z-CA.save.p[1]);
   if(d<.03&&Math.abs(wrapA(CA.save.tgt-PAD.Y))<.12){caEnd();return CA.save.k==='cov'?'cov':'cwidle';}return 'caturn';}
