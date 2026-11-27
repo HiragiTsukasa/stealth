@@ -2381,8 +2381,8 @@ function caTarget(){const T=CAT[CA.st][PAD.wp||'rf'];const ce=T[0]+(CA.nat?0:CA.
 function caStart(st,c,e,n,save){Object.assign(CA,{on:true,ret:false,st,c,e,n,off:0,pitch:0,save,hi:null,appr:true,pyS:null});const D=caD(),left=[D[1],-D[0]];CA.nat=(-n[0]*left[0]-n[1]*left[1])>0;caTarget();}
 function caEnd(){const S=CA.save;CA.on=false;CA.ret=false;WALL.lf=null;
  if(S.k==='cov')Object.assign(COV,S.d,{on:true,push:0,away:0,peek:0,mv:false,edge:false});else Object.assign(CW,S.d,{on:true,push:0,away:0,mv:false,turn:false});}
-// 毎フレーム: 構えている間はスティックで狙う（左右: 開けた側へ約 65°、壁の側へはほとんど振れない。上下: ±25°）。ドラッグでも狙える（caAimDrag）。構えを下げたら元の壁際へ戻る
-const CA_YAW=1.15,CA_PIT=.44;
+// 毎フレーム: 構えている間はスティックで狙う（左右: 開けた側へ約 175°＝手前まで、壁の側へはほとんど振れない。上下: ±25°）。ドラッグでも狙える（caAimDrag）。構えを下げたら元の壁際へ戻る
+const CA_YAW=3.05,CA_PIT=.44;// 左右: 開けた側へ約 175°（角の向こうから、壁から真っすぐ離れる手前の向きを少し越えるまで）
 const caClamp=()=>{const s=CA.nat?1:-1;CA.off=Math.max(s>0?-CA_YAW:-.05,Math.min(s>0?.05:CA_YAW,CA.off));CA.pitch=Math.max(-CA_PIT,Math.min(CA_PIT,CA.pitch||0));};
 function caAimDrag(dx,dy){CA.off-=dx*.005;CA.pitch=(CA.pitch||0)-dy*.004;caClamp();}window.caAimDrag=caAimDrag;
 function caUpdate(dt){if(PAD.sst!==CA.st&&PAD.st!==CA.st){CA.on=false;return;}

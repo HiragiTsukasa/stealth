@@ -35,6 +35,8 @@
    const dir=mz.clone().sub(bk).normalize();const AIMD=15;const ap=mz.clone().addScaledVector(dir,AIMD);
    const rt=new THREE.Vector3().crossVectors(dir,new THREE.Vector3(0,1,0)).normalize();
    const ac=m.aimCam;const body=new THREE.Vector3(P.x,mz.y,P.z);const apos=body.addScaledVector(dir,-ac.back).addScaledVector(rt,ac.side*(window.CA&&CA.on&&!CA.nat?-1:1)).add(new THREE.Vector3(0,ac.up,0));
+   // 構えのカメラも、壁や物にさえぎられるときは体の方へ寄せる（角で手前を狙うと、肩越しのカメラが壁の中に入る）
+   {const O=new THREE.Vector3(P.x,mz.y,P.z),f=camOccF(apos,P,mz.y-.15);const want=f<1?Math.max(.12,f-.1):1;C.apu=(C.apu??1)+(want-(C.apu??1))*(1-Math.exp(-dt*(want<(C.apu??1)?25:6)));apos.sub(O).multiplyScalar(C.apu).add(O);}
    if(!C.ap){C.ap=apos.clone();C.al=ap.clone();}{const kc=1-Math.exp(-dt*(PAD.firing?6:14));/* 撃っている間は反動でカメラが跳ねないよう、追従をゆるめる */C.ap.lerp(apos,kc);C.al.lerp(ap,kc);}
    pos=pos.clone().lerp(C.ap,C.aw);look=tgt.clone().lerp(C.al,C.aw);}else{C.ap=null;}
   // wall cover: camera slides to a view along the wall from behind the shoulder, swinging round the corner when peeking
@@ -46,7 +48,7 @@
   if(!WS){C.wOff+=(0-C.wOff)*(1-Math.exp(-dt*3));C.wUp+=(0-C.wUp)*(1-Math.exp(-dt*3));}
   if(WS)C.ws=WS;const W=WS||C.ws;
   // 壁の端の画角への切り替えも同じく、動き出しと止まりがゆっくりの曲線で（以前は切り替えた瞬間にいちばん速く動いていた）
-  C.cwl=Math.max(0,Math.min(1,(C.cwl||0)+(WS?1:-1)*dt/.7));C.cw=C.cwl*C.cwl*(3-2*C.cwl);
+  C.cwl=Math.max(0,Math.min(1,(C.cwl||0)+(WS?1:-1)*dt/1.0));C.cw=C.cwl*C.cwl*(3-2*C.cwl);
   if(C.cw>.002&&W&&W.t){const t=W.t,n=W.n,cs=W.cs,pk=W.side===cs?W.peek:0;const HY=W.low?.55:.85,LY=W.low?-.25:-.1;
    // lens almost on the wall line so the wall reads as a thin strip at the edge; aimed a little out into the room to show it wide
    const cb=2.6,cn=.22,lf=.75,ln=W.low?-.16:-.3;// しゃがみはキャラが低く小さいので、少し中央寄りに
@@ -63,7 +65,7 @@
    {const Pc=new THREE.Vector3(P.x,0,P.z),ax=new THREE.Vector3(0,1,0);cp.sub(Pc).applyAxisAngle(ax,C.wOff).add(Pc);cl.sub(Pc).applyAxisAngle(ax,C.wOff).add(Pc);cp.y+=C.wUp;cl.y+=C.wUp*.3;}
    if(!C.cp){C.cp=cp.clone();C.cl=cl.clone();}const kk=1-Math.exp(-dt*6);C.cp.lerp(cp,kk);C.cl.lerp(cl,kk);
    pos=pos.clone().lerp(C.cp,C.cw);look=look.clone().lerp(C.cl,C.cw);C.fvc=62+12*W.peek;
-   if(WS){const fx=C.cl.x-C.cp.x,fz=C.cl.z-C.cp.z,want=Math.atan2(-fx,-fz);C.yaw+=Math.atan2(Math.sin(want-C.yaw),Math.cos(want-C.yaw))*kk*C.cw;}}
+   if(WS){const fx=C.cl.x-C.cp.x,fz=C.cl.z-C.cp.z,want=Math.atan2(-fx,-fz);C.yaw+=Math.atan2(Math.sin(want-C.yaw),Math.cos(want-C.yaw))*kk*.5*C.cw;}}
   else C.cp=null;
   // keep the camera's view of the character clear: first rise over the obstacle, only pull in if rising isn't enough (not while aiming: the lens stays on the bore)
   if(!(C.aw>.05)){
@@ -75,7 +77,7 @@
     if(Math.abs(C.occV)>1e-4){const step=C.occV*dt;C.yaw+=step;pos=tg.clone().add(rel.applyAxisAngle(new THREE.Vector3(0,1,0),step));}}
    let lift=0,pull=1;if(camOccF(pos,P,C.ty)<1){lift=-1;for(const l of[.3,.6,.9,1.2,1.5]){if(camOccF(pos.clone().add(new THREE.Vector3(0,l,0)),P,C.ty)>=1){lift=l;break;}}
     if(lift<0){lift=0;const o=new THREE.Vector3(P.x,C.ty+.15,P.z),L=pos.distanceTo(o);pull=Math.max(Math.min(1,.6/L),camOccF(pos,P,C.ty)-.12/L);}}
-   const kk=1-Math.exp(-dt*5);C.lift=(C.lift||0)+(lift-(C.lift||0))*kk;C.pull=(C.pull??1)+(pull-(C.pull??1))*kk;
+   /* 上げる・寄せるは、ばね（動き出しも止まりもゆっくり）で。指数で近づけると最初のフレームでいきなり大きく動く */{const w=4.5,sp=(x,v,g)=>{const a=w*w*(g-x)-2*w*v;v+=a*dt;x+=v*dt;return[x,v];};[C.lift,C.liftV]=sp(C.lift||0,C.liftV||0,lift);[C.pull,C.pullV]=sp(C.pull??1,C.pullV||0,pull);C.pull=Math.min(1,Math.max(.1,C.pull));}
    const o=new THREE.Vector3(P.x,C.ty+.15,P.z);pos=o.clone().lerp(pos,C.pull).add(new THREE.Vector3(0,C.lift,0));}
   if(window.retUpd)retUpd();camera.position.copy(pos);controls.target.copy(look);camera.lookAt(look);{const FV=C.fov+((C.fvc||C.fov)-C.fov)*(C.cw||0);if(Math.abs(camera.fov-FV)>.05){camera.fov=FV;camera.updateProjectionMatrix();}}};
  // UI
