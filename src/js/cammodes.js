@@ -1,7 +1,9 @@
 // ===== TPS camera pattern preview: switchable camera rigs =====
 // 構えのカメラの案（2026-11-27 Shuji「体で隠れる。TPS のカメラワークをなんとかして」。プレビュー: dist/review-aimcam.html）
 //  A 今のまま（肩越し・近い） B 肩越し・引き（キャラは画面の左下に小さめ） C 頭の上越し（キャラは画面の下の真ん中、レティクルは頭の上）
-window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back:2.0,side:.12,up:.55}};window.AIMCAMSEL='A';
+// 2026-11-27 Shuji: B（肩越し・引き）に決定。「もう少しレティクルのまわりを見られるくらいまで視野を広げて」→ 視野（上下の画角 fov）違いの B1〜B3。標準は B2
+window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back:2.0,side:.12,up:.55},
+ B1:{back:2.2,side:.5,up:.25,fov:54},B2:{back:2.2,side:.5,up:.25,fov:60},B3:{back:2.2,side:.5,up:.25,fov:68}};window.AIMCAMSEL='B2';
 {const MODES={
   A:{name:'中央＋構え寄り',desc:'通常は真後ろの中央視点。銃を構えた時だけ肩越しに一番寄り、体は左端へ',dist:3.4,up:.75,side:0,fov:50,follow:1,aim:{dist:1.35,side:.37,up:.24,tyA:.12,fov:48},aimCam:{back:1.35,side:.37,up:.14}}};
  window.CAMMODE='A';const C={yaw:Math.PI,ty:.62,dist:2,side:0,up:.3,fov:55,elev:.3,manual:0};let drag=null;
@@ -17,7 +19,7 @@ window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back
       if(ok&&t0>0&&t0<f)f=t0;}}return f;};
  const PEEKCAM=window.PEEKCAM={e:1.0,n:2.6,y:1.3,le:-.4,ln:-3,ly:.6};window.__camC=C;window.camRig=(dt)=>{const m=MODES[CAMMODE];const P=TPS.pos;const aiming=PAD.wp&&(PAD.md==='aim'||PAD.firing)&&curM==='pad'&&PAD.band!=='caturn';/* 角へ出る・戻る途中は銃を下げているので、構えのカメラにしない */const a=(aiming&&m.aim)?{...m,...m.aim}:m;
   const ty=(PAD.sst==='prone'?.22:PAD.sst==='crouch'?.44:.64)+((aiming&&m.aim?m.aim.tyA:0)||0)+(m.tyAdd||0)*(PAD.sst==='prone'?.4:1);const k=1-Math.exp(-dt*6);
-  C.ty+=(ty-C.ty)*k;C.dist+=(a.dist-C.dist)*k;C.side+=((a.side||0)-C.side)*k;C.up+=((a.up||0)+(PAD.sst==='prone'?.55:PAD.sst==='crouch'?.12:0)-C.up)*k;C.fov+=(a.fov-C.fov)*k;C.elev+=((a.elev??.25)-C.elev)*k;
+  C.ty+=(ty-C.ty)*k;C.dist+=(a.dist-C.dist)*k;C.side+=((a.side||0)-C.side)*k;C.up+=((a.up||0)+(PAD.sst==='prone'?.55:PAD.sst==='crouch'?.12:0)-C.up)*k;{const af=aiming&&(AIMCAM[AIMCAMSEL]||{}).fov;C.fov+=((af||a.fov)-C.fov)*k;}/* 構えの視野は案ごと（AIMCAM の fov） */C.elev+=((a.elev??.25)-C.elev)*k;
   const H=window.HEADING||0;C.manual=Math.max(0,C.manual-dt);const yaw0=C.yaw;
   if(m.fixed){const want=Math.PI*.95;C.yaw+=Math.atan2(Math.sin(want-C.yaw),Math.cos(want-C.yaw))*k;}
   else if(C.manual||drag){C.fr=0;}
