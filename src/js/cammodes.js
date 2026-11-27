@@ -1,0 +1,87 @@
+// ===== TPS camera pattern preview: switchable camera rigs =====
+{const MODES={
+  A:{name:'中央＋構え寄り',desc:'通常は真後ろの中央視点。銃を構えた時だけ肩越しに一番寄り、体は左端へ',dist:3.4,up:.75,side:0,fov:50,follow:1,aim:{dist:1.35,side:.37,up:.24,tyA:.12,fov:48},aimCam:{back:1.35,side:.37,up:.14}}};
+ window.CAMMODE='A';const C={yaw:Math.PI,ty:.62,dist:2,side:0,up:.3,fov:55,elev:.3,manual:0};let drag=null;
+ controls.enabled=false;camera.clearViewOffset();camera.updateProjectionMatrix();
+ C.wOff=0;C.wUp=0;canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,id:e.pointerId,yaw:C.yaw,elev:C.elev,wo:C.wOff,wu:C.wUp};});
+ addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const m=MODES[CAMMODE];if(m.fixed)return;
+ if((C.cw||0)>.5){C.wOff=Math.max(-.45,Math.min(.45,drag.wo-(e.clientX-drag.x)*.006));C.wUp=Math.max(-.25,Math.min(.45,drag.wu+(e.clientY-drag.y)*.004));return;}C.yaw=drag.yaw-(e.clientX-drag.x)*.008;C.manual=1.5;});
+ addEventListener('pointerup',e=>{if(drag&&e.pointerId===drag.id)drag=null;});
+ const camOccF=(p,P,ty)=>{let f=1;for(const oy of[.15,-.25]){const o=new THREE.Vector3(P.x,ty+oy,P.z),d=p.clone().sub(o);
+     for(const b of TPS.boxes){if(b.h<.2)continue;let t0=0,t1=1,ok=true;for(const[a0,a1,oa,da]of[[b.x0,b.x1,o.x,d.x],[0,b.h,o.y,d.y],[b.z0,b.z1,o.z,d.z]]){
+      if(Math.abs(da)<1e-9){if(oa<a0||oa>a1){ok=false;break;}continue;}let u0=(a0-oa)/da,u1=(a1-oa)/da;if(u0>u1)[u0,u1]=[u1,u0];t0=Math.max(t0,u0);t1=Math.min(t1,u1);if(t0>t1){ok=false;break;}}
+      if(ok&&t0>0&&t0<f)f=t0;}}return f;};
+ const PEEKCAM=window.PEEKCAM={e:1.0,n:2.6,y:1.3,le:-.4,ln:-3,ly:.6};window.__camC=C;window.camRig=(dt)=>{const m=MODES[CAMMODE];const P=TPS.pos;const aiming=PAD.wp&&(PAD.md==='aim'||PAD.firing)&&curM==='pad';const a=(aiming&&m.aim)?{...m,...m.aim}:m;
+  const ty=(PAD.sst==='prone'?.22:PAD.sst==='crouch'?.44:.64)+((aiming&&m.aim?m.aim.tyA:0)||0)+(m.tyAdd||0)*(PAD.sst==='prone'?.4:1);const k=1-Math.exp(-dt*6);
+  C.ty+=(ty-C.ty)*k;C.dist+=(a.dist-C.dist)*k;C.side+=((a.side||0)-C.side)*k;C.up+=((a.up||0)+(PAD.sst==='prone'?.55:PAD.sst==='crouch'?.12:0)-C.up)*k;C.fov+=(a.fov-C.fov)*k;C.elev+=((a.elev??.25)-C.elev)*k;
+  const H=window.HEADING||0;C.manual=Math.max(0,C.manual-dt);const yaw0=C.yaw;
+  if(m.fixed){const want=Math.PI*.95;C.yaw+=Math.atan2(Math.sin(want-C.yaw),Math.cos(want-C.yaw))*k;}
+  else if(!C.manual&&!drag&&!(window.COV&&COV.on)){const moving=PAD.m>.4||aiming;const want=H+Math.PI;const d=Math.atan2(Math.sin(want-C.yaw),Math.cos(want-C.yaw));C.yaw+=d*(1-Math.exp(-dt*(aiming?5:moving?1.6*m.follow:0)));}
+  if(C.yaw!==yaw0&&!aiming){const bp=y=>new THREE.Vector3(P.x+Math.sin(y)*C.dist,C.ty+C.up,P.z+Math.cos(y)*C.dist);
+   if(camOccF(bp(C.yaw),P,C.ty)<1&&camOccF(bp(yaw0),P,C.ty)>=1)C.yaw=yaw0;}
+  const f=new THREE.Vector3(-Math.sin(C.yaw),0,-Math.cos(C.yaw));const right=new THREE.Vector3(-f.z,0,f.x);
+  const tgt=new THREE.Vector3(P.x,C.ty,P.z).addScaledVector(right,C.side);
+  let pos;if(m.elev!==undefined&&!(aiming&&m.aim)){pos=tgt.clone().addScaledVector(f,-C.dist*Math.cos(C.elev)).add(new THREE.Vector3(0,C.dist*Math.sin(C.elev),0));}
+  else pos=tgt.clone().addScaledVector(f,-C.dist).add(new THREE.Vector3(0,C.up,0));
+  // aiming: the camera looks along the bore so the centre reticle is where the gun points (converges at AIMD metres)
+  C.aw=(C.aw||0)+((aiming?1:0)-(C.aw||0))*k;let look=tgt;
+  if(C.aw>.001&&window.lastS&&lastS.gunType){root.updateMatrixWorld(true);const G=GUN[lastS.gunType];const mz=G.g.localToWorld(new THREE.Vector3(...G.muz)),bk=G.g.localToWorld(new THREE.Vector3(G.muz[0],G.muz[1],G.muz[2]-.3));
+   const dir=mz.clone().sub(bk).normalize();const AIMD=15;const ap=mz.clone().addScaledVector(dir,AIMD);
+   const rt=new THREE.Vector3().crossVectors(dir,new THREE.Vector3(0,1,0)).normalize();
+   const ac=m.aimCam;const body=new THREE.Vector3(P.x,mz.y,P.z);const apos=body.addScaledVector(dir,-ac.back).addScaledVector(rt,ac.side*(window.CA&&CA.on&&!CA.nat?-1:1)).add(new THREE.Vector3(0,ac.up,0));
+   if(!C.ap){C.ap=apos.clone();C.al=ap.clone();}C.ap.lerp(apos,1-Math.exp(-dt*14));C.al.lerp(ap,1-Math.exp(-dt*14));
+   pos=pos.clone().lerp(C.ap,C.aw);look=tgt.clone().lerp(C.al,C.aw);}else{C.ap=null;}
+  // wall cover: camera slides to a view along the wall from behind the shoulder, swinging round the corner when peeking
+  // 立ちの張り付き / しゃがみ壁際 のどちらでも同じカメラワーク（しゃがみは高さだけ低く）
+  // 張り付き中は自由視点。壁の端にいるときだけ、端を向いた画角に固定（その中で少しだけ動かせる）
+  const ceS=(window.COV&&COV.on&&window.covEndCs)?covEndCs():0;
+  const WS=ceS?{t:COV.t,n:COV.n,cs:ceS,side:COV.side,peek:COV.peek,ax:COV.ax,a0:COV.a0,a1:COV.a1,face:COV.face,low:0}
+   :(window.CW&&CW.on&&CW.end)?{t:CW.t,n:CW.n,cs:CW.dir,side:CW.dir,peek:CW.ep,ax:CW.ax,a0:CW.a0,a1:CW.a1,face:CW.face,low:1}:null;
+  if(!WS){C.wOff+=(0-C.wOff)*(1-Math.exp(-dt*3));C.wUp+=(0-C.wUp)*(1-Math.exp(-dt*3));}
+  if(WS)C.ws=WS;const W=WS||C.ws;
+  C.cw=(C.cw||0)+((WS?1:0)-(C.cw||0))*(1-Math.exp(-dt*4));
+  if(C.cw>.002&&W&&W.t){const t=W.t,n=W.n,cs=W.cs,pk=W.side===cs?W.peek:0;const HY=W.low?.55:.85,LY=W.low?-.25:-.1;
+   // lens almost on the wall line so the wall reads as a thin strip at the edge; aimed a little out into the room to show it wide
+   const cb=2.6,cn=.22,lf=.75,ln=W.low?-.16:-.3;// しゃがみはキャラが低く小さいので、少し中央寄りに
+   const cp=new THREE.Vector3(P.x-t[0]*cs*cb+n[0]*cn,C.ty+HY,P.z-t[1]*cs*cb+n[1]*cn);
+   const cl=new THREE.Vector3(P.x+t[0]*cs*lf-n[0]*ln,C.ty+LY,P.z+t[1]*cs*lf-n[1]*ln);
+   // のぞき込み: 壁の端を軸にカメラが前方へ回り込み、壁の向こう側（隠れている側）を映す。キャラは画面の端
+   const pq=W.peek;if(pq>.001){const E=[t[0]*W.side,t[1]*W.side];const tAx=W.ax==='x'?t[0]:t[1];const endA=W.side*tAx>0?W.a1:W.a0;
+    const K=W.ax==='x'?[endA,W.face]:[W.face,endA];
+    const at=(e,m)=>[K[0]+E[0]*e+n[0]*m,K[1]+E[1]*e+n[1]*m];
+    const c=at(PEEKCAM.e,PEEKCAM.n),l=at(PEEKCAM.le,PEEKCAM.ln);
+    const sp=new THREE.Vector3(c[0],W.low?.85:PEEKCAM.y,c[1]),sl=new THREE.Vector3(l[0],W.low?.35:PEEKCAM.ly,l[1]);
+    const e=pq*pq*(3-2*pq);cp.lerp(sp,e);cl.lerp(sl,e);}
+   // 端の画角の中での調整: 横はキャラを中心に左右へ回す、縦は高さ
+   {const Pc=new THREE.Vector3(P.x,0,P.z),ax=new THREE.Vector3(0,1,0);cp.sub(Pc).applyAxisAngle(ax,C.wOff).add(Pc);cl.sub(Pc).applyAxisAngle(ax,C.wOff).add(Pc);cp.y+=C.wUp;cl.y+=C.wUp*.3;}
+   if(!C.cp){C.cp=cp.clone();C.cl=cl.clone();}const kk=1-Math.exp(-dt*6);C.cp.lerp(cp,kk);C.cl.lerp(cl,kk);
+   pos=pos.clone().lerp(C.cp,C.cw);look=look.clone().lerp(C.cl,C.cw);C.fvc=62+12*W.peek;
+   if(WS){const fx=C.cl.x-C.cp.x,fz=C.cl.z-C.cp.z,want=Math.atan2(-fx,-fz);C.yaw+=Math.atan2(Math.sin(want-C.yaw),Math.cos(want-C.yaw))*kk;}}
+  else C.cp=null;
+  // keep the camera's view of the character clear: first rise over the obstacle, only pull in if rising isn't enough (not while aiming: the lens stays on the bore)
+  if(!(C.aw>.05)){
+   // don't let the follow swing the lens into a wall: hold the previous angle if that one is still clear
+   if(camOccF(pos,P,C.ty)<1&&C.yaw!==yaw0&&!(C.aw>.5)){const tg=new THREE.Vector3(P.x,0,P.z);const r0=pos.clone().sub(tg).applyAxisAngle(new THREE.Vector3(0,1,0),yaw0-C.yaw);const p0=tg.clone().add(r0);
+    if(camOccF(p0,P,C.ty)>=1){C.yaw=yaw0;pos=p0;}}
+   // swing round the obstacle first (the follow would otherwise push the lens into the wall behind)
+   if(camOccF(pos,P,C.ty)<1&&!(C.aw>.5)&&!(C.cw>.5)){const tg=new THREE.Vector3(P.x,0,P.z);const rel=pos.clone().sub(tg);
+    for(const dy of[.25,-.25,.5,-.5,.8,-.8,1.1,-1.1,1.5,-1.5]){const r2=rel.clone().applyAxisAngle(new THREE.Vector3(0,1,0),dy);if(camOccF(tg.clone().add(r2),P,C.ty)>=1){
+      const step=dy*(1-Math.exp(-dt*6));C.yaw+=step;pos=tg.clone().add(rel.applyAxisAngle(new THREE.Vector3(0,1,0),step));break;}}}
+   let lift=0,pull=1;if(camOccF(pos,P,C.ty)<1){lift=-1;for(const l of[.3,.6,.9,1.2,1.5]){if(camOccF(pos.clone().add(new THREE.Vector3(0,l,0)),P,C.ty)>=1){lift=l;break;}}
+    if(lift<0){lift=0;const o=new THREE.Vector3(P.x,C.ty+.15,P.z),L=pos.distanceTo(o);pull=Math.max(Math.min(1,.6/L),camOccF(pos,P,C.ty)-.12/L);}}
+   const kk=1-Math.exp(-dt*5);C.lift=(C.lift||0)+(lift-(C.lift||0))*kk;C.pull=(C.pull??1)+(pull-(C.pull??1))*kk;
+   const o=new THREE.Vector3(P.x,C.ty+.15,P.z);pos=o.clone().lerp(pos,C.pull).add(new THREE.Vector3(0,C.lift,0));}
+  if(window.retUpd)retUpd();camera.position.copy(pos);controls.target.copy(look);camera.lookAt(look);{const FV=C.fov+((C.fvc||C.fov)-C.fov)*(C.cw||0);if(Math.abs(camera.fov-FV)>.05){camera.fov=FV;camera.updateProjectionMatrix();}}};
+ // UI
+ const bar=document.createElement('div');bar.id='camBar';bar.innerHTML=Object.entries(MODES).map(([k,m])=>`<div data-m="${k}"><b>${k}</b>${m.name}</div>`).join('')+'<p id="camDesc"></p>';document.body.appendChild(bar);
+ const st=document.createElement('style');st.textContent=`#camBar{position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));z-index:30;display:flex;flex-wrap:wrap;gap:6px}
+ #camBar div{flex:1;min-width:0;text-align:center;padding:8px 2px;border-radius:12px;background:rgba(20,22,27,.8);border:1px solid #4a505c;color:#e8eaee;font-size:12px;cursor:pointer;transition:all .2s}
+ #camBar div b{display:block;font-size:15px}#camBar div.on{background:#4fb3ff;border-color:#4fb3ff;color:#001526}
+ #camBar p{flex-basis:100%;margin:0;font-size:12px;line-height:1.45;color:#e8eaee;background:rgba(0,0,0,.55);border-radius:10px;padding:6px 10px}
+ #top{display:none!important}#pstate{top:calc(118px + env(safe-area-inset-top))!important}#wpG{top:calc(170px + env(safe-area-inset-top))!important}`;document.head.appendChild(st);
+ const sel=k=>{CAMMODE=k;[...bar.querySelectorAll('div')].forEach(d=>d.classList.toggle('on',d.dataset.m===k));document.getElementById('camDesc').textContent=MODES[k].desc;C.manual=0;};
+ bar.querySelectorAll('div').forEach(d=>d.onclick=()=>sel(d.dataset.m));sel('A');bar.style.display='none';
+ // reticle at the screen centre while aiming
+ const ret=document.createElement('div');ret.id='reticle';ret.innerHTML='<i></i><i></i><i></i><i></i><b></b>';document.body.appendChild(ret);
+ const rs=document.createElement('style');rs.textContent='#reticle{position:fixed;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;pointer-events:none;z-index:6;opacity:0;transform:scale(1.6);transition:opacity .2s,transform .25s}#reticle.on{opacity:1;transform:scale(1)}#reticle i{position:absolute;background:#fff;box-shadow:0 0 2px #000,0 0 1px #000}#reticle i:nth-child(1){left:16px;top:0;width:2px;height:10px}#reticle i:nth-child(2){left:16px;bottom:0;width:2px;height:10px}#reticle i:nth-child(3){top:16px;left:0;height:2px;width:10px}#reticle i:nth-child(4){top:16px;right:0;height:2px;width:10px}#reticle b{position:absolute;left:15px;top:15px;width:4px;height:4px;border-radius:50%;background:#ff4d4d;box-shadow:0 0 2px #000}#reticle.fire{transform:scale(1.25)}';document.head.appendChild(rs);
+ window.retUpd=()=>{const a=PAD.wp&&(PAD.md==='aim'||PAD.firing)&&curM==='pad';ret.classList.toggle('on',!!a);ret.classList.toggle('fire',!!(a&&PAD.firing));};}

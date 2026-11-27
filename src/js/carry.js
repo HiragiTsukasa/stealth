@@ -1,0 +1,283 @@
+// ===================== realistic prone family + natural weapon carry =====================
+// references: TC 3-22.9 prone (body 25-30deg off the line of fire, support elbow under the rifle, legs spread, toes out),
+// FM 21-75 low crawl (body flat, push both arms forward + pull the firing-side leg up, then pull with the arms / push with that leg),
+// classic low ready / patrol carry (stock at the shoulder pocket or under the armpit, muzzle angled down across the body, arms relaxed),
+// one-handed pistol carry (arm hanging along the thigh, muzzle down and slightly forward, finger off the trigger).
+const withExt=(ext,fn)=>{const LU0=LU,LF0=LF;LU*=ext;LF*=ext;try{return fn();}finally{LU=LU0;LF=LF0;}};
+const qBasis=(d,up)=>{const Z=new V3(...d).normalize(),Y=new V3(...up);Y.sub(Z.clone().multiplyScalar(Y.dot(Z))).normalize();const X=new V3().crossVectors(Y,Z);return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,Y,Z));};
+const pelPos=s=>new V3(s.pxo||0,s.py,s.pzo||0);
+// world (root space) -> pelvis local
+const w2p=(s,W)=>W.clone().sub(pelPos(s)).applyQuaternion(pelQ(s).invert());
+const qw2p=(s,q)=>pelQ(s).invert().multiply(q);
+// chest local -> pelvis local (spine only: call foldChest first)
+const qc2p=(s,q)=>chQ(s).multiply(q);
+function foldChest(s){s.spine=(s.spine||0)+((s.chq&&s.chq[0])||0);s.chq=[0,0,0];}
+function setGun(s,wp,q,P){const e=new THREE.Euler().setFromQuaternion(q,'YXZ');s.gunType=wp;s.gunP=[P.x,P.y,P.z];s.gunR=[e.x,e.y,e.z];s.gunHold=null;}
+// place gun (pelvis local) from a desired grip point of hand k, then solve the hands onto it
+function gunFromGrip(wp,q,gripP,k='R'){const G=GUN[wp];return gripP.clone().sub(new V3(...G[k].c).multiplyScalar(PROP.gun).applyQuaternion(q));}
+// elbow position for a target/pole (same construction as armIK), in world space
+function elbowW(s,k,T,pole){const S=shP(s,k);const d0=new V3().subVectors(T,S);const d=Math.min(d0.length(),LU+LF-.003);const dir=d0.normalize();
+ const a=(LU*LU+d*d-LF*LF)/(2*d),h=Math.sqrt(Math.max(0,LU*LU-a*a));const P=new V3(...pole);const pp=P.sub(dir.clone().multiplyScalar(P.dot(dir))).normalize();
+ return S.addScaledVector(dir,a).addScaledVector(pp,h).applyQuaternion(pelQ(s)).add(pelPos(s));}
+// arm IK that never puts the elbow through the floor: rotate the pole about the arm axis by the smallest angle that lifts the
+// elbow to minY (solved analytically so it is continuous frame to frame)
+function armIKF(s,k,T,pole,qd,minY=.04){const S=shP(s,k);const d0=new V3().subVectors(T,S);const d=Math.min(d0.length(),LU+LF-.003);const dir=d0.clone().normalize();
+ const a=(LU*LU+d*d-LF*LF)/(2*d),h=Math.sqrt(Math.max(0,LU*LU-a*a));const P0=new V3(...pole);const p0=P0.sub(dir.clone().multiplyScalar(P0.dot(dir))).normalize();const p1=new V3().crossVectors(dir,p0);
+ const Rp=pelQ(s),wy=v=>v.clone().applyQuaternion(Rp).y;const A=S.clone().addScaledVector(dir,a).applyQuaternion(Rp).add(pelPos(s)).y;
+ const B=wy(p0),C=wy(p1);let th=0;if(h>1e-4&&A+h*B<minY){const kk=(minY-A)/h,R=Math.hypot(B,C),ph=Math.atan2(C,B);if(kk>=R)th=ph;else{const ac=Math.acos(kk/R);const c1=wrapA(ph-ac),c2=wrapA(ph+ac);th=Math.abs(c1)<Math.abs(c2)?c1:c2;}}
+ const pp=p0.clone().multiplyScalar(Math.cos(th)).addScaledVector(p1,Math.sin(th));armIK(s,k,T,pp.toArray(),qd);}
+function handsOn(s,wp,q,P,o){const G=GUN[wp];const T=gunTargets(s,G,q,P);withExt(o.ext,()=>{if(o.R!==false)armIKF(s,'R',T.R.W,o.pR,T.R.qd,o.minR||.04);if(o.L!==false)armIKF(s,'L',T.L.W,o.pL,T.L.qd,o.minL||.04);});
+ s.armExt=o.ext;s.gripR=o.R===false?s.gripR:1;s.gripL=o.L===false?s.gripL:1;}
+const muzzleY=(s,q,P,wp)=>{const W=P.clone().add(new V3(...GUN[wp].muz).multiplyScalar(PROP.gun).applyQuaternion(q)).applyQuaternion(pelQ(s)).add(pelPos(s));return W.y;};
+// ---------- standing / crouching carry ----------
+const CARRY={
+ // rifle carried muzzle down along the right side of the body (in the body's own plane, not across it): firing hand on the
+ // grip at the lower chest, stock up by the armpit, support hand under the handguard, muzzle tipped just far enough forward
+ // to clear the ground (the rifle is about as long as the character is tall)
+ rf:{stand:{w:1,g:[-.125,.12,.1],d:[.02,-.83,.56],up:[0,.56,.83],ext:1.3,pR:[-.7,-.5,-.6],pL:[.4,-1,.15]},
+     run:{w:1,g:[-.12,.15,.11],d:[.02,-.78,.63],up:[0,.63,.78],ext:1.3,pR:[-.7,-.5,-.6],pL:[.4,-1,.15]},
+     crouch:{w:1,g:[-.125,.14,.15],d:[.02,-.68,.73],up:[0,.73,.68],ext:1.3,pR:[-.7,-.5,-.5],pL:[.4,-1,.2]}},
+ hg:{stand:{w:1,g:[-.11,.0,.18],d:[-.05,-.75,.66],up:[0,.66,.75],ext:1.3,pR:[-.35,-.5,-1],pL:[.6,-.9,.2]},
+     run:{w:1,g:[-.1,.04,.17],d:[-.05,-.85,.52],up:[0,.52,.85],ext:1.3,pR:[-.35,-.5,-1],pL:[.6,-.9,.2]},
+     crouch:{w:1,g:[-.1,.05,.23],d:[-.05,-.7,.71],up:[0,.71,.7],ext:1.3,pR:[-.4,-.5,-1],pL:[.6,-.9,.2]},
+     // 低いしゃがみ歩き（背中ほぼ水平）: 胸の下、肩の真下あたりで両手で持ち、銃口は前下へ
+     crlow:{w:1,g:[-.04,-.07,.23],d:[0,-.5,.87],up:[0,.87,.5],ext:1.3,pR:[-.5,-.6,-.2],pL:[.5,-.6,-.2]}}};
+CARRY.rf.crlow=CARRY.rf.crouch;
+function carryPose(s,t,o){foldChest(s);const key=o.st==='crouch'?((o.mv==='walk'||o.mv==='turn'||o.mv==='cwidle'||o.mv==='cwend')?'crlow':'crouch'):o.mv==='run'?'run':'stand';const C=CARRY[o.wp][key];
+ // gentle sway so the gun is carried, not bolted to the chest
+ const sw=Math.sin(t*2.1)*.006;
+ let q=qc2p(s,qBasis(C.d,C.up));let P=c2p(s,new V3(C.g[0],C.g[1]+sw,C.g[2]));
+ if(o.wp==='rf'){// held across the chest in the body's own plane: stock up by the right shoulder, firing hand on the grip in front of
+  // the chest, barrel slanting down toward the left hip, support hand under the handguard at the left waist (nothing sticks forward)
+  const qy=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,s.pry||0,0));const K={stand:{g:[-.03,.12,.11],d:[.85,-.47,.1]},run:{g:[-.03,.15,.12],d:[.86,-.42,.12]},crouch:{g:[-.03,.08,.22],d:[.84,-.36,.26]},crlow:{g:[-.03,.12,.11],d:[.85,-.47,.1]}}[key];
+  const lf=key==='run'?Math.max(0,(s.lean||0)-.15):0;let qx=new THREE.Quaternion().setFromAxisAngle(new V3(1,0,0),lf*.8);
+  // 低いしゃがみ歩き: 立ちと同じ「体の前で横に持つ」形を、倒した上体と一緒に前へ倒す（腰を軸に胸の傾きぶん回す）
+  // 低いしゃがみ歩き: 膝より前（首の下あたり）で横に持つ。銃身は左へ、少し下・少し前。位置と向きは水平な腰の向き基準で直接決める
+  const LOW=window.RFLOW||((window.CW&&CW.on)?{g:[-.05,-.07,.32],d:[-.18*CW.side,-.28,.94],up:[0,.95,.3]}:{g:[-.03,-.08,.33],d:[.93,-.15,.33],up:[0,.6,.8]});// 壁際は銃身を前へ（壁と反対へ少し）
+  const qW=key==='crlow'?qy.clone().multiply(qBasis(LOW.d,LOW.up)):qy.clone().multiply(qx).multiply(qBasis(K.d,[.42,.78,.45]));q=qw2p(s,qW);
+  const g=new V3(...(key==='crlow'?LOW.g:K.g));g.z+=lf*.5;g.y-=lf*.12;const Pw=g.applyQuaternion(qy).add(pelPos(s));Pw.y+=sw;
+  let Pg=gunFromGrip('rf',q,w2p(s,Pw));const my=muzzleY(s,q,Pg,'rf');if(my<.04)Pg.add(new V3(0,.04-my,0).applyQuaternion(pelQ(s).invert()));
+  setGun(s,'rf',q,Pg);handsOn(s,'rf',q,Pg,{ext:1.3,pR:[-1,-.6,-.4],pL:[.6,-1,.1]});s.trig=0;s.pull=0;return;}
+ if(C.w){// level frame (pelvis position + pelvis yaw): pistol hanging along the thigh, rifle held low in a crouch
+  const qy=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,s.pry||0,0));q=qw2p(s,qy.clone().multiply(qBasis(C.d,C.up)));const Pw=new V3(...C.g).applyQuaternion(qy).add(pelPos(s));Pw.y+=sw;P=w2p(s,Pw);}
+ // keep the muzzle off the floor
+ let Pg=gunFromGrip(o.wp,q,P);const my=muzzleY(s,q,Pg,o.wp);if(my<.04){const lift=new V3(0,.04-my,0).applyQuaternion(pelQ(s).invert());P.add(lift);Pg=gunFromGrip(o.wp,q,P);}
+ setGun(s,o.wp,q,Pg);handsOn(s,o.wp,q,Pg,{ext:C.ext,pR:C.pR,pL:C.pL,L:C.one?false:true});
+ s.trig=0;s.pull=0;}
+// ---------- prone ----------
+const PRB={...PRN,h:.18,lean:1.5,ch:[-.36,0,0],nk:-.2,hd:[-.05,0,0],lv:1,wL:1,wR:1,tL:[.115,.03,.34],tR:[-.115,.03,.34],pL:[.5,-1,-.3],pR:[-.5,-1,-.3],gL:.06,gR:.06,
+ fLw:1,fRw:1,yL:-.18,yR:.18,fL:[.1,-.46,.22,2.95,'ankle',AY,0],fR:[-.1,-.46,-.22,2.95,'ankle',AY,0]};
+const PR_A=-.35;// rifle: body angled off the line of fire, legs to the support side
+const PRA_RF={...PRB,h:.2,pry:PR_A,ch:[-.4,0,0],fL:rotF([.17,-.45,.55,2.95,'ankle',AY+.03,-.9],PR_A,0),fR:rotF([-.15,-.47,-.45,2.95,'ankle',AY+.03,.9],PR_A,0)};
+const PRA_HG={...PRB,h:.19,ch:[-.45,0,0],fL:[.13,-.45,.45,2.95,'ankle',AY+.03,-.8],fR:[-.13,-.45,-.45,2.95,'ankle',AY+.03,.8]};
+// alternating crawl (MGS style): one arm reaches forward while the other pulls back to the chest; the opposite leg draws its knee up
+// out to the side and then pushes. Pull/push phases overlap, so a planted hand or foot always drives the body at a constant speed.
+const LC={T:.95,st:.6,SL:.17,hz0:.13,fz0:-.46};
+function crawlArm(u,z0,SL,lift){if(u<LC.st){return{z:z0+SL*(1-u/LC.st),y:0};}const w=(u-LC.st)/(1-LC.st);return{z:herm2(z0,z0+SL,-SL/LC.st*(1-LC.st),-SL/LC.st*(1-LC.st),w),y:lift*Math.sin(Math.PI*w)};}
+function crawlLeg(u,z0,SL){// push (planted, extending) then recover (knee out, sliding up)
+ if(u<LC.st){const w=u/LC.st;const e=ss(Math.min(1,w/.55));return{z:z0+SL*(1-w),out:1-e,lift:0};}const w=(u-LC.st)/(1-LC.st);return{z:herm2(z0,z0+SL,-SL/LC.st*(1-LC.st),-SL/LC.st*(1-LC.st),w),out:ss(w),lift:.015*Math.sin(Math.PI*w)};}
+// fast crawl: same alternating elbows and knees, quicker and with a longer pull
+const LCF={T:.6,SL:.21};
+function lowCrawl(t,P,F){const T=F?F.T:LC.T,SL=F?F.SL:LC.SL,u=t/T;
+ const aR=crawlArm(fr(u),LC.hz0,SL,.04),aL=crawlArm(fr(u+.5),LC.hz0,SL,.04);
+ const lL=crawlLeg(fr(u),LC.fz0,SL),lR=crawlLeg(fr(u+.5),LC.fz0,SL);// left leg pushes with the right arm pull
+ P.scroll=SL/(LC.st*T);P.h=.17;P.ch=[-.3,0,0];P.nk=-.25;P.hd=[-.02,0,0];
+ // shoulders roll a little toward the pulling arm
+ const sway=Math.sin(2*Math.PI*u);P.prz=.05*sway;P.ch=[-.3,-.08*sway,0];
+ // drive the elbows: each elbow is planted beside the chest line and slides from far forward back to the ribs (pull),
+ // then lifts and reaches forward again; the forearm lies flat ahead of it, angled slightly inward
+ const arm=(k,a)=>{const sg=k==='L'?1:-1;const ez=.13+(a.z-LC.hz0),ey=.04+a.y*.8;const E=new V3(sg*.125,ey,ez);const H=new V3(sg*.085,.03+a.y,ez+.112);
+  const S=new V3(sg*.13,.14,.21);const pole=E.clone().sub(S.clone().add(H).multiplyScalar(.5));return{H:H.toArray(),p:pole.toArray()};};
+ const AR=arm('R',aR),AL=arm('L',aL);P.tR=AR.H;P.tL=AL.H;P.pR=AR.p;P.pL=AL.p;
+ const leg=(k,l)=>{const sg=k==='L'?1:-1;const o=l.out;return[sg*(.1+.08*o),l.z,sg*(.22+.9*o),2.95,'ankle',AY+.025*o+l.lift,-sg*.95*o];};
+ P.fL=leg('L',lL);P.fR=leg('R',lR);P.kL=[.15+.9*lL.out,0];P.kR=[-.15-.9*lR.out,0];
+ return{hz:aR.z,hy:aR.y};}
+// aimed creep: the body straightens onto the line of fire and the legs do the same alternating knee-out push as the crawl,
+// only slower and shorter; the gun stays on the eye, the elbows drag with the chest
+function aimCreep(t,P,T=2.6,SL=.12){const u=t/T;const lL=crawlLeg(fr(u),LC.fz0,SL),lR=crawlLeg(fr(u+.5),LC.fz0,SL);
+ P.scroll=SL/(LC.st*T);P.pry=0;const sway=Math.sin(2*Math.PI*u);P.prz=0;
+ const leg=(k,l)=>{const sg=k==='L'?1:-1;const o=l.out;return[sg*(.11+.07*o),l.z,sg*(.22+.85*o),2.95,'ankle',AY+.025*o+l.lift,-sg*.9*o];};
+ P.fL=leg('L',lL);P.fR=leg('R',lR);P.kL=[.15+.9*lL.out,0];P.kR=[-.15-.9*lR.out,0];}
+function proneLower(s,t,o){const aim=o.wp&&o.md!=='low';let P;
+ if(aim||(o.wp&&o.mv==='idle')){P={...DEF_POSE,...(o.wp==='rf'?PRA_RF:PRA_HG)};if(o.mv!=='idle'){aimCreep(t,P,1.6,.13);if(o.mv==='turn')P.scroll=0;}}
+ else{P={...DEF_POSE,...PRB};const hold=o.wp?CRAWLHOLD[o.wp]:null;if(o.mv!=='idle'&&hold==='C'){aimCreep(t,P,1.25,.2);if(o.mv==='turn')P.scroll=0;}else if(o.mv!=='idle'){const c=lowCrawl(t,P,o.mv==='run'?LCF:null);if(o.mv==='turn')P.scroll=0;s._lc=c;}else{const b=Math.sin(t*TAU2/4);P.ch=[P.ch[0]-.01*b,0,0];}}
+ solveP(s,P);s._proneP=P;}
+// prone weapon handling
+function proneWeapon(s,t,o){const r=o.md==='fire'?recoil(o.wp,t):0;
+ if(o.md!=='low'){foldChest(s);
+  if(o.wp==='rf'){shoulderRifle(s,r,SR_PRONE);}
+  else{s.neck=[-.9,0,0];s.head=[-(s.neck[0]+(s.spine||0)+s.lean)+.05,0,0];const G=GUN.hg;const ext=Math.max(1,.85/PROP.arms);
+   const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(-s.lean-G.kick*r,0,0,'YXZ'));const P=eyeP(s).add(new V3(0,-.05-.006*r,.26-G.back*r).applyQuaternion(pelQ(s).invert()));
+   handsOn(s,'hg',q,P,{ext,pR:[-1,0,1],pL:[1,0,1]});setGun(s,'hg',q,P);}
+  if(o.md==='fire'){const tm=FIRE[o.wp];const u=t%tm.dur;let dn=9,sn=9;for(const x of tm.times){if(x>u)dn=Math.min(dn,x-u);else sn=Math.min(sn,u-x);}const f=(a,b,x)=>ss((x-a)/(b-a));s.trig=Math.max(f(.24,.1,dn),f(.22,.1,sn));s.pull=Math.max(f(.07,0,dn),f(.09,0,sn));}
+  return;}
+ // weapon down: rifle laid on its side on the ground in front, pistol flat under the right palm
+ foldChest(s);const P0=s._proneP;const hold=CRAWLHOLD[o.wp];const crawl=(o.mv==='walk'||o.mv==='run'||o.mv==='turn')&&hold!=='C';
+ if(o.wp==='rf'&&(crawl||o.mv==='idle')){// rifle held as when standing (across the front, grip in the right hand, left hand on the handguard,
+  // barrel slanting forward-left) but laid on the ground in front of the chest; while crawling each hand rides on its own elbow,
+  // so the rifle swings and advances with the alternating elbows
+  const hR=new V3(...P0.tR),hL=new V3(...P0.tL);const lift=Math.max(0,P0.tR[1]-.035),liftL=Math.max(0,P0.tL[1]-.035);
+  const dz=crawl?(hR.z-hL.z):0;const a=.75+dz*1.4;const qW=new THREE.Quaternion().setFromAxisAngle(new V3(0,1,0),a).multiply(qBasis([0,0,1],[0,1,0]));
+  const grip=new V3(-.07,.1+lift,(crawl?hR.z:.3)+.09);const q=qw2p(s,qW);const Pg=w2p(s,grip).sub(new V3(...GUN.rf.R.c).multiplyScalar(PROP.gun).applyQuaternion(q));
+  setGun(s,'rf',q,Pg);headLookWorld(s,.05);const dn=new V3(0,-1,0).applyQuaternion(pelQ(s).invert());
+  handsOn(s,'rf',q,Pg,{ext:1.3,pR:dn.clone().add(new V3(-.5,0,0)).toArray(),pL:dn.clone().add(new V3(.5,0,0)).toArray(),minR:.035,minL:.035});s.trig=0;s.pull=0;return;}
+ if(crawl&&hold==='D'){// alternating elbow crawl with the gun carried on the forearms (FM high crawl: rifle cradled in the arms, muzzle off the ground)
+  const dp=a=>new V3(...a).applyQuaternion(pelQ(s).invert()).toArray();const hR=new V3(...P0.tR),hL=new V3(...P0.tL);
+  if(o.wp==='rf'){// pistol grip in the right fist, rifle lying across the forearms toward the left forearm, muzzle forward-left and off the ground
+   const g=hR.clone().add(new V3(.01,.075,.0));const yaw=.3+(hR.z-hL.z)*.6;const qW=new THREE.Quaternion().setFromAxisAngle(new V3(0,1,0),yaw).multiply(qBasis([0,-.04,1],[-.25,1,0]));const q=qw2p(s,qW);const P=w2p(s,g).sub(new V3(...GUN.rf.R.c).multiplyScalar(PROP.gun).applyQuaternion(q));
+   setGun(s,'rf',q,P);const T=gunTargets(s,GUN.rf,q,P);armIKF(s,'R',T.R.W,dp([-.5,-1,-.3]),T.R.qd);s.gripR=1;}
+  else{// pistol upright in the right fist, the fist resting on its little-finger side, muzzle forward
+   const g=hR.clone().add(new V3(.0,.04,.01));const qW=qBasis([.08,0,1],[-.12,1,0]);const q=qw2p(s,qW);const P=w2p(s,g).sub(new V3(...GUN.hg.R.c).multiplyScalar(PROP.gun).applyQuaternion(q));
+   setGun(s,'hg',q,P);const T=gunTargets(s,GUN.hg,q,P);armIKF(s,'R',T.R.W,dp([-.5,-1,-.3]),T.R.qd);s.gripR=1;}
+  s.armExt=1;s.trig=0;s.pull=0;return;}
+ if(crawl&&o.wp==='rf'&&hold==='B'){// slung across the back, both hands free for the crawl
+  const qc=qBasis([.45,-.89,0],[0,0,-1]);const q=qc2p(s,qc);const P=c2p(s,new V3(-.01,.02,-.12)).sub(new V3(0,0,.55*PROP.gun).applyQuaternion(q));setGun(s,'rf',q,P);s.trig=0;s.pull=0;return;}
+ if(crawl&&o.wp==='hg'&&hold==='A'){// holstered on the right hip, both hands free for the crawl
+  s.gunType='hg';s.gunP=[0,0,0];s.gunR=[0,0,0];s.gunHold=null;s.gunHolster='hg';s.trig=0;s.pull=0;return;}
+ if(crawl&&o.wp==='rf'&&hold==='A'){// cradled across the crooks of both arms under the chest
+  const qW=qBasis([.85,.05,.5],[0,1,-.3]);const Pw=new V3(-.32,.06,.2);setGun(s,'rf',qw2p(s,qW),w2p(s,Pw));s.trig=0;s.pull=0;return;}
+ if(crawl&&o.wp==='hg'&&hold==='B'){// firing grip, pistol laid flat on its side under the fist
+  const hz=P0.tR[2],lift=P0.tR[1]-.035;const dp=a=>new V3(...a).applyQuaternion(pelQ(s).invert()).toArray();const qW=qBasis([.1,0,1],[-1,0,0]);const g=new V3(-.085,.04+lift,hz+.02);const q=qw2p(s,qW),P=w2p(s,g).sub(new V3(...GUN.hg.R.c).multiplyScalar(PROP.gun).applyQuaternion(q));
+  setGun(s,'hg',q,P);const T=gunTargets(s,GUN.hg,q,P);armIK(s,'R',T.R.W,dp([-.5,-1,-.25]),T.R.qd);s.gripR=1;s.armExt=1;s.trig=0;s.pull=0;return;}
+ const hz=P0.tR[2],lift=P0.tR[1]-.035;const dp=a=>new V3(...a).applyQuaternion(pelQ(s).invert()).toArray();
+ const extA=Math.max(1,.85/PROP.arms);
+ if(o.wp==='rf'&&!crawl){// rifle upright on the ground along the right side of the head, butt beside the shoulder, hands in the firing grip
+  const cg=(o.mv==='walk'||o.mv==='run')&&hold==='C'?creepGun(t):{z:0,y:0,roll:0,yaw:0,eL:0,eR:0};
+  const yq=new THREE.Quaternion().setFromAxisAngle(new V3(0,1,0),cg.yaw||0);const qW=yq.clone().multiply(qBasis([0,.06,1],[cg.roll,1,0]));const Pw=new V3(-.16,.16+cg.y,-.03+cg.z);const q=qw2p(s,qW),P=w2p(s,Pw);setGun(s,'rf',q,P);
+  handsOn(s,'rf',q,P,{ext:1.3,pR:dp([-.7,-1,-.2]),pL:dp([.5,-1,-.1]),minR:.04+.04*cg.eR,minL:.04+.04*cg.eL});}
+ else if(o.wp==='rf'){// crawling (FM 21-75): firing hand grasps the sling at the upper swivel, handguard rests on the forearm
+  // so the muzzle stays off the ground, and the butt drags on the ground behind
+  const hW=new V3(-.085,.07+lift,hz);const B=new V3(-.12,.025,hz-.6*PROP.gun);const Z=hW.clone().sub(B).normalize();
+  const qW=qBasis(Z.toArray(),[-.75,.65,0]);const Q=new V3(0,-.035,.6).multiplyScalar(PROP.gun);const Pw=hW.clone().sub(Q.applyQuaternion(qW)).add(new V3(0,-.03,0));
+  setGun(s,'rf',qw2p(s,qW),w2p(s,Pw));armIK(s,'R',w2p(s,hW),dp([-.5,-1,-.25]));s.armExt=1;s.gripR=.9;}
+ else if(crawl){// pistol kept in the firing grip, canted outward and resting on the fist, muzzle forward and off the ground
+  const qW=qBasis([.12,.04,1],[-.8,.6,0]);const g=new V3(-.085,.06+lift,hz+.02);const q=qw2p(s,qW),P=w2p(s,g).sub(new V3(...GUN.hg.R.c).multiplyScalar(PROP.gun).applyQuaternion(q));
+  setGun(s,'hg',q,P);const T=gunTargets(s,GUN.hg,q,P);armIK(s,'R',T.R.W,dp([-.5,-1,-.25]),T.R.qd);s.gripR=1;s.armExt=1;}
+ else if(!crawl){// pistol upright in both hands, resting just above the ground in front of the face
+  const cg=(o.mv==='walk'||o.mv==='run')&&hold==='C'?creepGun(t):{z:0,y:0,roll:0,yaw:0,eL:0,eR:0};
+  const yq=new THREE.Quaternion().setFromAxisAngle(new V3(0,1,0),cg.yaw||0);const qW=yq.clone().multiply(qBasis([0,-.1,1],[cg.roll,1,0]));const grip=new V3(-.02,.075+cg.y,.37+cg.z);const q=qw2p(s,qW),P=w2p(s,grip).sub(new V3(...GUN.hg.R.c).multiplyScalar(PROP.gun).applyQuaternion(q));setGun(s,'hg',q,P);
+  handsOn(s,'hg',q,P,{ext:1.1,pR:dp([-.7,-1,-.2]),pL:dp([.7,-1,-.2]),minR:.04+.04*cg.eR,minL:.04+.04*cg.eL});}
+
+ s.trig=0;s.pull=0;}
+window.CRAWLHOLD=window.CRAWLHOLD||{rf:'D',hg:'D'};
+// elbow creep with the gun held out: the elbows alternate like the legs. One elbow lifts and slides forward while the other
+// stays planted and pulls (moving back with the ground); the gun in both hands follows the two forearms, so it shifts forward
+// and swings a little toward the reaching side each step
+function elbowPhase(u,SL,v){if(u<LC.st)return{z:SL/2-SL*(u/LC.st),l:0};const w=(u-LC.st)/(1-LC.st);return{z:herm2(-SL/2,SL/2,v,v,w),l:Math.sin(Math.PI*w)};}
+function creepGun(t,T=1.25,SL=.2){const v=-SL/LC.st*(1-LC.st);const u=t/T;
+ const R=elbowPhase(fr(u+.25),SL,v),L=elbowPhase(fr(u+.75),SL,v);// right elbow reaches with the left leg drawing up, and vice versa
+ return{z:(R.z+L.z)/2,yaw:(R.z-L.z)*.9,y:.008*(R.l+L.l),roll:.06*(L.l-R.l),eL:L.l,eR:R.l,zL:L.z,zR:R.z};}
+// rifle shouldered (standing / kneeling / moving): the butt sits in the firing shoulder pocket (shoulder raised and rolled
+// forward into the stock), the head comes down and over toward the scope as far as it can without passing into the gun
+// (cheek on the stock), with a few cm of eye relief in front of the eye
+const SRP={er:.03,shY:.1,shZ:.07,pw:4};
+// head-local point -> pelvis space (same chain as eyeR)
+function headPtS(s,v){const n=s.neck||[0,0,0],h=s.head||[0,0,0];const e=v.clone().multiplyScalar(headScale*PROP.head).applyEuler(new THREE.Euler(h[0],h[1],h[2]));e.y+=.085*NY;e.applyEuler(new THREE.Euler(n[0],n[1],n[2]));return c2p(s,e.add(new V3(0,(.48-.22)*PROP.torso,0)));}
+function p2head(s,p){const n=s.neck||[0,0,0],h=s.head||[0,0,0];const v=p.clone().sub(new V3(0,CH_Y,0)).applyQuaternion(chQ(s).invert()).sub(new V3(0,(.48-.22)*PROP.torso,0));
+ v.applyQuaternion(new THREE.Quaternion().setFromEuler(new THREE.Euler(n[0],n[1],n[2])).invert());v.y-=.085*NY;v.applyQuaternion(new THREE.Quaternion().setFromEuler(new THREE.Euler(h[0],h[1],h[2])).invert());return v.multiplyScalar(1/(headScale*PROP.head));}
+const HC=new V3(0,.1175,-.0155),HR=new V3(.12,.1055,.1045).multiplyScalar(.82),HRM=HR.clone().multiplyScalar(1.0);
+const GS_=[];for(let z=0;z<=.42;z+=.03)for(const y of[.04,.07,.095])for(const x of[-.025,0,.025])GS_.push(new V3(x,y,z));
+const SR_STAND={pk:[.01,.05,0],x0:[.4,.15,.3,.1],lo:[.2,.05,.25,-.3],hi:[.9,.25,.45,.45],tilt:.2,pR:[-.75,-.75,-.25],pL:null};
+const SR_PRONE={shY:.06,pk:[.03,.02,.09],x0:[-.6,.12,.3,0,.2],lo:[-1.4,0,.15,-.3,.05],hi:[-.2,.3,.9,.45,.45],tilt:.2,pR:[-.6,.1,1],pL:[.3,.2,1],down:1};
+function shoulderRifle(s,r,C=SR_STAND){const G=GUN.rf;const ext=Math.max(1,.85/PROP.arms)*(C.down?1.12:1);s.armExt=ext;s.shOR=[.02,C.shY??SRP.shY,C.shZ??SRP.shZ];
+ const ex=-s.lean-G.kick*r,ey=-(s.pry||0),ez=s.gunRoll||0;const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(ex,ey,ez,'YXZ'));
+ const set=(x)=>{s.neck=[x[0],0,x[1]];s.head=[-(x[0]+(s.spine||0)+s.lean)+x[2],-(s.pry||0)*.9+x[3],x[4]??C.tilt];};
+ const mkP=(k,rr=r)=>{const pk=C.pk||[.03,.05,.07];const B=shP(s,'R').add(new V3(pk[0]-.006*k,pk[1]-.012*k,pk[2]));const P=B.clone().sub(new V3(0,.035*PROP.gun,0).applyQuaternion(q));P.addScaledVector(new V3(0,0,1).applyQuaternion(q),-G.back*rr);
+  if(C.down){const Rp=pelQ(s),pp=pelPos(s);let mn=9;for(const v of[[0,-.165,.33],[0,-.12,.3],[0,-.03,.9],[0,-.04,0]]){const w=P.clone().add(new V3(...v).multiplyScalar(PROP.gun).applyQuaternion(q)).applyQuaternion(Rp).add(pp);mn=Math.min(mn,w.y);}if(mn<.012)P.add(new V3(0,.012-mn,0).applyQuaternion(Rp.clone().invert()));}return P;};
+ const penAt=(P,R=HR)=>{let w=0;for(const v of GS_){const p=P.clone().add(v.clone().multiplyScalar(PROP.gun).applyQuaternion(q));const l=p2head(s,p).sub(HC);const e=(l.x/R.x)**2+(l.y/R.y)**2+(l.z/R.z)**2;if(e<1)w=Math.max(w,1-Math.sqrt(e));}return w;};
+ // the head pose (relative to the chest) is solved once per body attitude and then held, so moving (crawling, walking) cannot make it
+ // jitter between solutions; a slightly inflated head volume gives the held pose some clearance
+ C._fx=C._fx||{};const key=Math.round(((s.lean||0)+(s.spine||0))*20)+'|'+Math.round((s.pry||0)*20);
+ if(!C._fx[key]){let best=null;for(let k=0;k<=8;k++){const P=mkP(k,0);const EP=P.clone().add(new V3(0,.072*PROP.gun,(.23-SRP.er)*PROP.gun).applyQuaternion(q));
+   const f=(x)=>{set(x);return eyeR(s).distanceTo(EP)+20*penAt(P,HRM);};let x=C.x0.slice(),fx=f(x);
+   for(const st of[.1,.05,.025,.0125,.006])for(let kk=0;kk<x.length;kk++)for(const sg of[1,-1]){const y=x.slice();y[kk]=Math.min(C.hi[kk],Math.max(C.lo[kk],y[kk]+sg*st));const fy=f(y);if(fy<fx){x=y;fx=fy;}}
+   set(x);const pn=penAt(P);const sc=fx+(pn>.005?10:0)+.002*k;if(!best||sc<best.sc)best={x,k,sc};if(pn<=.005&&penAt(P,HRM)<=.005)break;}
+  C._fx[key]=best;}
+ const H=C._fx[key];set(H.x);
+ // butt: stays where the held head clears it; slides down/out only if the body motion would bring it into the head
+ let k=H.k;let P=mkP(k);while(k<8&&penAt(P)>.005){k+=.5;P=mkP(k);}
+ s._pen=penAt(P);s._eyeGap=eyeR(s).distanceTo(P.clone().add(new V3(0,.072*PROP.gun,(.23-SRP.er)*PROP.gun).applyQuaternion(q)));
+ const LU0=LU,LF0=LF;LU*=ext;LF*=ext;try{const T=gunTargets(s,G,q,P);
+ let pR=C.pR,pL=C.pL||s.poleL||[.3,-1,.05];if(C.down){const dn=new V3(0,-1,0).applyQuaternion(pelQ(s).invert());pR=dn.clone().add(new V3(-.45,0,0)).toArray();pL=dn.clone().add(new V3(.45,0,0)).toArray();}
+ armIKF(s,'R',T.R.W,pR,T.R.qd,C.down?.035:-9);armIKF(s,'L',T.L.W,pL,T.L.qd,C.down?.035:-9);}finally{LU=LU0;LF=LF0;}
+ s.gunType='rf';s.gunP=[P.x,P.y,P.z];s.gunR=[ex,ey,ez];s.gripL=1;s.gripR=1;s.gunHold=null;}
+const rfTrig=(s,t)=>{const tm=FIRE.rf;const u=t%tm.dur;let dn=9,sn=9;for(const x of tm.times){if(x>u)dn=Math.min(dn,x-u);else sn=Math.min(sn,u-x);}const f=(a,b,x)=>ss((x-a)/(b-a));s.trig=Math.max(f(.24,.1,dn),f(.22,.1,sn));s.pull=Math.max(f(.07,0,dn),f(.09,0,sn));};
+// unify: pad lower body + weapon
+// rifle aimed while standing still / kneeling: bladed stance (TC 3-22.9) - support side toward the target, firing foot back and
+// turned out, knees soft and weight forward; crouched aim becomes the kneeling position (sitting on the firing heel)
+const RF_ST=-.6,RF_KN=-.45;
+function rfAimLower(s,t,o){const br=Math.sin(t*TAU2/4.5);
+ if(o.st==='stand'){const P={...DEF_POSE,h:.965,lean:.1,pry:RF_ST,fL:rotF([.075,.13,.3,0,'mid'],RF_ST,0),fR:rotF([-.085,-.13,-.75,0,'mid'],RF_ST,0),kL:[.3,0],kR:[-.35,0],ch:[.0-.006*br,0,0],lv:1};solveP(s,P);}
+ else{const P={...DEF_POSE,...KNEEL,h:kneelH(.12),lean:.12,pry:RF_KN,fL:rotF(KNEEL.fL,RF_KN,0),fR:rotF(KNEEL.fR,RF_KN,0)};solveP(s,P);}}
+function padLower2(s,t,o){if(o.st==='prone'){proneLower(s,t,o);return;}if(o.wp==='rf'&&o.mv==='idle'){rfAimLower(s,t,o);return;}padLower(s,t,o);}
+function padWeapon(s,t,o){if(!o.wp)return;if(o.st==='prone'){proneWeapon(s,t,o);return;}if(o.md==='low'){carryPose(s,t,o);return;}
+ if(o.wp==='rf'){const r=o.md==='fire'?recoil('rf',t):0;
+  if(o.mv==='idle'){foldChest(s);if(o.st==='crouch')s.spine=(s.spine||0)-.05;else s.spine=(s.spine||0)*.5;s.poleL=o.st==='crouch'?[.25,-1,.2]:[.3,-1,.05];}
+  else{if(o.st==='crouch'){foldChest(s);s.spine-=.1;}else settleForAim(s,o.st);s.poleL=[.3,-1,.05];}
+  shoulderRifle(s,r);if(o.md==='fire')rfTrig(s,t);return;}
+ if(o.st==='crouch'&&o.mv!=='idle'){s.spine=(s.spine||0)-.1;weaponLayer(s,t,{...o,st:'sneak'});}else weaponLayer(s,t,o);}
+// catalog clips use the same postures
+if(CLIPS.prone)CLIPS.prone.pose=(t,s)=>{const P={...DEF_POSE,...PRB};const b=Math.sin(t*TAU2/4);P.ch=[P.ch[0]-.01*b,0,0];P.hd=[-.05,.2*Math.sin(Math.PI*t/4)**2,0];solveP(s,P);};
+if(CLIPS.crawl){CLIPS.crawl.pose=(t,s)=>{const P={...DEF_POSE,...PRB};lowCrawl(t,P);solveP(s,P);};CLIPS.crawl.dur=LC.T*2;}
+if(CLIPS.prone_shoot)CLIPS.prone_shoot.pose=(t,s)=>{solveP(s,{...DEF_POSE,...PRA_RF});foldChest(s);s.neck=[-.9,0,0];s.poleR=[-.6,.1,1];s.poleL=[.3,.2,1];scopePose(s,Math.exp(-since(SHB,t)*24));};
+for(const[id,,o]of COMBOS)if(CLIPS[id])CLIPS[id].pose=(t,s)=>{const r=S0();padLower2(r,t,o);padWeapon(r,t,o);Object.assign(s,r);};
+// catalog rifle clips use the same shouldered hold (the old eye-locked scopePose put the rifle through the big head)
+if(CLIPS.prone_shoot)CLIPS.prone_shoot.pose=(t,s)=>{solveP(s,{...DEF_POSE,...PRA_RF});foldChest(s);shoulderRifle(s,Math.exp(-since(SHB,t)*24),SR_PRONE);};
+if(CLIPS.tranq)CLIPS.tranq.pose=(t,s)=>{rfAimLower(s,t,{st:'crouch'});foldChest(s);s.spine=(s.spine||0)-.05;s.poleL=[.25,-1,.2];shoulderRifle(s,Math.exp(-since(SHT,t)*10)*1.6);};
+M2.rf_aim=(s,t)=>{const r=t<.5?0:(()=>{const u=(t-.5)%1.4;const k=u<.1?0:u<.2?.1:.2;return Math.exp(-(u-k)*24);})();rfAimLower(s,t,{st:'stand'});foldChest(s);s.spine=(s.spine||0)*.5;s.poleL=[.3,-1,.05];shoulderRifle(s,r);{const tm=trigTiming('rf_aim',t);s.trig=tm.trig;s.pull=tm.pull;}};
+M2.rf_walk=(s,t)=>{walkLike(s,t,{...WALK,SL:legLen()*.7,...AIMWALK});settleForAim(s,'stand');s.poleL=[.3,-1,.05];shoulderRifle(s,0);};
+// generic: tip the head the least it takes so no part of the rifle is inside it (used by the legacy reload clip)
+function headAvoidGun(s){if(s.gunType!=='rf'||!s.gunP)return;const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(s.gunR[0],s.gunR[1],s.gunR[2]||0,'YXZ'));const P=new V3(...s.gunP);
+ const pts=GS_.map(v=>P.clone().add(v.clone().multiplyScalar(PROP.gun).applyQuaternion(q)));const h0=s.head.slice(),n0=s.neck.slice();
+ const pen=()=>{let w=0;for(const p of pts){const l=p2head(s,p).sub(HC);const e=(l.x/HR.x)**2+(l.y/HR.y)**2+(l.z/HR.z)**2;if(e<1)w=Math.max(w,1-Math.sqrt(e));}return w;};
+ if(pen()<=.005)return;let best=null;
+ for(let a=0;a<=1.0;a+=.05){for(const[dx,dz]of[[0,1],[0,-1],[1,0],[-1,0],[.7,.7],[.7,-.7],[-.7,.7],[-.7,-.7]]){s.head=[h0[0]+a*dx*.6,h0[1],h0[2]+a*dz*.6];s.neck=[n0[0]+a*dx*.3,n0[1],n0[2]+a*dz*.3];if(pen()<=.005){best=[s.head.slice(),s.neck.slice()];break;}}if(best)break;}
+ if(best){s.head=best[0];s.neck=best[1];}else{s.head=h0;s.neck=n0;}}
+if(CLIPS.reload_rf){const op=CLIPS.reload_rf.pose;CLIPS.reload_rf.pose=(t,s)=>{op(t,s);headAvoidGun(s);};}
+// prone rifle: scope pulled back to the right eye (eye relief er). Not bound to the shoulder pocket: the rifle may cant and
+// shift a little beside the face so that no part of it enters the big head, while the eye stays as close behind the eyepiece
+// as possible.
+const PSC={er:.025};
+function proneScope(s,r){const G=GUN.rf;const ext=Math.max(1,.85/PROP.arms);s.armExt=ext;
+ const ex=-s.lean-G.kick*r,ey=-(s.pry||0);
+ const mkq=roll=>new THREE.Quaternion().setFromEuler(new THREE.Euler(ex,ey,roll,'YXZ'));
+ const setH=x=>{s.neck=[x[0],0,x[1]];s.head=[-(x[0]+(s.spine||0)+s.lean)+x[2],-(s.pry||0)*.9+x[3],x[4]];};
+ // x: neck pitch, neck roll, head pitch, head yaw, head roll, gun roll, gun dx, gun dy (gun frame)
+ const place=x=>{setH(x);const q=mkq(x[5]);const eyeOff=new V3(0,.072*PROP.gun,(.23-PSC.er)*PROP.gun).applyQuaternion(q);const P=eyeR(s).sub(eyeOff).add(new V3(x[6],x[7],0).applyQuaternion(q));
+  const Rp=pelQ(s),pp=pelPos(s);let mn=9;for(const v of[[0,-.165,.33],[0,-.12,.3],[0,-.03,.9],[0,-.04,0]]){const w=P.clone().add(new V3(...v).multiplyScalar(PROP.gun).applyQuaternion(q)).applyQuaternion(Rp).add(pp);mn=Math.min(mn,w.y);}
+  return{q,P,floor:Math.max(0,.012-mn)};};
+ const pen=(q,P)=>{let w=0;for(const v of GS_){const p=P.clone().add(v.clone().multiplyScalar(PROP.gun).applyQuaternion(q));const l=p2head(s,p).sub(HC);const e=(l.x/HR.x)**2+(l.y/HR.y)**2+(l.z/HR.z)**2;if(e<1)w=Math.max(w,1-Math.sqrt(e));}return w;};
+ const f=x=>{const{q,P,floor}=place(x);return Math.hypot(x[6],x[7])*1.5+20*pen(q,P)+20*floor;};
+ let x=[-.45,.1,.35,.05,.2,.25,-.03,-.02],fx=f(x);const lo=[-1.2,0,.1,-.3,0,-.1,-.08,-.08],hi=[-.15,.3,.6,.4,.45,.7,.04,.04];
+ for(const st of[.1,.05,.025,.0125,.006])for(let it=0;it<2;it++)for(let k=0;k<8;k++)for(const sg of[1,-1]){const y=x.slice();const sc=k>=6?.2:1;y[k]=Math.min(hi[k],Math.max(lo[k],y[k]+sg*st*sc));const fy=f(y);if(fy<fx){x=y;fx=fy;}}
+ const{q,P,floor}=place(x);if(floor>0)P.add(new V3(0,floor,0).applyQuaternion(pelQ(s).invert()));
+ P.addScaledVector(new V3(0,0,1).applyQuaternion(q),-G.back*r);
+ const E=eyeR(s);s._eyeGap=E.distanceTo(P.clone().add(new V3(0,.072*PROP.gun,(.23)*PROP.gun).applyQuaternion(q)));s._pen=pen(q,P);
+ const LU0=LU,LF0=LF;LU*=ext;LF*=ext;try{const T=gunTargets(s,G,q,P);const dn=new V3(0,-1,0).applyQuaternion(pelQ(s).invert());
+  armIKF(s,'R',T.R.W,dn.clone().add(new V3(-.45,0,0)).toArray(),T.R.qd,.035);armIKF(s,'L',T.L.W,dn.clone().add(new V3(.45,0,0)).toArray(),T.L.qd,.035);}finally{LU=LU0;LF=LF0;}
+ const e=new THREE.Euler().setFromQuaternion(q,'YXZ');s.gunType='rf';s.gunP=[P.x,P.y,P.z];s.gunR=[e.x,e.y,e.z];s.gripL=1;s.gripR=1;s.gunHold=null;}
+
+// remember the elbow pole of every arm IK so blends can re-solve the arms consistently
+armIK=(orig=>function(s,k,T,pole,qd){s['_pole'+k]=pole?pole.slice():null;return orig(s,k,T,pole,qd);})(armIK);
+// while blending between two poses that both hold the same gun, blend the gun itself and put the hands back on it
+// (blending joint angles alone lets the hands drift off the gun)
+window.gunBlendFix=function(r,a,b,e){const ty=b.gunType;if(!ty||a.gunType!==ty||!a.gunP||!b.gunP||!a.gunR||!b.gunR)return;
+ const qa=new THREE.Quaternion().setFromEuler(new THREE.Euler(a.gunR[0],a.gunR[1],a.gunR[2]||0,'YXZ')),qb=new THREE.Quaternion().setFromEuler(new THREE.Euler(b.gunR[0],b.gunR[1],b.gunR[2]||0,'YXZ'));
+ const q=qa.clone().slerp(qb,e);const P=new V3(...a.gunP).lerp(new V3(...b.gunP),e);const eu=new THREE.Euler().setFromQuaternion(q,'YXZ');r.gunP=[P.x,P.y,P.z];r.gunR=[eu.x,eu.y,eu.z];r.gunType=ty;
+ const ext=r.armExt||1;withExt(ext,()=>{const T=gunTargets(r,GUN[ty],q,P);for(const k of['R','L']){if((a['grip'+k]||0)<.5||(b['grip'+k]||0)<.5)continue;const pa=a['_pole'+k],pb=b['_pole'+k];if(!pa||!pb)continue;
+  const pole=new V3(...pa).normalize().lerp(new V3(...pb).normalize(),e);if(pole.lengthSq()<1e-6)pole.set(...pb);armIK(r,k,T[k].W,pole.toArray(),T[k].qd);}});};
+
+function headLookWorld(s,pitchDown=0){const Qp=pelQ(s);const c=s.chq||[0,0,0];const Qc=new THREE.Quaternion().setFromEuler(new THREE.Euler((s.spine||0)+c[0],c[1],c[2]));
+ const Qn=new THREE.Quaternion().setFromEuler(new THREE.Euler(...(s.neck||[0,0,0])));const want=new THREE.Quaternion().setFromEuler(new THREE.Euler(pitchDown,0,0,'YXZ'));
+ const Qh=Qp.multiply(Qc).multiply(Qn).invert().multiply(want);const e=new THREE.Euler().setFromQuaternion(Qh,'XYZ');s.head=[e.x,e.y,e.z];}
+
+// head held steady in the world (vestibular / gaze stabilisation): keeps looking toward the head-lead direction with only a small
+// share of the trunk's yaw / roll leaking through; pitch keeps the pose's own gaze. Not applied while aiming (head is on the sights).
+function headSteady(s,o){if(o.wp&&o.md!=='low')return;if(o.mv==='cov'||o.mv==='covm'||o.mv==='cwend'||o.mv==='cwidle')return;// in cover the head turns on purpose (looking along the wall / round the corner)
+if(!s.head||!s.neck)return;
+ const Qp=pelQ(s);const c=s.chq||[0,0,0];const Qc=new THREE.Quaternion().setFromEuler(new THREE.Euler((s.spine||0)+c[0],c[1],c[2]));
+ const Qn=new THREE.Quaternion().setFromEuler(new THREE.Euler(...s.neck));const Qh=new THREE.Quaternion().setFromEuler(new THREE.Euler(...s.head));
+ const Qpar=Qp.clone().multiply(Qc).multiply(Qn);const cur=new THREE.Euler().setFromQuaternion(Qpar.clone().multiply(Qh),'YXZ');
+ const want=(Math.max(-1,Math.min(1,(PAD.H-PAD.Y)*(PAD.lk||0)))-(s.yaw||0));const leak=.12;
+ const yaw=want+leak*Math.atan2(Math.sin(cur.y-want),Math.cos(cur.y-want));const roll=cur.z*.15;
+ const tq=new THREE.Quaternion().setFromEuler(new THREE.Euler(cur.x,yaw,roll,'YXZ'));const nh=Qpar.invert().multiply(tq);const e=new THREE.Euler().setFromQuaternion(nh,'XYZ');s.head=[e.x,e.y,e.z];}
