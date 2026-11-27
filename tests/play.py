@@ -13,7 +13,7 @@ ON="(COV.on||CW.on)"
 S="""()=>{const P=TPS.pos;return{帯:PAD.band,壁:COV.on?'立ち張り付き':CW.on?'しゃがみ壁際':CA.on?'角で構え':'なし',のぞき:+(COV.on?COV.peek:CW.ep).toFixed(2),構え:PAD.md,位置:[+P.x.toFixed(2),+P.z.toFixed(2)],表示:document.getElementById('pstate').textContent}}"""
 PEN=r"""()=>{window.__pen={max:0};const D=window.__dbg,V=D.T.Vector3;setInterval(()=>{if(!window.lastS||!lastS.gunType)return;const G=D.GUN[lastS.gunType];if(!G.g.visible)return;D.root.updateMatrixWorld(true);let c=0;
  const bx={};G.g.traverse(m=>{if(m.isMesh){const pos=m.geometry.attributes.position;for(let k=0;k<pos.count;k+=4){const p=new V().fromBufferAttribute(pos,k).applyMatrix4(m.matrixWorld);for(const b of TPS.boxes){if(b.h<.5)continue;if(p.x>b.x0+.005&&p.x<b.x1-.005&&p.z>b.z0+.005&&p.z<b.z1-.005&&p.y<b.h){c++;bx[b.h>=1.2&&(b.x1-b.x0>.8||b.z1-b.z0>.8)?'壁':'箱・柱']=1;}}}}});
- if(c>__pen.max){__pen.max=c;__pen.at=PAD.key;}if(c){const k=PAD.key;__pen.by=__pen.by||{};__pen.by[k]=Math.max(__pen.by[k]||0,c);}if(c>40){(__pen.log=__pen.log||[]).push([c,Object.keys(bx).join('+'),PAD.L.map(l=>l.o.mv+(l.o.ws||'')+':'+l.bw.toFixed(2)).join(','),+PAD.Y.toFixed(2)]);if(__pen.log.length>30)__pen.log.shift();}},120);}"""
+ if(c>__pen.max){__pen.max=c;__pen.at=PAD.key;}if(c){const k=PAD.key;__pen.by=__pen.by||{};__pen.by[k]=Math.max(__pen.by[k]||0,c);}if(c>40){(__pen.log=__pen.log||[]).push([c,Object.keys(bx).join('+'),PAD.L.map(l=>l.o?l.o.mv+(l.o.ws||'')+':'+l.bw.toFixed(2):'snap').join(','),+PAD.Y.toFixed(2)]);if(__pen.log.length>30)__pen.log.shift();}},120);}"""
 res=[]
 def log(lab,ok,info=''):
     res.append((lab,ok));print(('○' if ok else '×'),lab,json.dumps(info,ensure_ascii=False) if info!='' else '',flush=True)
@@ -76,6 +76,11 @@ async def main():
         fast=await g.st("(()=>{let mx=0,at='';const F=__rec.f;for(let i=1;i<F.length;i++){const a=F[i-1].p.cam,b=F[i].p.cam;if(!a||!b||F[i].tp)continue;const v=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/Math.max(.004,F[i].dt);if(v>mx){mx=v;at=F[i].k;}}return{最大:+mx.toFixed(1),そのとき:at}})()")
         print('（参考）カメラの速さの最大（キャラから見て、m/秒）',json.dumps(fast,ensure_ascii=False))
         log(f'飛び（{n} フレーム中）',len(pops)==0,{'数':len(pops),'中身':pops[:8]})
+        J=await g.joints(0)
+        LEG={'thighL','thighR','shinL','shinR','footL','footR'}
+        fastj={k:v for k,v in J['速さ'].items() if v[0]>(1500 if k in LEG else 720)}
+        log('関節の回る速さ（腕・頭 720度/秒、脚 1500度/秒）以下',not fastj,fastj)
+        log('人の可動域を超えたフレームがない',not J['可動域'],{k:{'フレーム数':v['n'],'状態':dict(sorted(v['keys'].items(),key=lambda x:-x[1])[:4])} for k,v in J['可動域'].items()})
         if WP and mode=='wall':log('銃が壁に入った点（最大）',json.loads(pen)['max']==0,json.loads(pen))
         log('エラー',not g.errs,g.errs[:3])
         await g.browser.close()

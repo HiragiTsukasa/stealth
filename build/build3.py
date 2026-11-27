@@ -15,6 +15,9 @@ R("function S0(){return{","function S0(){return{fin:0,pxo:0,pzo:0,chq:[0,0,0],_g
 R("B.chest.rotation.x=s.spine||0;if(!window.__noBend)bendAll(s.spine||0);","{const c=s.chq||[0,0,0];B.chest.rotation.set((s.spine||0)+c[0],c[1],c[2]);if(!window.__noBend)bendQ(B.chest.quaternion);}")
 R("B.pelvis.position.y=s.py;","B.pelvis.position.set(s.pxo||0,s.py,s.pzo||0);")
 R("propDirty=false;GS=","propDirty=false;FG=null;GS=")
+# 姿勢の補間: 関節の角度は「最短の回り方」で混ぜる（オイラー角の数字をそのまま混ぜると、+178° と -178° の間などで腕が1回転するような遠回りになる）
+R("function blendS(a,b,w){const o={};for(const k in b){const va=a[k],vb=b[k];if(typeof vb==='string'||vb==null||va==null||typeof va==='string')o[k]=vb;else o[k]=Array.isArray(vb)?vb.map((x,i)=>va[i]+(x-va[i])*w):va+(vb-va)*w;}return o;}",
+  "const QJ=new Set(['armL','armR','foreL','foreR','handL','handR','neck','head','thighL','thighR','shinL','shinR','footL','footR','chq']);const _bqa=new THREE.Quaternion(),_bqb=new THREE.Quaternion(),_beu=new THREE.Euler();\nfunction blendS(a,b,w){const o={};for(const k in b){const va=a[k],vb=b[k];if(typeof vb==='string'||vb==null||va==null||typeof va==='string')o[k]=vb;else if(QJ.has(k)&&Array.isArray(vb)&&vb.length===3&&va.length===3){_bqa.setFromEuler(_beu.set(va[0],va[1],va[2]));_bqb.setFromEuler(_beu.set(vb[0],vb[1],vb[2]));_bqa.slerp(_bqb,w);_beu.setFromQuaternion(_bqa);o[k]=[_beu.x,_beu.y,_beu.z];}else o[k]=Array.isArray(vb)?vb.map((x,i)=>va[i]+(x-va[i])*w):va+(vb-va)*w;}return o;}")
 # 腕の IK で使った肘の向きを記録（補間で腕を解き直すため。以前は carry.js で armIK を包み直していた）
 R("function armIK(s,k,T,pole,qd){","function armIK(s,k,T,pole,qd){s['_pole'+k]=pole?pole.slice():null;")
 R('floor.material.map.offset.y-=s.scroll*dt/(2.2/6);','floor.material.map.offset.y-=s.scroll*dt/(2.2/6);floor.material.map.offset.x+=(s.scrollX||0)*dt/(2.2/6);')

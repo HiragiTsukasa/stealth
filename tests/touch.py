@@ -7,13 +7,22 @@ URL='http://localhost:8765/'+__import__('os').environ.get('PAGE','index.html')
 CHROME='/usr/bin/google-chrome'
 VW,VH=390,760
 
-REC=r"""()=>{const D=window.__dbg,V=D.T.Vector3;const R=window.__rec={f:[]};
+REC=r"""()=>{const JN=['armL','armR','foreL','foreR','handL','handR','neck','head','chest','thighL','thighR','shinL','shinR','footL','footR'];const D=window.__dbg,V=D.T.Vector3;const R=window.__rec={f:[]};
  // ゲームの1フレームの最後（カメラまで動かしたあと）に呼ばれる。dt はゲームが使った時間
  window.__recHook=(dt)=>{D.root.updateMatrixWorld(true);const P=TPS.pos;const pts={};
   for(const n of['handL','handR','head','footL','footR'])if(D.B[n])pts[n]=D.B[n].getWorldPosition(new V()).sub(P).toArray();
   if(window.lastS&&lastS.gunType){const G=D.GUN[lastS.gunType];if(G.g.visible)pts.gun=G.g.localToWorld(new V(...G.muz)).sub(P).toArray();}
   pts.cam=__c.camera.position.clone().sub(P).toArray();
-  const tp=window.__tp;window.__tp=0;R.f.push({dt,tp,k:PAD.key,b:PAD.band,L:(PAD.L||[]).length,p:pts});if(R.f.length>40000)R.f.shift();};}"""
+  // 関節: 各骨の回る速さ（度/秒）と、人の可動域を超えたもの
+  const T=D.T,J={},rom=[];R.q0=R.q0||{};const deg=180/Math.PI;
+  for(const n of JN){const b=D.B[n];if(!b)continue;const q=b.quaternion.clone(),p=R.q0[n];if(p&&dt>0){const d=Math.abs(p.dot(q));J[n]=Math.round(2*Math.acos(Math.min(1,d))*deg/dt);}R.q0[n]=q;}
+  const tw=(q)=>{const t=new T.Quaternion(0,q.y,0,q.w).normalize();const sw=q.clone().multiply(t.clone().invert());const ta=2*Math.acos(Math.min(1,Math.abs(t.w)))*deg,sa=2*Math.acos(Math.min(1,Math.abs(sw.w)))*deg;return[sa,ta];};
+  for(const k of['L','R']){const fx=D.B['fore'+k].rotation.x*deg;if(fx>3)rom.push('肘の伸ばしすぎ'+k);if(fx<-155)rom.push('肘の曲げすぎ'+k);
+   const[ws,wt]=tw(D.B['hand'+k].quaternion);if(ws>85)rom.push('手首の曲げ'+k);if(wt>110)rom.push('手首のねじり'+k);
+   const[,st]=tw(D.B['arm'+k].quaternion);if(st>120)rom.push('肩のねじり'+k);}
+  {const q=D.B.neck.quaternion.clone().multiply(D.B.head.quaternion);const e=new T.Euler().setFromQuaternion(q,'YXZ');if(Math.abs(e.y*deg)>95)rom.push('首の左右');if(Math.abs(e.x*deg)>75)rom.push('首の上下');if(Math.abs(e.z*deg)>50)rom.push('首の傾き');}
+  const tp=window.__tp;window.__tp=0;R.f.push({dt,tp,k:PAD.key,b:PAD.band,L:(PAD.L||[]).length,Ls:(PAD.L||[]).map(l=>l.o?l.o.st[0]+':'+l.o.mv+(l.o.ws||'')+':'+l.bw.toFixed(2):'snap').join(','),p:pts,J,rom});if(R.f.length>40000)R.f.shift();};}"""
+JN=['armL','armR','foreL','foreR','handL','handR','neck','head','chest','thighL','thighR','shinL','shinR','footL','footR']
 # 飛び: あるフレームの速さ（移動量÷そのフレームの時間）が、前後2フレームずつの速さの平均の 4 倍以上で、移動量が 2.5cm 以上（カメラは 6cm 以上）
 # （ヘッドレスの描画は時々1フレームが長くなるので、移動量そのものではなく速さで比べる。体の位置 root はテストの瞬間移動があるので見ない）
 POPS=r"""(from)=>{const F=__rec.f.slice(from||0);const out=[];const names=['handL','handR','head','footL','footR','gun','cam'];
@@ -21,6 +30,12 @@ POPS=r"""(from)=>{const F=__rec.f.slice(from||0);const out=[];const names=['hand
  for(let i=3;i<F.length-2;i++)for(const n of names){const x=d(i,n);if(x==null)continue;const nb=[v(i-2,n),v(i-1,n),v(i+1,n),v(i+2,n)].filter(q=>q!=null);if(nb.length<3)continue;
   const avg=nb.reduce((a,b)=>a+b,0)/nb.length;const th=n==='cam'?.06:.025;if(F[i].tp||F[i-1].tp)continue;if(x>th&&v(i,n)>4*avg+.3)out.push({frame:from+i,part:n,move:+x.toFixed(3),around:+avg.toFixed(3),key:F[i].k,prevKey:F[i-1].k,band:F[i].b});}
  return out;}"""
+
+# 関節のまとめ: 骨ごとの回る速さの最大（度/秒）と、そのときの状態。可動域を超えたフレームの数（種類ごと）と、そのときの状態
+JOINTS=r"""(from)=>{const F=__rec.f.slice(from||0);const mx={},rom={};
+ for(let i=1;i<F.length;i++){const f=F[i];if(f.tp||F[i-1].tp)continue;for(const n in f.J){if(!mx[n]||f.J[n]>mx[n][0])mx[n]=[f.J[n],f.k,f.Ls];}
+  for(const r of f.rom){const o=rom[r]=rom[r]||{n:0,keys:{}};o.n++;o.keys[f.k]=(o.keys[f.k]||0)+1;}}
+ return{速さ:mx,可動域:rom,frames:F.length};}"""
 
 class Game:
     def __init__(s,pg,cdp):s.pg=pg;s.cdp=cdp;s.fingers={};s.stk=None
@@ -74,6 +89,7 @@ class Game:
         return bool(await s.pg.evaluate(js))
     async def nframes(s):return await s.pg.evaluate("__rec.f.length")
     async def pops(s,frm=0):return await s.pg.evaluate(POPS,frm)
+    async def joints(s,frm=0):return await s.pg.evaluate(JOINTS,frm)
 
 async def open_game(p):
     b=await p.chromium.launch(executable_path=CHROME,args=['--use-gl=swiftshader','--enable-unsafe-swiftshader'])

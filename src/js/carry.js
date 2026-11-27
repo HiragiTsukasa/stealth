@@ -44,11 +44,11 @@ const CARRY={
      crlow:{w:1,g:[-.04,-.07,.23],d:[0,-.5,.87],up:[0,.87,.5],ext:1.3,pR:[-.5,-.6,-.2],pL:[.5,-.6,-.2]}}};
 CARRY.rf.crlow=CARRY.rf.crouch;
 // 立ちの張り付き中の拳銃の持ち方（案。COVHOLD.hg で選ぶ。プレビュー: dist/review-covhold.html）
-//  A: 普段と同じ（両手で腰の前に下げる） B: 胸元に引く（両手、銃口は前下） C: 片手で体の横に下げ、反対の手のひらは壁に
+//  A: 普段と同じ（両手で腰の前に下げる） B: 胸元に引く（両手、銃口は前下。手首が可動域の 8 割以内に収まる位置と向き） C: 片手で体の横に下げ、反対の手のひらは壁に
 CARRY.hgcov={A:CARRY.hg.stand,
- B:{w:1,g:[-.05,.15,.17],d:[0,-.62,.78],up:[0,.78,.62],ext:1.3,pR:[-.7,-.7,-.3],pL:[.7,-.7,-.3]},
+ B:{w:1,g:[-.06,.1,.25],d:[0,-.343,.939],up:[0,.939,.343],ext:1.3,pR:[-.7,-.7,-.3],pL:[.7,-.7,-.3]},
  C:{w:1,g:[-.21,-.13,.02],d:[.02,-.97,.24],up:[0,.24,.97],ext:1.3,pR:[-.4,.2,-1],one:true}};
-window.COVHOLD={hg:'B'};// 決定 2026-11-27: 案B
+window.COVHOLD={hg:'B'};window.CARRY=CARRY;// 調整用に外から見えるように// 決定 2026-11-27: 案B
 // low: 持ち方を外から渡すとき。ライフルは しゃがみ・横持ちの形（角で構える前後のローレディ、案の比較ページ）、拳銃は CARRY.hg と同じ形の表（張り付き中）。o.ws があれば しゃがみ壁際（壁の側）
 function carryPose(s,t,o,low){foldChest(s);const key=o.st==='crouch'?((o.mv==='walk'||o.mv==='turn'||o.mv==='cwidle'||o.mv==='cwend')?'crlow':'crouch'):o.mv==='run'?'run':'stand';const C=(o.wp==='hg'&&low)||CARRY[o.wp][key];
  // gentle sway so the gun is carried, not bolted to the chest
@@ -76,22 +76,24 @@ function leftGripTarget(G,q,P){const H=G.R,Hm={c:[-H.c[0],H.c[1],H.c[2]],f:[-H.f
  const c=new V3(...Hm.c).multiplyScalar(PROP.gun).applyQuaternion(q).add(P);return{W:c.sub(new V3(0,-.055*PROP.hands,0).applyQuaternion(qd)).addScaledVector(pn,-.022*PROP.hands),qd};}
 // ---------- しゃがみ壁際の銃持ち（決定 2026-11-27）: 壁側の手は素手と同じく壁に添え、銃は反対の手で片手持ち ----------
 // 値は体の向きの水平な枠（腰の位置・腰の向き）で、壁が体の左（右手で持つ）ときのもの。壁が右のときは左右を反対にして左手で持つ
-const CWHOLD={hg:{g:[-.1,-.06,.24],d:[0,-.5,.87],up:[0,.87,.5],pole:[-.5,-.6,-.2]},// 拳銃: 胸元、銃口は前下
- rf:{g:[-.07,-.07,.3],d:[-.26,-.32,.91],up:[0,.95,.3],pole:[-1,-.6,-.4]}};// ライフル: グリップを持ち、銃口は前下・壁と反対へ少し
+const CWHOLD={hg:{g:[-.1,-.06,.24],d:[0,-.5,.87],up:[0,.87,.5],pole:[-1,-.8,-.2]},// 拳銃: 胸元、銃口は前下
+ rf:{g:[-.07,-.07,.3],d:[-.26,-.32,.91],up:[0,.95,.3],pole:[-1,-.8,-.2]}};// ライフル: グリップを持ち、銃口は前下・壁と反対へ少し
 function cwCarry(s,t,o){const side=o.ws||1,free=side>0?'R':'L',m=side>0?1:-1,C=CWHOLD[o.wp],G=GUN[o.wp];foldChest(s);
  const sw=Math.sin(t*2.1)*.006,qy=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,s.pry||0,0));
  const dL=new V3(C.d[0]*m,C.d[1],C.d[2]).applyQuaternion(qy),uL=new V3(...C.up).applyQuaternion(qy);const Pw=new V3(C.g[0]*m,C.g[1]+sw,C.g[2]).applyQuaternion(qy).add(pelPos(s));
- // 壁際で向きを変えている途中など体が壁の方を向いていても、銃口は壁の方へ向けず、グリップは壁から 10cm 以上離す（体の座標は HEADING だけ回っている）
+ // 壁際で向きを変えている途中など体が壁の方を向いていても、銃口は壁の方へ向けない（体の座標は HEADING だけ回っている）。
+ // グリップの位置は体に対して動かさない（壁から離そうとグリップを押すと、肩の近くまで押し込まれて肘が曲がり切る）
  if(CW.n){const Y=new V3(0,1,0),H=window.HEADING||0,nL=new V3(CW.n[0],0,CW.n[1]).applyAxisAngle(Y,-H);
-  const a=dL.dot(nL);if(a<.2){dL.addScaledVector(nL,.2-a).normalize();}
-  const Pg0=Pw.clone().applyAxisAngle(Y,H).add(TPS.pos),dist=CW.ax==='x'?(Pg0.z-CW.face)*CW.n[1]:(Pg0.x-CW.face)*CW.n[0];if(dist<.1)Pw.addScaledVector(nL,.1-dist);}
+  const a=dL.dot(nL);if(a<.2){dL.addScaledVector(nL,.2-a).normalize();}}
  const q=qw2p(s,qBasis(dL.toArray(),uL.toArray()));
  let Pg=gunFromGrip(o.wp,q,w2p(s,Pw));const my=muzzleY(s,q,Pg,o.wp);if(my<.04)Pg.add(new V3(0,.04-my,0).applyQuaternion(pelQ(s).invert()));
  setGun(s,o.wp,q,Pg);
  // 持つ手の目標: 右手はいつものグリップの握り。左手で持つときは、グリップの握りを銃の左右で反対にしたもの
  const T=free==='R'?gunTargets(s,G,q,Pg).R:leftGripTarget(G,q,Pg);if(free==='L')s._gmL=1;// 左手でグリップを握っている印（補間で手を合わせ直すときに使う）
  // 肘の向きは決めた向きのまま（床よけの計算は肘の向きが途中で入れ替わることがあり、手が飛ぶ。しゃがみ壁際の高さでは肘は床に届かない）
- withExt(1.3,()=>armIK(s,free,T.W,[C.pole[0]*m,C.pole[1],C.pole[2]],T.qd));s.armExt=1.3;s['grip'+free]=1;s.trig=0;s.pull=0;
+ // 肘の向きは水平な体の向きの枠で「外・下」に決めてから骨盤の枠へ（骨盤が大きく前に倒れるしゃがみでは、骨盤の枠で決めると向きを変える途中で肘が裏返る）
+ const poleL=new V3(C.pole[0]*m,C.pole[1],C.pole[2]).applyQuaternion(qy).applyQuaternion(pelQ(s).invert());
+ withExt(1.3,()=>armIK(s,free,T.W,poleL.toArray(),T.qd));s.armExt=1.3;s['grip'+free]=1;s.trig=0;s.pull=0;
  cwWallHand(s);}
 // ---------- prone ----------
 const PRB={...PRN,h:.18,lean:1.5,ch:[-.36,0,0],nk:-.2,hd:[-.05,0,0],lv:1,wL:1,wR:1,tL:[.115,.03,.34],tR:[-.115,.03,.34],pL:[.5,-1,-.3],pR:[-.5,-1,-.3],gL:.06,gR:.06,
