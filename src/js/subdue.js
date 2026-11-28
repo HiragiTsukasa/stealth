@@ -189,23 +189,42 @@ const LIE_F={P:[-.06,.11,.34],R:[1.52,Math.PI/2,0],C:[0,0,0],H:[0,.6,0],LF:[-.46
    const pole=new V3(sg*.6,-.3,-.4).lerp(new V3(...FMP['p'+k]),c);const r=arm3(s,k,tgt,pole,1);s['arm'+k]=slerpE(s['arm'+k],r.arm,g);s['fore'+k]=lerpV2(s['fore'+k],r.fore,g);s['grip'+k]=.95*g;}};
  CLIPS.lift.upd=(t,P)=>{const w=ss((t-1.5)/1.1);if(w<=0){poseD3(P.d,LIE_F);return;}const KB=d3OnChest(P,FMC,1);poseD3(P.d,d3Mix(LIE_F,KB,w));};}
 // 降ろして隠す: 担いだまましゃがんだ姿勢で木箱の前へ → 背中から木箱の中へ下ろして仰向けに寝かせる → 手を離し、ふたを閉めて立つ
-{const T=5.6;const CR={xa:-.6,xb:.62,za:.28,zb:.8,h:.34};
- const IN_C={P:[-.08,.14,.54],R:[-1.45,-Math.PI/2,0],C:[0,0,0],H:[-.1,.6,0],LF:[-.42,.07,.47],RF:[-.44,.07,.6],LK:[0,1,0],RK:[0,1,0],LH:[.05,.2,.47],RH:[.04,.2,.62],LP:[0,0,-1],RP:[0,0,1],flat:0,fk:1};
- CLIPS.stash.props=withD3(undefined,P=>{const c=0x7a5c3a,g=new THREE.Group();P.n.add(g);const W=CR.xb-CR.xa,D=CR.zb-CR.za,cx=(CR.xa+CR.xb)/2,cz=(CR.za+CR.zb)/2;
+// 降ろして隠す（2026-11-28 作り直し。Shuji「担ぎ→隠しの遷移をちゃんとしたい」）: 担いで歩くと同じ姿勢から始まり、ふたは閉じている
+// 担いだまま止まる → 左手で相手の手首を離し、ふたの縁を持って開ける → 前へかがみ、相手を肩から木箱の上へ送り出す（うつ伏せ）→ 中で仰向けに転がして寝かせる
+// → 手を離して左手は縁、右手でふたを閉める → 立つ
+{const T=6.4;const CR={xa:-.6,xb:.62,za:.4,zb:.92,h:.34};/* 担いでいる相手の頭が当たらないよう、木箱は少し前 */const D=CR.zb-CR.za,LIDO=1.25;
+ const lidEdge=a=>new V3(.0,CR.h+D*Math.sin(a)+.02,CR.zb-D*Math.cos(a));
+ const lidA=t=>LIDO*(ss((t-.75)/.6)-ss((t-3.05)/.6));
+ // 木箱の上（うつ伏せ、頭は左 +x）→ 木箱の中（同じ向きのまま背中へ転がる）
+ const K2={P:[-.05,.5,.64],R:[1.52,Math.PI/2,0],S:0,C:[0,0,0],H:[.35,0,0],LF:[-.43,.36,.6],RF:[-.45,.36,.69],LK:[0,-1,0],RK:[0,-1,0],LH:[.3,.28,.56],RH:[.3,.28,.72],LP:[0,0,-1],RP:[0,0,1],flat:0,fk:1};
+ const K3={P:[-.07,.14,.66],R:[1.52,Math.PI/2,0],S:Math.PI,C:[0,0,0],H:[-.1,.6,0],LF:[-.42,.07,.59],RF:[-.44,.07,.72],LK:[0,1,0],RK:[0,1,0],LH:[.04,.2,.6],RH:[.04,.2,.72],LP:[0,0,-1],RP:[0,0,1],flat:0,fk:1};
+ const mixS=(A,Bk,w)=>{const o=d3Mix(A,Bk,w);o.S=(A.S||0)+((Bk.S||0)-(A.S||0))*w;return o;};
+ const oppWorld=t=>{const u2=ss((t-2.05)/.6);return mixS(K2,K3,u2);};
+ CLIPS.stash.props=withD3(undefined,P=>{const c=0x7a5c3a,g=new THREE.Group();P.n.add(g);const W=CR.xb-CR.xa,cx=(CR.xa+CR.xb)/2,cz=(CR.za+CR.zb)/2;
   bx(g,W,.03,D,cx,.015,cz,c);bx(g,W,CR.h,.03,cx,CR.h/2,CR.za,c);bx(g,W,CR.h,.03,cx,CR.h/2,CR.zb,c);bx(g,.03,CR.h,D,CR.xa,CR.h/2,cz,c);bx(g,.03,CR.h,D,CR.xb,CR.h/2,cz,c);
-  P.lid=new THREE.Group();P.lid.position.set(cx,CR.h,CR.zb);g.add(P.lid);bx(P.lid,W+.02,.03,D+.02,0,0,-D/2,0x8a6a48);});
+  P.lid=new THREE.Group();P.lid.position.set(cx,CR.h,CR.zb);g.add(P.lid);bx(P.lid,W+.02,.03,D+.02,0,0,-D/2,0x8a6a48);P.crate=g;});
  CLIPS.stash.dur=T;CLIPS.stash.loop=false;
- const ST2=[[0,{...DEF_POSE}],[3.3,{...DEF_POSE}],[4.2,{...DEF_POSE,h:.985,lean:.03}]];
- CLIPS.stash.pose=(t,s)=>{const PB=lowWalkPose(0,0,true);PB.wL=0;PB.wR=0;
-  // 木箱の上へかがみ込む（背中はさらに前へ）
-  const PD={...PB,lean:PB.lean+.25,h:PB.h-.04};const d=ss((t-.5)/1.0)*(1-ss((t-2.6)/.7));const stand=ss((t-3.0)/1.1);
-  let P=lerpP(PB,PD,d);if(stand>0)P=lerpP(P,{...DEF_POSE},stand);P.wL=0;P.wR=0;solveP(s,P);
-  // 手: 担ぐ持ち方 → 相手の胸の上（下ろしていく）→ 離す → 右手でふたの前の縁を押して閉める → 下ろす
-  const lw=ss((t-.5)/1.4),rel=ss((t-2.2)/.4),lidT=ss((t-2.5)/.7);
-  for(const[k,sg]of[['L',1],['R',-1]]){const hold=c2r(s,FMP['h'+k]);const KA=d3Mix(IN_C,IN_C,1);const onB=new V3(...d3At(IN_C,dd=>wp3(dd.ch,[sg*.07,.08,.1])));
-   let tgt=hold.clone().lerp(onB,lw);let w=1-rel;
-   /* 右手はそのまま、ふたの前の縁へ移って押し下げる（2.2〜3.1 秒）、それから離す */
-   if(k==='L'){/* 左手は離したあと木箱の縁に置く */tgt=tgt.lerp(new V3(.22,CR.h+.03,CR.za+.02),rel);w=t<3.0?1:1-ss((t-3.0)/.4);}
-   if(k==='R'){const a=-1.25*(1-lidT);const D=CR.zb-CR.za;const lid=new V3(-.15,CR.h+D*Math.sin(-a)+.02,CR.zb-D*Math.cos(-a));const m=ss((t-2.2)/.4);tgt=tgt.lerp(lid,m);w=t<3.0?1:1-ss((t-3.0)/.4);}
-   if(w<=.01)continue;const r=arm3(s,k,tgt,new V3(sg*.6,-.3,-.4),1);s['arm'+k]=slerpE(s['arm'+k],r.arm,w);s['fore'+k]=lerpV2(s['fore'+k],r.fore,w);s['grip'+k]=.9*w;}};
- CLIPS.stash.upd=(t,P)=>{const w=ss((t-.5)/1.4);const KA=d3OnChest(P,FMC,1);poseD3(P.d,d3Mix(KA,IN_C,w));P.lid.rotation.x=1.25*(1-ss((t-2.5)/.7));};}
+ // 担いで歩くの最初と同じ姿勢
+ const carryP=()=>{const P=lowWalkPose(0,.8,true);P.wL=0;P.wR=0;P.h+=.05;return P;};
+ CLIPS.stash.pose=(t,s)=>{const PB=carryP();const PD={...PB,lean:PB.lean+.18,h:PB.h+.03};
+  const lean=ss((t-1.3)/.7)*(1-ss((t-3.3)/.6)),stand=ss((t-3.9)/1.0);let P=lerpP(PB,PD,lean);if(stand>0)P=lerpP(P,{...DEF_POSE},stand);P.wL=0;P.wR=0;solveP(s,P);
+  const a=lidA(t);const opp=oppWorld(t);const onO=(sg)=>new V3(...d3At(opp,dd=>wp3(dd.pel,[0,.05*sg,-.08])));const onC=(sg)=>new V3(...d3At(opp,dd=>wp3(dd.ch,[sg*.06,.08,-.08])));
+  const u1=ss((t-1.4)/.6);
+  // 左手: 手首 → ふたの縁（開ける）→ 相手の背中 → 木箱の縁
+  {let T2=c2r(s,FMP.hL),w=1;const m1=ss((t-.3)/.55),m2=ss((t-1.25)/.5),m3=ss((t-2.6)/.5);
+   T2=T2.lerp(lidEdge(a).add(new V3(.15,0,0)),m1);T2=T2.lerp(onC(1),m2);T2=T2.lerp(new V3(.22,CR.h+.03,CR.za+.02),m3);w=1-ss((t-3.9)/.4);
+   if(w>.01){const r=arm3(s,'L',T2,new V3(.6,-.3,-.4).lerp(new V3(...FMP.pL),1-m1),1);s.armL=slerpE(s.armL,r.arm,w);s.foreL=lerpV2(s.foreL,r.fore,w);s.gripL=.9*w;}}
+  // 右手: 脚 → 相手の腰（送り出す・寝かせる）→ ふたの縁（閉める）→ 離す
+  {let T2=c2r(s,FMP.hR),w=1;const m2=ss((t-1.2)/.6),m3=ss((t-2.6)/.55);
+   T2=T2.lerp(onO(-1),m2);T2=T2.lerp(lidEdge(a).add(new V3(-.15,0,0)),m3);w=1-ss((t-3.6)/.6);
+   if(w>.01){const r=arm3(s,'R',T2,new V3(-.6,-.3,-.4).lerp(new V3(...FMP.pR),1-m2),1);s.armR=slerpE(s.armR,r.arm,w);s.foreR=lerpV2(s.foreR,r.fore,w);s.gripR=.9*w;}}};
+ CLIPS.stash.upd=(t,P)=>{const u1=ss((t-1.4)/.65);let K=d3OnChest(P,FMC,1);
+  // 手首を離したら右腕はだらりと垂れる
+  const fr=ss((t-.4)/.4);if(fr>0){const dang=d3OnChest(P,{...FMC,RH:[.27,.1,.24]},1);K.RH=mixA(K.RH,dang.RH,fr);}
+  K=u1<=0?K:mixS(K,oppWorld(t),u1);poseD3(P.d,K);P.lid.rotation.x=lidA(t);};
+ // つなぎの確かめ用: 担いで歩いて木箱の前で止まり、そのまま隠す（歩いている間は木箱が近づいてくる。最後の 1 歩の終わりと隠すの始まりは同じ姿勢）
+ {const TW=2*(2*LOWSTEP.TSc);clip('carry_stash','制圧','担いで歩いて隠す（つなぎ）',{dur:TW+T,loop:false});addMotionAfter('stash','carry_stash','制圧','担いで歩いて隠す（つなぎ）');
+  C2('carry_stash',{dur:TW+T,loop:false,props:CLIPS.stash.props,k:[[0,{}]]});CLIPS.carry_stash.loop=false;
+  let v=0;CLIPS.carry_stash.pose=(t,s)=>{if(t<TW){CLIPS.carry.pose(t,s);v=s.scroll||v;}else CLIPS.stash.pose(t-TW,s);};
+  CLIPS.carry_stash.upd=(t,P,s)=>{if(t<TW){P.crate.position.z=(v||.4)*(TW-t);P.lid.rotation.x=0;carryUpd(t,P);}else{P.crate.position.z=0;CLIPS.stash.upd(t-TW,P);}};}
+}
