@@ -22,8 +22,9 @@ FIX={
  'drag':'相手を 3 頭身に（脇の下に手を入れて引きずる）',
  'disarm':'相手を 3 頭身に（相手の拳銃の手首をとらえて奪う）',
  'escape':'相手を 3 頭身に（背後から抱きつかれて振りほどく）',
- 'carry_A':'担ぎ方の案（相手は背中に横向きにかかる）','carry_B':'担ぎ方の案（右肩に二つ折り）','carry_C':'担ぎ方の案（おんぶ）',
- 'stash':'頭が 1 コマで横を向いていた・箱を閉める腕が一瞬ねじれていた',
+ 'carry':'両肩に担ぐ（消防士搬送）に。担いでいる間はしゃがみ（背中はほぼ水平）、相手は背中と両肩の上に横向きに乗る',
+ 'lift':'両肩に担ぐ形に（横にしゃがみ、背中の上へ引き上げて両肩に乗せる。担いだらしゃがんだまま）',
+ 'stash':'両肩に担いだしゃがみ姿勢から、木箱の中へ仰向けに下ろしてふたを閉める形に作り直した',
    'prone_shoot_hg':'胸を反りすぎていた（胸を低く、頭だけ起こし、腕を前へ伸ばす形に）。ゲームの伏せ×拳銃の構えも同じ',
  'door':'ドアを開けても体が隙間から離れていて、覗いていなかった',
  'bino':'双眼鏡が小さく、持ち方も変だった（大きくし、両手で目に当てる形に）',
@@ -108,9 +109,4 @@ s=s.replace(a,inj+a)
 import re
 s=re.sub(r"<title>[^<]*</title>","<title>モーション一覧</title>",s,count=1)
 open('dist/review-motions.html','w').write(s);print('ok')
-# 担ぎ方の案の比較ページ（同じ作りで、一覧を担ぎ方の案だけに）
-c=s.replace("const list=MOTIONS.filter(m=>m.id!=='pad')","const list=MOTIONS.filter(m=>/^carry_|^carry$/.test(m.id))",1).replace("setTimeout(()=>pick('idle'),200);}","setTimeout(()=>pick('carry_A'),200);}",1)
-c=c.replace("<div class=\"k\">モーション一覧</div>","<div class=\"k\">担ぎ方の案（今のもの＋A〜C）</div>",1)
-c=re.sub(r"<title>[^<]*</title>","<title>担ぎ方の案</title>",c,count=1)
-c=c.replace("'<span class=\"tag fix\">今回直した</span>'","'<span class=\"tag fix\">案</span>'",1).replace("'直したこと: '+FIX[id]","FIX[id]",1)
-open('dist/review-carry.html','w').write(c);print('ok carry')
+
