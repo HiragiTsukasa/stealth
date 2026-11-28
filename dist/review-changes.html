@@ -3437,7 +3437,7 @@ window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back
 //  - 構えると、範囲の中で向いている向きにいちばん近い、立っている敵に吸い付く（範囲: 普段は正面の左右 30°、角で構えるときは角の向こうの 90°。ライフル 20m・拳銃 12m。壁や箱に隠れた敵は狙わない）
 //  - 撃つと、誤差の円の中のどこかへ飛ぶ（ライフル 3°→0.5°、拳銃 5°→1.5°、構え続けると 0.25 秒ほどで縮む。しゃがむと 0.7 倍）
 //  - 吸い付いている間は体の向きを速い 1 段のばねで回す。狙う向きは銃身の延長の上で体の縦の軸にいちばん近い点から計る（近い敵でカメラが暴れない）
-//  - 範囲に敵がいないときは今までと同じ（スティックで向きを変えられる）
+//  - 範囲に敵がいないときは今までと同じ（スティックで向きを変えられる）。スティックを倒し続けると今までどおり構えたまま歩ける（その間は吸い付きを外す）
 {const V=THREE.Vector3;
  {const st=document.createElement('style');st.textContent=`#reticle{display:none!important}
   #aaov{position:fixed;inset:0;pointer-events:none;z-index:4}
@@ -3476,28 +3476,32 @@ window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back
  addEventListener('pointermove',e=>{const D=AA.drag;if(!D||e.pointerId!==D.id)return;const dx=e.clientX-D.lx;D.lx=e.clientX;
   D.acc+=dx;D.off=Math.max(-.15,Math.min(.15,-D.acc*.004));if(Math.abs(D.acc)>45&&!D.done){switchTo(D.acc>0?1:-1);D.done=1;D.acc=0;}if(D.done)D.off=0;});
  const dragEnd=e=>{if(AA.drag&&e.pointerId===AA.drag.id)AA.drag=null;};addEventListener('pointerup',dragEnd);addEventListener('pointercancel',dragEnd);
- let wasAim=false,stickLatch=0;
+ let wasAim=false;
  const up0=PAD.update;
  PAD.update=(dt,cam,tgtV)=>{const aim=aimedNow();
   if(aim&&!wasAim){AA.base=PAD.Y;AA.lock=null;AA.t=0;AA.pc=0;AA.pv=null;}wasAim=aim;pivUpd(dt);let sv=null;
   if(aim){if(AA.lock&&!inRange(AA.lock))AA.lost=(AA.lost||0)+dt;else AA.lost=0;
-   if(AA.lock&&!TG().includes(AA.lock))AA.lost=1;// 倒れた敵からはすぐ離れる
-   if(!AA.drag&&(!AA.lock||AA.lost>.6)){const n=pickNearest();if(n!==AA.lock){AA.lock=n;AA.t=0;}AA.lost=0;}
-   if(AA.lock){// スティックの左右で隣の的へ（倒して戻すと 1 回）。吸い付いている間は体を動かさない
-    const sx=PAD.sx;if(Math.abs(sx)>.6&&!stickLatch){stickLatch=1;switchTo(sx>0?1:-1);}if(Math.abs(sx)<.3)stickLatch=0;
-    sv=[PAD.sx,PAD.sy,PAD.m];if(!CA.on)PAD.sx=PAD.sy=PAD.m=0;else PAD.sx=PAD.sy=0;
+   // 倒した敵からは離れ、0.35 秒おいてから次の敵へ吸い付く（倒れた瞬間に次へ振り向くと急すぎた）
+   if(AA.lock&&!TG().includes(AA.lock)){AA.lock=null;AA.wait=.35;}if(AA.wait>0)AA.wait-=dt;
+   if(!AA.drag&&!AA.mv&&!(AA.wait>0)&&(!AA.lock||AA.lost>.6)){const n=pickNearest();if(n!==AA.lock){AA.lock=n;AA.t=0;}AA.lost=0;}
+   // スティック: 軽く倒して戻す（0.45 秒以内）と隣の的へ。倒し続けると今までどおり構えたまま歩く（その間は吸い付きを外し、戻すとまた吸い付く）
+   const m0=PAD.m;if(m0>.5){AA.sh=(AA.sh||0)+dt;if(Math.abs(PAD.sx)>Math.abs(AA.sxp||0))AA.sxp=PAD.sx;if(AA.sh>.45&&!CA.on){AA.mv=1;AA.lock=null;}}
+   else if(m0<.3){if(AA.sh>0&&AA.sh<=.45&&!AA.mv&&Math.abs(AA.sxp||0)>.6)switchTo(AA.sxp>0?1:-1);AA.sh=0;AA.sxp=0;if(AA.mv){AA.mv=0;AA.base=PAD.Y;}}
+   if(AA.mv)AA.base=PAD.Y;
+   if(AA.lock){sv=[PAD.sx,PAD.sy,PAD.m];if(!CA.on)PAD.sx=PAD.sy=PAD.m=0;else PAD.sx=PAD.sy=0;
     const e=piv(),p=tpos(AA.lock),yaw=aimYawNow(),bl=boreBl(),pit=Math.atan2(p.y-e.y,Math.hypot(p.x-e.x,p.z-e.z));
     // 上下は、実際の銃口の上下の向きを見て、ずれを少しずつ詰める（上限 ±0.15 rad）
     if(CA.on&&CA.lim){CA.off=wrapA(yaw-bl-CA.yaw0);const bp=borePitch();if(bp!=null)AA.pc=Math.max(-.15,Math.min(.15,(AA.pc||0)+(pit-bp)*Math.min(1,dt*4)));CA.pitch=pit+(AA.pc||0);CA.dOff=0;CA.dPit=0;}
     else if(!CA.on)PAD.tgt=PAD.H+wrapA(yaw-bl-PAD.H);
     AA.t+=dt;}
-   else{AA.base=PAD.Y;stickLatch=0;}// 範囲に敵がいない: 今までと同じくスティックで向きを変えられる（範囲は向いている向きについていく）
+   else if(!AA.mv){AA.base=PAD.Y;}// 範囲に敵がいない: 今までと同じくスティックで向きを変えられる（範囲は向いている向きについていく）
   }else{AA.lock=null;AA.drag=null;}
   up0(dt,cam,tgtV);if(sv)[PAD.sx,PAD.sy,PAD.m]=sv;
   // 吸い付いている間は、体の向きを速い 1 段のばね（w=14、1 フレームを 6 つに分けて計算）
   if(aim&&AA.lock){const want=CA.on?CA.yaw0+CA.off:PAD.tgt;if(AA.ys==null){AA.ys=PAD.Y;AA.yv=PAD.vY||0;}
    const g=AA.ys+wrapA(want-AA.ys),w=14,N=6,h=dt/N;for(let i=0;i<N;i++){const acc=w*w*(g-AA.ys)-2*w*AA.yv;AA.yv+=acc*h;AA.ys+=AA.yv*h;}
-   PAD.Y=PAD.C=PAD.H=AA.ys;PAD.vY=PAD.vC=PAD.vH=AA.yv;PAD.lk=0;window.HEADING=PAD.Y;}
+   // 頭と胸の先回り（普段の 3 段のばねのずれ）は一度に消さず、なめらかに体の向きへそろえる（歩いたあと吸い付き直す瞬間に銃が飛んでいた）
+   const kq=1-Math.exp(-dt*12);PAD.Y=AA.ys;PAD.C+=wrapA(AA.ys-PAD.C)*kq;PAD.H+=wrapA(AA.ys-PAD.H)*kq;PAD.vY=PAD.vC=PAD.vH=AA.yv;PAD.lk=(PAD.lk||0)*Math.exp(-dt*10);window.HEADING=PAD.Y;}
   else AA.ys=null;};
  // 撃った弾の向き: 吸い付いているときは、銃口から的へ、誤差の円の中のどこか（TPS.onShot が使う）
  TPS.shotDir=o=>{if(!aimedNow()||!AA.lock)return null;const d=tpos(AA.lock).sub(o).normalize();const up=new V(0,1,0),r1=new V().crossVectors(d,up).normalize(),r2=new V().crossVectors(r1,d);
