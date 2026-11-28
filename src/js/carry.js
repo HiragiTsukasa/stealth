@@ -130,16 +130,14 @@ function aimCreep(t,P,T=2.6,SL=.12){const u=t/T;const lL=crawlLeg(fr(u),LC.fz0,S
  const leg=(k,l)=>{const sg=k==='L'?1:-1;const o=l.out;return[sg*(.11+.07*o),l.z,sg*(.22+.85*o),2.95,'ankle',AY+.025*o+l.lift,-sg*.9*o];};
  P.fL=leg('L',lL);P.fR=leg('R',lR);P.kL=[.15+.9*lL.out,0];P.kR=[-.15-.9*lR.out,0];}
 function proneLower(s,t,o){const aim=o.wp&&o.md!=='low';let P;
- if(aim||(o.wp&&o.mv==='idle')){P={...DEF_POSE,...(o.wp==='rf'?PRA_RF:PRA_HG)};if(o.mv!=='idle'){aimCreep(t,P,1.6,.13);if(o.mv==='turn')P.scroll=0;}}
+ if(aim||(o.wp&&o.mv==='idle')){P={...DEF_POSE,...(o.wp==='rf'?PRA_RF:PRA_HG),...(o.wp==='hg'&&aim?PRHG_BODY():{})};if(o.mv!=='idle'){aimCreep(t,P,1.6,.13);if(o.mv==='turn')P.scroll=0;}}
  else{P={...DEF_POSE,...PRB};const hold=o.wp?CRAWLHOLD[o.wp]:null;if(o.mv!=='idle'&&hold==='C'){aimCreep(t,P,1.25,.2);if(o.mv==='turn')P.scroll=0;}else if(o.mv!=='idle'){const c=lowCrawl(t,P,o.mv==='run'?LCF:null);if(o.mv==='turn')P.scroll=0;s._lc=c;}else{const b=Math.sin(t*TAU2/4);P.ch=[P.ch[0]-.01*b,0,0];}}
  solveP(s,P);s._proneP=P;}
 // prone weapon handling
 function proneWeapon(s,t,o){const r=o.md==='fire'?recoil(o.wp,t):0;
  if(o.md!=='low'){foldChest(s);
   if(o.wp==='rf'){shoulderRifle(s,r,SR_PRONE);}
-  else{s.neck=[-.9,0,0];s.head=[-(s.neck[0]+(s.spine||0)+s.lean)+.05,0,0];const G=GUN.hg;const ext=Math.max(1,.85/PROP.arms);
-   const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(-s.lean-G.kick*r,0,0,'YXZ'));const P=eyeP(s).add(new V3(0,-.06-.006*r,.33-G.back*r).applyQuaternion(pelQ(s).invert()));/* 腕を前へ伸ばす（.26→.33） */
-   handsOn(s,'hg',q,P,{ext,pR:[-1,0,1],pL:[1,0,1]});setGun(s,'hg',q,P);}
+  else{prhgGun(s,'AB',r);}/* 2026-11-28 決定: 伏せて拳銃で撃つは A（両ひじを床）と B（胸を低く、腕を前へ）の融合（PRHG.AB） */
   if(o.md==='fire'){const tm=FIRE[o.wp];const u=t%tm.dur;let dn=9,sn=9;for(const x of tm.times){if(x>u)dn=Math.min(dn,x-u);else sn=Math.min(sn,u-x);}const f=(a,b,x)=>ss((x-a)/(b-a));s.trig=Math.max(f(.24,.1,dn),f(.22,.1,sn));s.pull=Math.max(f(.07,0,dn),f(.09,0,sn));}
   return;}
  // weapon down: rifle laid on its side on the ground in front, pistol flat under the right palm
@@ -327,7 +325,10 @@ function headSteady(s){if(!s.head||!s.neck)return;
 // 2026-11-28 Shuji「a と b をうまいこと融合させて、それ以外はボツ」: 両ひじは床に付けて支え（A）、胸は低く腕は前へ（B）。銃は床から少し上、頭は腕の後ろへ下げて照準をのぞく
 const PRHG={
  AB:{P:{h:.19,ch:[-.2,0,0],nk:-.4},bend:62,el:10,yaw:0,pitch:.03,cant:0,ext:1.25,pR:[-.8,-1,-.35],pL:[.8,-1,-.35],hd:.16}};
-function prhgPose(s,t,v,r){const V0=PRHG[v];const P={...DEF_POSE,...PRA_HG,...V0.P};solveP(s,P);foldChest(s);const G=GUN.hg;
+function PRHG_BODY(){return PRHG.AB.P;}
+function prhgPose(s,t,v,r){const V0=PRHG[v];const P={...DEF_POSE,...PRA_HG,...V0.P};solveP(s,P);foldChest(s);prhgGun(s,v,r);
+ const tm=FIRE.hg;const u=t%tm.dur;let dn=9,sn=9;for(const x of tm.times){if(x>u)dn=Math.min(dn,x-u);else sn=Math.min(sn,u-x);}const f=(a,b,x)=>ss((a-x)/(a-b));s.trig=Math.max(f(.24,.1,dn),f(.22,.1,sn));s.pull=Math.max(f(.07,0,dn),f(.09,0,sn));}
+function prhgGun(s,v,r){const V0=PRHG[v];const G=GUN.hg;
  s.neck=[V0.P.nk-.3,0,0];s.head=[-(s.neck[0]+(s.spine||0)+s.lean)+V0.hd,0,0];
  const W=v3=>v3.applyQuaternion(pelQ(s)).add(pelPos(s));const SL=W(shP(s,'L')),SR=W(shP(s,'R'));const M=SL.clone().add(SR).multiplyScalar(.5),half=SL.distanceTo(SR)/2;
  const l1=LU*V0.ext,l2=LF*V0.ext,th=V0.bend*Math.PI/180;const d=Math.sqrt(l1*l1+l2*l2+2*l1*l2*Math.cos(th));const dc=Math.sqrt(Math.max(.01,d*d-half*half));
@@ -336,7 +337,5 @@ function prhgPose(s,t,v,r){const V0=PRHG[v];const P={...DEF_POSE,...PRA_HG,...V0
  const Gw=M.clone().addScaledVector(dir,dc).add(new V3(0,.035,-G.back*r));
  const qW=new THREE.Quaternion().setFromEuler(new THREE.Euler(-V0.pitch-G.kick*r,0,V0.cant,'YXZ'));
  const q=qw2p(s,qW),Pp=w2p(s,Gw);const dp=a=>new V3(...a).applyQuaternion(pelQ(s).invert()).toArray();
- handsOn(s,'hg',q,Pp,{ext:V0.ext,pR:dp(V0.pR),pL:dp(V0.pL),minR:.03,minL:.03});setGun(s,'hg',q,Pp);
- const tm=FIRE.hg;const u=t%tm.dur;let dn=9,sn=9;for(const x of tm.times){if(x>u)dn=Math.min(dn,x-u);else sn=Math.min(sn,u-x);}const f=(a,b,x)=>ss((a-x)/(a-b));s.trig=Math.max(f(.24,.1,dn),f(.22,.1,sn));s.pull=Math.max(f(.07,0,dn),f(.09,0,sn));}
-clip('prone_hg_AB','銃','ほふく撃ち（拳銃）A と B の融合',{dur:2.4,shots:{type:'hg',times:FIRE.hg.times}});CLIPS.prone_hg_AB.v2=true;addMotionAfter('prone_shoot_hg','prone_hg_AB','銃','ほふく撃ち（拳銃）A と B の融合');
-CLIPS.prone_hg_AB.pose=(t,s)=>prhgPose(s,t,'AB',recoil('hg',t));
+ handsOn(s,'hg',q,Pp,{ext:V0.ext,pR:dp(V0.pR),pL:dp(V0.pL),minR:.03,minL:.03});setGun(s,'hg',q,Pp);}
+// 一覧の「ほふく撃ち（拳銃）」がゲームの伏せ×拳銃×撃つと同じ姿勢（融合案）

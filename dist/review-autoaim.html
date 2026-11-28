@@ -1561,20 +1561,24 @@ for(const id of['vent_in','vent']){const i=MOTIONS.findIndex(m=>m.id===id);if(i>
 // ドアは手前へ少し（-.42）開く。隙間はドアの取っ手側の端と左の柱の間で、幅は約 .21（3 頭身の頭の直径 約 .36 より狭い）。
 // なので頭は隙間に入れず、体ごと左（柱の側）へ寄って、ドアの端のすぐ左に顔を寄せ、頭を右へ向けて傾け、片目で隙間の向こうを覗く。
 // 右手は取っ手を持ったまま（ドアと一緒に動く）、左手は柱の手前の面に添える。足は体の下へ寄せる（体だけずらすと脚が届かず沈む）
-{const DA=t=>K([[0,0],[1.1,0],[1.9,-.42],[3.6,-.42],[4.3,0],[5,0]],t);const PX=-.53,PZ=.07;
- const ft=(dx,dz,yaw,o)=>[PX+dx,PZ+dz,yaw,o?o[0]:0,o?o[1]:'mid'];
+{const DA=t=>K([[0,0],[1.3,0],[2.0,-.42],[3.6,-.42],[4.3,0],[5,0]],t);const PX=-.44,PZ=.065;
+ // プレイヤーから見て +x が左、-x が右。ドアは左、隙間は左前、柱は正面。左手で取っ手、右手は柱。頭は左へ向けて少しだけ傾ける
+ const ft=(x,z,yaw,lift)=>[x,z,yaw,0,'mid',lift||0];
  C2('door',{dur:5,flip:1,props:P=>{const c=0x6b6f78,z=.32/GS;bx(P.g,.5/GS,1.4/GS,.08/GS,-.55/GS,.7/GS,z,c);bx(P.g,.5/GS,1.4/GS,.08/GS,.55/GS,.7/GS,z,c);bx(P.g,.6/GS,.12/GS,.08/GS,0,1.34/GS,z,c);
   const dg=new THREE.Group();dg.position.set(.3/GS,0,z);P.g.add(dg);bx(dg,.6/GS,1.28/GS,.03/GS,-.3/GS,.64/GS,0,0x8a6a48);cyl(dg,.012/GS,.07/GS,-.54/GS,.48/GS,-.035/GS,0x999999,[PI/2,0,0]);P.door=dg;window.__PD=P;},
   upd:(t,P)=>{P.door.rotation.y=DA(t);},
-  mod:(t,P)=>{const a=DA(t);const hx=.3-.54*Math.cos(a)-.035*Math.sin(a),hz=.32+.54*Math.sin(a)-.035*Math.cos(a);P.tR=[hx,.47,hz-.04];},
+  // 左手はドアの端（ドアと一緒に動く）
+  mod:(t,P)=>{const a=DA(t);/* 左手はドアの端（取っ手の上）を指でつかむ: 腕が伸び切らない高さ */const ex=.3-.585*Math.cos(a)-.02*Math.sin(a),ez=.32+.585*Math.sin(a)-.02*Math.cos(a);P.tL=[ex,.6,ez-.03];},
   k:[[0,{fL:[.07,.04,.12,0,'mid'],fR:[-.07,.02,-.12,0,'mid']}],
-   // 取っ手へ手を伸ばしながら左へ一歩（右足 → 左足）
-   [.5,{wR:.0}],[.9,{wR:1,pR:[-.5,-.6,-.4],hR:[0,-.6,0],gR:.7,lean:.05,px:PX*.4,fR:[-.07+PX*.6,.02,-.12,0,'mid',.03]}],[1.2,{px:PX*.7,fL:ft(.08,.04,.15,0,0)}],
-   // 開ける間に体を寄せ、顔をドアの端へ: 腰を少し落として前へかがみ、頭を右へ向けて右へ傾ける。左手は柱の手前の面
-   [1.9,{px:PX,pz:PZ,h:.95,lean:.18,prz:-.06,ch:[.06,.08,-.06],nk:.04,hd:[-.05,.45,-.22],lv:1,fL:ft(.08,.06,.12),fR:ft(-.08,-.04,-.12),wL:1,tL:[-.38,.6,.24],pL:[.7,-.5,-.3],hL:[.2,0,-.3],gL:.5}],
-   // 覗いたまま、少しだけ顔を出し入れする
-   [2.7,{hd:[-.05,.55,-.26],prz:-.08}],[3.5,{hd:[-.05,.5,-.24],prz:-.07}],
-   [4.2,{px:PX*.5,pz:0,h:.985,lean:.05,prz:0,ch:[0,0,0],nk:.02,hd:[0,0,0],wL:0,fL:ft(.08,.04,.12,0,0)}],[4.6,{px:0,wR:0,gR:.3,fL:[.07,.04,.12,0,'mid'],fR:[-.07,.02,-.12,0,'mid']}],[5,{}]]});}
+   // 右へ 2 歩寄る（右足 → 左足）
+   [.45,{px:PX*.5,fR:ft(PX-.07,.02,-.12,.03)}],[.85,{px:PX,pz:PZ,fL:ft(PX+.08,PZ+.02,.12,.03)}],[1.05,{fR:ft(PX-.08,PZ-.04,-.12)}],
+   // 左手を取っ手へ、右手を柱へ
+   [1.3,{wL:1,pL:[.3,-1,-.25],hL:[0,.6,0],gL:.7,lean:.06}],[1.75,{wR:1,tR:[PX-.03,.6,.24],pR:[-.6,-.6,-.3],hR:[.2,0,.3],gR:.4}],
+   // 開ける間に、腰を少し落として前へかがみ、頭を左へ向ける（首は左へ 30°・傾き 6°ほど、胸も左へ少しひねる）
+   [2.0,{h:.95,lean:.16,ch:[.05,.15,0],nk:.04,hd:[-.02,.62,.1],lv:1}],
+   [2.8,{hd:[-.02,.7,.12]}],[3.6,{hd:[-.02,.64,.1]}],
+   // 閉めて元へ
+   [4.3,{h:.985,lean:.06,ch:[0,0,0],nk:.02,hd:[0,0,0]}],[4.55,{wL:0,wR:0,gL:.3,gR:.3,px:PX*.5,pz:0,fL:ft(PX*.5+.08,.03,.12,.03)}],[5,{px:0,fL:[.07,.04,.12,0,'mid'],fR:[-.07,.02,-.12,0,'mid']}]]});}
 // 双眼鏡を覗く は使わない（2026-11-28 Shuji「双眼鏡モーション、削除。使わない」）
 {const i=MOTIONS.findIndex(m=>m.id==='bino');if(i>=0)MOTIONS.splice(i,1);delete CLIPS.bino;}
 
@@ -2284,16 +2288,14 @@ function aimCreep(t,P,T=2.6,SL=.12){const u=t/T;const lL=crawlLeg(fr(u),LC.fz0,S
  const leg=(k,l)=>{const sg=k==='L'?1:-1;const o=l.out;return[sg*(.11+.07*o),l.z,sg*(.22+.85*o),2.95,'ankle',AY+.025*o+l.lift,-sg*.9*o];};
  P.fL=leg('L',lL);P.fR=leg('R',lR);P.kL=[.15+.9*lL.out,0];P.kR=[-.15-.9*lR.out,0];}
 function proneLower(s,t,o){const aim=o.wp&&o.md!=='low';let P;
- if(aim||(o.wp&&o.mv==='idle')){P={...DEF_POSE,...(o.wp==='rf'?PRA_RF:PRA_HG)};if(o.mv!=='idle'){aimCreep(t,P,1.6,.13);if(o.mv==='turn')P.scroll=0;}}
+ if(aim||(o.wp&&o.mv==='idle')){P={...DEF_POSE,...(o.wp==='rf'?PRA_RF:PRA_HG),...(o.wp==='hg'&&aim?PRHG_BODY():{})};if(o.mv!=='idle'){aimCreep(t,P,1.6,.13);if(o.mv==='turn')P.scroll=0;}}
  else{P={...DEF_POSE,...PRB};const hold=o.wp?CRAWLHOLD[o.wp]:null;if(o.mv!=='idle'&&hold==='C'){aimCreep(t,P,1.25,.2);if(o.mv==='turn')P.scroll=0;}else if(o.mv!=='idle'){const c=lowCrawl(t,P,o.mv==='run'?LCF:null);if(o.mv==='turn')P.scroll=0;s._lc=c;}else{const b=Math.sin(t*TAU2/4);P.ch=[P.ch[0]-.01*b,0,0];}}
  solveP(s,P);s._proneP=P;}
 // prone weapon handling
 function proneWeapon(s,t,o){const r=o.md==='fire'?recoil(o.wp,t):0;
  if(o.md!=='low'){foldChest(s);
   if(o.wp==='rf'){shoulderRifle(s,r,SR_PRONE);}
-  else{s.neck=[-.9,0,0];s.head=[-(s.neck[0]+(s.spine||0)+s.lean)+.05,0,0];const G=GUN.hg;const ext=Math.max(1,.85/PROP.arms);
-   const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(-s.lean-G.kick*r,0,0,'YXZ'));const P=eyeP(s).add(new V3(0,-.06-.006*r,.33-G.back*r).applyQuaternion(pelQ(s).invert()));/* 腕を前へ伸ばす（.26→.33） */
-   handsOn(s,'hg',q,P,{ext,pR:[-1,0,1],pL:[1,0,1]});setGun(s,'hg',q,P);}
+  else{prhgGun(s,'AB',r);}/* 2026-11-28 決定: 伏せて拳銃で撃つは A（両ひじを床）と B（胸を低く、腕を前へ）の融合（PRHG.AB） */
   if(o.md==='fire'){const tm=FIRE[o.wp];const u=t%tm.dur;let dn=9,sn=9;for(const x of tm.times){if(x>u)dn=Math.min(dn,x-u);else sn=Math.min(sn,u-x);}const f=(a,b,x)=>ss((x-a)/(b-a));s.trig=Math.max(f(.24,.1,dn),f(.22,.1,sn));s.pull=Math.max(f(.07,0,dn),f(.09,0,sn));}
   return;}
  // weapon down: rifle laid on its side on the ground in front, pistol flat under the right palm
@@ -2481,7 +2483,10 @@ function headSteady(s){if(!s.head||!s.neck)return;
 // 2026-11-28 Shuji「a と b をうまいこと融合させて、それ以外はボツ」: 両ひじは床に付けて支え（A）、胸は低く腕は前へ（B）。銃は床から少し上、頭は腕の後ろへ下げて照準をのぞく
 const PRHG={
  AB:{P:{h:.19,ch:[-.2,0,0],nk:-.4},bend:62,el:10,yaw:0,pitch:.03,cant:0,ext:1.25,pR:[-.8,-1,-.35],pL:[.8,-1,-.35],hd:.16}};
-function prhgPose(s,t,v,r){const V0=PRHG[v];const P={...DEF_POSE,...PRA_HG,...V0.P};solveP(s,P);foldChest(s);const G=GUN.hg;
+function PRHG_BODY(){return PRHG.AB.P;}
+function prhgPose(s,t,v,r){const V0=PRHG[v];const P={...DEF_POSE,...PRA_HG,...V0.P};solveP(s,P);foldChest(s);prhgGun(s,v,r);
+ const tm=FIRE.hg;const u=t%tm.dur;let dn=9,sn=9;for(const x of tm.times){if(x>u)dn=Math.min(dn,x-u);else sn=Math.min(sn,u-x);}const f=(a,b,x)=>ss((a-x)/(a-b));s.trig=Math.max(f(.24,.1,dn),f(.22,.1,sn));s.pull=Math.max(f(.07,0,dn),f(.09,0,sn));}
+function prhgGun(s,v,r){const V0=PRHG[v];const G=GUN.hg;
  s.neck=[V0.P.nk-.3,0,0];s.head=[-(s.neck[0]+(s.spine||0)+s.lean)+V0.hd,0,0];
  const W=v3=>v3.applyQuaternion(pelQ(s)).add(pelPos(s));const SL=W(shP(s,'L')),SR=W(shP(s,'R'));const M=SL.clone().add(SR).multiplyScalar(.5),half=SL.distanceTo(SR)/2;
  const l1=LU*V0.ext,l2=LF*V0.ext,th=V0.bend*Math.PI/180;const d=Math.sqrt(l1*l1+l2*l2+2*l1*l2*Math.cos(th));const dc=Math.sqrt(Math.max(.01,d*d-half*half));
@@ -2490,10 +2495,8 @@ function prhgPose(s,t,v,r){const V0=PRHG[v];const P={...DEF_POSE,...PRA_HG,...V0
  const Gw=M.clone().addScaledVector(dir,dc).add(new V3(0,.035,-G.back*r));
  const qW=new THREE.Quaternion().setFromEuler(new THREE.Euler(-V0.pitch-G.kick*r,0,V0.cant,'YXZ'));
  const q=qw2p(s,qW),Pp=w2p(s,Gw);const dp=a=>new V3(...a).applyQuaternion(pelQ(s).invert()).toArray();
- handsOn(s,'hg',q,Pp,{ext:V0.ext,pR:dp(V0.pR),pL:dp(V0.pL),minR:.03,minL:.03});setGun(s,'hg',q,Pp);
- const tm=FIRE.hg;const u=t%tm.dur;let dn=9,sn=9;for(const x of tm.times){if(x>u)dn=Math.min(dn,x-u);else sn=Math.min(sn,u-x);}const f=(a,b,x)=>ss((a-x)/(a-b));s.trig=Math.max(f(.24,.1,dn),f(.22,.1,sn));s.pull=Math.max(f(.07,0,dn),f(.09,0,sn));}
-clip('prone_hg_AB','銃','ほふく撃ち（拳銃）A と B の融合',{dur:2.4,shots:{type:'hg',times:FIRE.hg.times}});CLIPS.prone_hg_AB.v2=true;addMotionAfter('prone_shoot_hg','prone_hg_AB','銃','ほふく撃ち（拳銃）A と B の融合');
-CLIPS.prone_hg_AB.pose=(t,s)=>prhgPose(s,t,'AB',recoil('hg',t));
+ handsOn(s,'hg',q,Pp,{ext:V0.ext,pR:dp(V0.pR),pL:dp(V0.pL),minR:.03,minL:.03});setGun(s,'hg',q,Pp);}
+// 一覧の「ほふく撃ち（拳銃）」がゲームの伏せ×拳銃×撃つと同じ姿勢（融合案）
 
 // ===================== 壁際の状態（1か所で管理）=====================
 // 状態は 普段（free）/ 立ちの張り付き（cov, COV）/ しゃがみ壁際（cw, CW）/ 角で構える（ca, CA。cornaim.js）のどれか1つ。
