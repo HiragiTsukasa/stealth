@@ -2832,6 +2832,7 @@ const mkTarget=(x,z,sc)=>{const g=new THREE.Group();g.position.set(x,0,z);scene.
  const t={g,body,hd,ring,mat:m,sc,flash:0,pos:()=>new V(x,.72,z)};TG.push(t);return t;};
 // 角で構える場面: 左の廊下の壁（x=-3.2、z=6〜12）の -z の端を回り込んだ向こう（開けている）。壁に垂直（-x）から壁の延長（-z）までの 90° の中に 3 体
 mkTarget(-7.0,5.6,'nat');mkTarget(-7.2,2.0,'nat');mkTarget(-4.3,0.2,'nat');
+window.__mkTarget=mkTarget;window.__aaE=()=>{const e=piv(),L=AA.lock;const p=L?L.pos():e;return[+e.y.toFixed(2),+(Math.atan2(p.y-e.y,Math.hypot(p.x-e.x,p.z-e.z))).toFixed(2),+(borePitch()||0).toFixed(2),+e.distanceTo(p).toFixed(1)];};// 確かめ用
 // 普段の構えの場面: (0,0) から -z の方向に 3 体（柱の陰にもう 1 体）
 mkTarget(-2.6,-10,'free');mkTarget(1.6,-12,'free');mkTarget(4.4,-10,'free');mkTarget(0,-8.6,'free');
 
@@ -2859,9 +2860,14 @@ const boreBl=()=>{const G=GUN[PAD.wp];if(!G||!G.g.visible)return 0;G.g.updateMat
 let wasAim=false,stickLatch=0;
 const borePitch=()=>{const G=GUN[PAD.wp];if(!G||!G.g.visible)return null;G.g.updateMatrixWorld(true);const mz=G.g.localToWorld(new V(...G.muz)),bk=G.g.localToWorld(new V(G.muz[0],G.muz[1],G.muz[2]-.3));return Math.asin(Math.max(-1,Math.min(1,(mz.y-bk.y)/mz.distanceTo(bk))));};
 // ---------- 画面のドラッグで切り替える ----------
-const lockYaw=()=>{if(!AA.lock)return PAD.Y;const e=eye(),p=AA.lock.pos();return Math.atan2(p.x-e.x,p.z-e.z);};
+/* 狙いの向きを計る起点（銃口ではなく、銃身の延長の上で体の縦の軸にいちばん近い点）。
+   銃口から計ると、近い的では狙いを変えるたびに銃口が動いて向きがまた変わり、上下・左右に毎フレーム振れていた（角のすぐそばの敵でカメラが暴れた原因） */
+const pivRaw=()=>{const G=GUN[PAD.wp];if(!G||!G.g.visible||!aimedNow())return eye();G.g.updateMatrixWorld(true);const mz=G.g.localToWorld(new V(...G.muz)),bk=G.g.localToWorld(new V(G.muz[0],G.muz[1],G.muz[2]-.3));const b=mz.clone().sub(bk).normalize();const h=Math.hypot(b.x,b.z)||1;const k=((mz.x-TPS.pos.x)*b.x+(mz.z-TPS.pos.z)*b.z)/(h*h);return mz.clone().addScaledVector(b,-Math.max(0,k));};
+const piv=()=>AA.pv?AA.pv.clone():pivRaw();
+const pivUpd=dt=>{const r=pivRaw();if(!AA.pv||!aimedNow())AA.pv=r;else AA.pv.lerp(r,Math.min(1,dt*8));};
+const lockYaw=()=>{if(!AA.lock)return PAD.Y;const e=piv(),p=AA.lock.pos();return Math.atan2(p.x-e.x,p.z-e.z);};
 const aimYawNow=()=>AA.drag?(S.sw==='drag'?AA.drag.base+AA.drag.off:lockYaw()+AA.drag.off):lockYaw();
-const nearestTo=(yaw,maxDeg)=>{let best=null,bd=maxDeg*Math.PI/180;for(const t of TG){if(!inRange(t))continue;const p=t.pos(),e=eye(),d=Math.abs(wrapA(Math.atan2(p.x-e.x,p.z-e.z)-yaw));if(d<bd){bd=d;best=t;}}return best;};
+const nearestTo=(yaw,maxDeg)=>{let best=null,bd=maxDeg*Math.PI/180;for(const t of TG){if(!inRange(t))continue;const p=t.pos(),e=piv(),d=Math.abs(wrapA(Math.atan2(p.x-e.x,p.z-e.z)-yaw));if(d<bd){bd=d;best=t;}}return best;};
 canvas.addEventListener('pointerdown',e=>{if(!aimedNow())return;S.demo=0;AA.drag={id:e.pointerId,lx:e.clientX,acc:0,off:0,base:lockYaw()};});
 addEventListener('pointermove',e=>{const D=AA.drag;if(!D||e.pointerId!==D.id)return;const dx=e.clientX-D.lx;D.lx=e.clientX;dragMove(dx);});
 const dragMove=dx=>{const D=AA.drag;if(!D)return;
@@ -2872,16 +2878,16 @@ addEventListener('pointerup',e=>{if(AA.drag&&e.pointerId===AA.drag.id)dragEnd();
 const up0=PAD.update;
 PAD.update=(dt,cam,tgtV)=>{
  const aim=aimedNow();
- if(aim&&!wasAim){AA.base=PAD.Y;AA.lock=null;AA.t=0;AA.pc=0;}wasAim=aim;
+ if(aim&&!wasAim){AA.base=PAD.Y;AA.lock=null;AA.t=0;AA.pc=0;AA.pv=null;}wasAim=aim;pivUpd(dt);
  if(aim){// スティックの左右で、隣の的へ切り替える（倒して戻すと 1 回）。体は動かさない
   const sx=PAD.sx;if(Math.abs(sx)>.6&&!stickLatch){stickLatch=1;switchTo(sx>0?1:-1);S.demo=0;}if(Math.abs(sx)<.3)stickLatch=0;
   // 狙っている的が一瞬見えなくなっても（体の向きを変える途中で銃口が動くなど）0.6 秒は狙い続ける
   if(AA.lock&&!inRange(AA.lock))AA.lost=(AA.lost||0)+dt;else AA.lost=0;
   if(!AA.drag&&(!AA.lock||AA.lost>.6)){AA.lock=pickNearest();AA.t=0;AA.lost=0;}
   if(!CA.on){PAD.sx=PAD.sy=PAD.m=0;}else{PAD.sx=PAD.sy=0;}
-  if(AA.lock||AA.drag){const e=eye(),p=AA.lock?AA.lock.pos():e.clone().add(new V(Math.sin(PAD.Y),0,Math.cos(PAD.Y)).multiplyScalar(8)),yaw=aimYawNow(),bl=boreBl(),pit=AA.drag&&S.sw==='drag'?0:Math.atan2(p.y-e.y,Math.hypot(p.x-e.x,p.z-e.z));
+  if(AA.lock||AA.drag){const e=piv(),p=AA.lock?AA.lock.pos():e.clone().add(new V(Math.sin(PAD.Y),0,Math.cos(PAD.Y)).multiplyScalar(8)),yaw=aimYawNow(),bl=boreBl(),pit=AA.drag&&S.sw==='drag'?0:Math.atan2(p.y-e.y,Math.hypot(p.x-e.x,p.z-e.z));
    // 上下は、実際の銃口の上下の向きを見て、ずれを少しずつ詰める（構えの姿勢そのものに少し上向きのくせがあるため、計算で一度決めるだけだと 3° ほどずれた）
-   if(CA.on&&CA.lim){CA.off=wrapA(yaw-bl-CA.yaw0);const bp=borePitch();if(bp!=null&&!(AA.drag&&S.sw==='drag'))AA.pc=(AA.pc||0)+(pit-bp)*Math.min(1,dt*6);CA.pitch=pit+(AA.pc||0);CA.dOff=0;CA.dPit=0;}
+   if(CA.on&&CA.lim){CA.off=wrapA(yaw-bl-CA.yaw0);const bp=borePitch();if(bp!=null&&!(AA.drag&&S.sw==='drag'))AA.pc=Math.max(-.15,Math.min(.15,(AA.pc||0)+(pit-bp)*Math.min(1,dt*4)));CA.pitch=pit+(AA.pc||0);CA.dOff=0;CA.dPit=0;}
    else if(!CA.on){PAD.tgt=PAD.H+wrapA(yaw-bl-PAD.H);}
    AA.t+=dt;}
  }else{AA.lock=null;AA.drag=null;}
