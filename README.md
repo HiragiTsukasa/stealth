@@ -35,6 +35,7 @@ python3 build/build_review_wa.py  # → dist/review-wallaim.html（壁際から�
 python3 build/build_review_covhold.py  # → dist/review-covhold.html（張り付き中の拳銃の持ち方 案の比較）
 python3 build/build_review_aimcam.py  # → dist/review-aimcam.html（構えのカメラ 案の比較）
 python3 build/build_review_autoaim.py  # → dist/review-autoaim.html（自動エイム 見せ方の比較）
+python3 build/build_review_rifle.py  # → dist/review-rifle.html（ライフルの長さ 案の比較）
 ```
 build_pp.py は dist/disguise-v26.html を読むので、build3.py を先に実行する。
 
