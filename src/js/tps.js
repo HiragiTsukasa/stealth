@@ -22,11 +22,52 @@
  for(const[x,z]of[[-4,-6],[0,-7],[4,-6],[-10,6],[10,10],[11,-8]])box(x,z,.5,.5,1.8,'pillar');
  // a long low barrier and an L-shaped building
  box(-11,-12,6,.3,.4,'low');box(10,-13,6,.35,1.8,'dark');box(12.85,-10.5,.35,5,1.8,'dark');
+ // ---------- 何もしない敵とドア（2026-11-28 Shuji「とりあえず何もしない敵と適当なドアをプロトにいくつか入れて」） ----------
+ // 敵: 制圧モーションと同じ 3 頭身の相手役（makeD3）。立っているだけ。ぶつかる（体の幅の当たり）
+ TPS.enemies=[];
+ for(const[x,z,ry]of[[-2.6,-10,0],[1.6,-12,.4],[4.4,-10,-.5],[-6.5,7.5,Math.PI/2],[7,4,Math.PI],[-12,-6,2.2]]){const d=makeD3();d.g.position.set(x,0,z);d.g.rotation.y=ry;scene.add(d.g);poseD3(d,d3Stand(0,0,0));
+  d.g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});TPS.enemies.push(d);const r=.16;TPS.boxes.push({x0:x-r,x1:x+r,z0:z-r,z1:z+r,h:1.0,enemy:1});}
+ // ドア: 壁（高さ 1.6）に戸口（幅 .6・高さ 1.4）を開け、閉じたドア（ドアを覗くモーションと同じ寸法）を付ける。閉じている間はぶつかる
+ TPS.doors=[];
+ const DOORM=new THREE.MeshStandardMaterial({color:0x8a6a48,roughness:.7}),KNOBM=new THREE.MeshStandardMaterial({color:0x999999,metalness:.6,roughness:.4});
+ const door=(x,z,ry,lenL,lenR)=>{const c=Math.cos(ry),s=Math.sin(ry);const at=(lx,lz)=>[x+lx*c+lz*s,z-lx*s+lz*c];const W=.6,T=.35;
+  {const p=at(-(W/2+lenL/2),0);box(p[0],p[1],lenL,T,1.6,'wall',ry);}{const p=at(W/2+lenR/2,0);box(p[0],p[1],lenR,T,1.6,'wall',ry);}
+  const top=new THREE.Mesh(new THREE.BoxGeometry(W,.2,T),M.wall);top.position.set(x,1.5,z);top.rotation.y=ry;top.castShadow=top.receiveShadow=true;scene.add(top);
+  // ちょうつがいは右（+x）側、取っ手は左。ドアの板は壁の厚みの真ん中
+  const hg=new THREE.Group();const hp=at(W/2,0);hg.position.set(hp[0],0,hp[1]);hg.rotation.y=ry;scene.add(hg);
+  const pn=new THREE.Mesh(new THREE.BoxGeometry(W,1.4,.04),DOORM);pn.position.set(-W/2,.7,0);pn.castShadow=pn.receiveShadow=true;hg.add(pn);
+  for(const sz of[-1,1]){const k=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.06,12),KNOBM);k.rotation.x=Math.PI/2;k.position.set(-W+.06,.48,sz*.05);hg.add(k);}
+  const hw=Math.abs(c)*W/2+Math.abs(s)*.03,hd=Math.abs(s)*W/2+Math.abs(c)*.03;const col={x0:x-hw,x1:x+hw,z0:z-hd,z1:z+hd,h:1.4,door:1};TPS.boxes.push(col);TPS.doors.push({hinge:hg,col,x,z,ry});};
+ door(-2,-16,0,3,3);door(-14.5,3,Math.PI/2,3,3);door(14,4,-Math.PI/2,2.5,2.5);
+ // 隠せる箱（2026-11-28）: 降ろして隠すモーションと同じ木箱（ふた付き、高さ .34）。ぶつかる（低い遮蔽物と同じ扱い）
+ const CRM=new THREE.MeshStandardMaterial({color:0x7a5c3a,roughness:.85}),LIDM=new THREE.MeshStandardMaterial({color:0x8a6a48,roughness:.8});TPS.crates=[];
+ const crate=(x,z,ry)=>{const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);const W=1.22,D=.52,H=.34;
+  const part=(w,h,d,px,py,pz,m)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(px,py,pz);b.castShadow=b.receiveShadow=true;g.add(b);return b;};
+  part(W,.03,D,0,.015,0,CRM);part(W,H,.03,0,H/2,-D/2,CRM);part(W,H,.03,0,H/2,D/2,CRM);part(.03,H,D,-W/2,H/2,0,CRM);part(.03,H,D,W/2,H/2,0,CRM);
+  const lid=new THREE.Group();lid.position.set(0,H,D/2);g.add(lid);const lb=new THREE.Mesh(new THREE.BoxGeometry(W+.02,.03,D+.02),LIDM);lb.position.set(0,0,-D/2);lb.castShadow=lb.receiveShadow=true;lid.add(lb);
+  const c=Math.abs(Math.cos(ry)),s2=Math.abs(Math.sin(ry));const hw=(W*c+D*s2)/2,hd=(W*s2+D*c)/2;TPS.boxes.push({x0:x-hw,x1:x+hw,z0:z-hd,z1:z+hd,h:H+.03,crate:1});TPS.crates.push({g,lid});};
+ crate(-4.5,-12.5,0);crate(8.5,-4,Math.PI/2);crate(-9,9,.3);
+ // 撃つ（2026-11-28 Shuji「銃も撃てるように」）: 弾は銃口から銃身の向きへまっすぐ（40m まで）。最初に当たった敵か壁・箱に当たる。
+ // 敵に当たると、その敵は後ろへ倒れて仰向けに寝る（もう当たらず、ぶつからない）。当たった所に小さな火花
+ const sparks=[];const SPM=new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true});
+ const spark=(p,big)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(big?.06:.035,8,6),SPM.clone());m.position.copy(p);scene.add(m);sparks.push({m,t:0});};
+ const rayBox=(o,d,b,maxT)=>{let t0=0,t1=maxT;for(const[a0,a1,oa,da]of[[b.x0,b.x1,o.x,d.x],[0,b.h,o.y,d.y],[b.z0,b.z1,o.z,d.z]]){if(Math.abs(da)<1e-9){if(oa<a0||oa>a1)return null;continue;}let u0=(a0-oa)/da,u1=(a1-oa)/da;if(u0>u1)[u0,u1]=[u1,u0];t0=Math.max(t0,u0);t1=Math.min(t1,u1);if(t0>t1)return null;}return t0;};
+ const raySph=(o,d,c,r)=>{const v=c.clone().sub(o);const t=v.dot(d);if(t<0)return null;const q=v.lengthSq()-t*t;if(q>r*r)return null;return t-Math.sqrt(r*r-q);};
+ TPS.onShot=type=>{const G=GUN[type];if(!G||!G.g.visible)return;G.g.updateMatrixWorld(true);const o=G.g.localToWorld(new THREE.Vector3(...G.muz)),bk=G.g.localToWorld(new THREE.Vector3(G.muz[0],G.muz[1],G.muz[2]-.3));const d=o.clone().sub(bk).normalize();
+  let best=40,hit=null;for(const b of TPS.boxes){if(b.enemy||b.h<.2)continue;const t=rayBox(o,d,b,best);if(t!=null&&t>.02&&t<best){best=t;hit=null;}}
+  for(const e of TPS.enemies){if(e.down)continue;e.g.updateMatrixWorld(true);for(const[c,r]of[[e.head.getWorldPosition(new THREE.Vector3()),.17],[e.ch.localToWorld(new THREE.Vector3(0,.08,0)),.13],[e.pel.getWorldPosition(new THREE.Vector3()),.12]]){const t=raySph(o,d,c,r);if(t!=null&&t<best){best=t;hit=e;}}}
+  const P=o.clone().addScaledVector(d,best);if(best<40)spark(P,!!hit);if(hit){hit.down=1e-6;hit.col.h=.12;hit.fallYaw=Math.atan2(d.x,d.z);}};
+ // 倒れる: 立ち → 0.6 秒で仰向け（撃たれた向きへ倒れる）
+ TPS.updWorld=dt=>{for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];s.t+=dt;s.m.material.opacity=Math.max(0,1-s.t/.25);s.m.scale.setScalar(1+s.t*4);if(s.t>.25){scene.remove(s.m);sparks.splice(i,1);}}
+  for(const e of TPS.enemies){if(!e.down||e.down>=1)continue;e.down=Math.min(1,e.down+dt/.6);const u=e.down*e.down;const ST=d3Stand(0,0,0);
+   const LY={P:[0,.11,-.42],R:[-1.52,0,0],C:[0,0,0],H:[.3,.4,0],LF:[.1,.05,.02],RF:[-.12,.05,.05],LK:[0,1,0],RK:[0,1,0],LH:[.3,.05,-.5],RH:[-.32,.05,-.45],LP:[0,1,0],RP:[0,1,0],flat:0};
+   poseD3(e,d3Mix(ST,LY,u));}};
+ for(const e of TPS.enemies)e.col=TPS.boxes.find(b=>b.enemy&&Math.abs((b.x0+b.x1)/2-e.g.position.x)<1e-6&&Math.abs((b.z0+b.z1)/2-e.g.position.z)<1e-6);
  // shadows follow the character
  Object.assign(key.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:.5,far:20});key.shadow.camera.updateProjectionMatrix();key.shadow.mapSize.set(2048,2048);scene.add(key.target);
  const KO=key.position.clone();
  const R=.17;// body radius for collisions
- TPS.post=(s,dt)=>{// integrate the ground speed of the current pose into world movement, then resolve collisions
+ TPS.post=(s,dt)=>{TPS.updWorld&&TPS.updWorld(dt);// integrate the ground speed of the current pose into world movement, then resolve collisions
   const a=window.HEADING||0,x0=s.scrollX||0,z0=s.scroll||0;const wx=x0*Math.cos(a)+z0*Math.sin(a),wz=-x0*Math.sin(a)+z0*Math.cos(a);
   const P=TPS.pos;P.x+=wx*dt;P.z+=wz*dt;
   for(let it=0;it<2;it++)for(const b of TPS.boxes){if(b.h<.2)continue;const cx=Math.max(b.x0,Math.min(P.x,b.x1)),cz=Math.max(b.z0,Math.min(P.z,b.z1));const dx=P.x-cx,dz=P.z-cz,d=Math.hypot(dx,dz);

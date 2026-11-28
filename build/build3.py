@@ -72,4 +72,6 @@ function runClip(id,t,s){runClip0(id,t,s);const e=clipSeamK(id,t);if(e<=0)return
 function runClip0(id,t,s){const c=CLIPS[id];""")
 R("PROPS.fade=Math.min(1,PROPS.fade+dt*4);PROPS.g.scale.setScalar(GS*(.6+.4*PROPS.fade));",
   "PROPS.fade=Math.min(1,PROPS.fade+dt*4);{const c=CLIPS[curM],e=clipSeamK(curM,mt);let sf=1;if(c&&c.loop&&c._seam&&curM!=='pad'){const tc=mt%c.dur,W=clipSeamW(c);sf=e>0?1-e:(mt>=c.dur&&tc<W?(u=>u*u*(3-2*u))(tc/W):1);}PROPS.g.scale.setScalar(Math.max(.001,GS*(.6+.4*PROPS.fade)*sf));PROPS.g.visible=sf>.01;}")
+# 撃ったら弾の当たりを調べる（tps.js の TPS.onShot、2026-11-28）
+R("function fire(type){const G=GUN[type];","function fire(type){window.TPS&&TPS.onShot&&TPS.onShot(type);const G=GUN[type];")
 open('dist/disguise-v26.html','w').write(s);print('ok',len(s))
