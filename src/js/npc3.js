@@ -30,7 +30,7 @@ function ik2D3(d,up,lo,T,pole,l1,l2){const S=up.getWorldPosition(new THREE.Vecto
 // 姿勢: P 腰の位置、R 腰の向き（オイラー YXZ: [前後, 左右の向き, 横倒し]）、C 胸（腰に対して）、H 頭（胸に対して）
 // LH/RH 手の目標、LP/RP 肘を向ける向き、LF/RF 足首の目標、LK/RK 膝を向ける向き（どれも体の座標）。手を指定しないときは LA/RA（肩の回転）と LE/RE（肘の曲げ）
 const D3DEF={P:[0,D3.pelY,0],R:[0,0,0],C:[0,0,0],H:[0,0,0],LA:[.05,0,.12],RA:[.05,0,-.12],LE:.15,RE:.15,LK:null,RK:null,flat:1};
-function poseD3(d,K){K={...D3DEF,...K};d.pel.position.set(...K.P);d.pel.rotation.set(K.R[0],K.R[1],K.R[2],'YXZ');d.ch.rotation.set(K.C[0],K.C[1],K.C[2],'YXZ');d.nk.rotation.set(K.H[0],K.H[1],K.H[2],'YXZ');
+function poseD3(d,K){K={...D3DEF,...K};d.pel.position.set(...K.P);d.pel.rotation.set(K.R[0],K.R[1],K.R[2],'YXZ');if(K.S)d.pel.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),K.S));/* S: 体の縦の軸まわりに転がる（空中で背中を下へ向けるなど） */d.ch.rotation.set(K.C[0],K.C[1],K.C[2],'YXZ');d.nk.rotation.set(K.H[0],K.H[1],K.H[2],'YXZ');
  d.g.updateMatrixWorld(true);const yq=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,K.R[1],0,'YXZ'));const pq=d.pel.quaternion;
  for(const[k,sg]of[['L',1],['R',-1]]){
   if(K[k+'H']){const pole=K[k+'P']||new THREE.Vector3(sg*.5,-.4,-.7).applyQuaternion(d.ch.getWorldQuaternion(new THREE.Quaternion()).premultiply(d.g.getWorldQuaternion(new THREE.Quaternion()).invert())).toArray();ik2D3(d,d['a'+k],d['e'+k],K[k+'H'],pole,D3.LU,D3.LF);d['h'+k].quaternion.identity();}
