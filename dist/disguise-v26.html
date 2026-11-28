@@ -2742,7 +2742,7 @@ window.wallPost=wallPost;
  const NM={A:'腰から傾ける',B:'スライス・ザ・パイ',C:'角で銃を支える'},SN={stand:'立ち',crouch:'しゃがみ'},WN={rf:'ライフル',hg:'拳銃'};
  for(const opt of['A','B','C'])for(const st of['stand','crouch'])for(const wp of['rf','hg']){
   const id=`wa_${opt}_${st}_${wp}`,name=`壁際構え 案${opt} ${NM[opt]}（${SN[st]}・${WN[wp]}）`;
-  clip(id,'遮蔽・隠密',name,{dur:6,loop:true,props:props(st)});if(!MOTIONS.find(m=>m.id===id))MOTIONS.push({id,name,cat:'遮蔽・隠密'});
+  clip(id,'遮蔽・隠密',name,{dur:6,loop:true,props:props(st)});/* 2026-11-28 Shuji「外していい」: 角で構える案を決めたときの比較用なので、モーション一覧には出さない（比較ページ review-wallaim.html 用に動きだけ残す） */
   CLIPS[id].pose=(t,s)=>{Object.assign(s,wallAim(opt,st,wp,t));};}
 }
 // ===================== 壁の角で構える（案C 角で銃を支える）: 壁際の端で構えると、角の縁に支える手を当てて構える =====================

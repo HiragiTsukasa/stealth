@@ -68,7 +68,7 @@ inj=r"""
  const ctl=document.createElement('div');ctl.id='mctl';ctl.innerHTML='<div class="b" data-a="play">止める</div><div class="b" data-a="slow">ゆっくり</div><input type="range" min="0" max="1000" value="0"><div class="b on" data-a="rot">回す</div>';document.body.appendChild(ctl);
  const bx=document.createElement('div');bx.id='mbx';bx.innerHTML='<div id="mtabs"></div><div id="mlist"></div>';document.body.appendChild(bx);
  // 分類（壁際構えの案 A〜C は、角で構えるの案を決めたときの比較用なので別に分ける）
- const ORDER=['基本','銃','遮蔽・隠密','地形','制圧','投擲・ガジェット','変装・社交','操作','反応','比較用（決定済みの案）'];
+ const ORDER=['基本','銃','遮蔽・隠密','地形','制圧','投擲・ガジェット','変装・社交','操作','反応'];
  const catOf=m=>/^wa_/.test(m.id)?'比較用（決定済みの案）':m.cat;
  const NAMES={hg_aim:'拳銃 構え撃ち',hg_walk:'拳銃 構え歩き',rf_aim:'ライフル 構え撃ち',rf_walk:'ライフル 構え歩き'};
  const list=MOTIONS.filter(m=>m.id!=='pad').map(m=>({...m,name:NAMES[m.id]||m.name,cat:catOf(m)}));
