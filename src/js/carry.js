@@ -100,7 +100,7 @@ const PRB={...PRN,h:.18,lean:1.5,ch:[-.36,0,0],nk:-.2,hd:[-.05,0,0],lv:1,wL:1,wR
  fLw:1,fRw:1,yL:-.18,yR:.18,fL:[.1,-.46,.22,2.95,'ankle',AY,0],fR:[-.1,-.46,-.22,2.95,'ankle',AY,0]};
 const PR_A=-.35;// rifle: body angled off the line of fire, legs to the support side
 const PRA_RF={...PRB,h:.2,pry:PR_A,ch:[-.4,0,0],fL:rotF([.17,-.45,.55,2.95,'ankle',AY+.03,-.9],PR_A,0),fR:rotF([-.15,-.47,-.45,2.95,'ankle',AY+.03,.9],PR_A,0)};
-const PRA_HG={...PRB,h:.19,ch:[-.45,0,0],fL:[.13,-.45,.45,2.95,'ankle',AY+.03,-.8],fR:[-.13,-.45,-.45,2.95,'ankle',AY+.03,.8]};
+const PRA_HG={...PRB,h:.18,ch:[0,0,0],/* 2026-11-28 Shuji「拳銃匍匐撃ち、反りすぎ」: 胸の反り -.45 → -.2。胸は低く、頭だけ起こして腕の先の銃を見る */fL:[.13,-.45,.45,2.95,'ankle',AY+.03,-.8],fR:[-.13,-.45,-.45,2.95,'ankle',AY+.03,.8]};
 // alternating crawl (MGS style): one arm reaches forward while the other pulls back to the chest; the opposite leg draws its knee up
 // out to the side and then pushes. Pull/push phases overlap, so a planted hand or foot always drives the body at a constant speed.
 const LC={T:.95,st:.6,SL:.17,hz0:.13,fz0:-.46};
@@ -138,7 +138,7 @@ function proneWeapon(s,t,o){const r=o.md==='fire'?recoil(o.wp,t):0;
  if(o.md!=='low'){foldChest(s);
   if(o.wp==='rf'){shoulderRifle(s,r,SR_PRONE);}
   else{s.neck=[-.9,0,0];s.head=[-(s.neck[0]+(s.spine||0)+s.lean)+.05,0,0];const G=GUN.hg;const ext=Math.max(1,.85/PROP.arms);
-   const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(-s.lean-G.kick*r,0,0,'YXZ'));const P=eyeP(s).add(new V3(0,-.05-.006*r,.26-G.back*r).applyQuaternion(pelQ(s).invert()));
+   const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(-s.lean-G.kick*r,0,0,'YXZ'));const P=eyeP(s).add(new V3(0,-.06-.006*r,.33-G.back*r).applyQuaternion(pelQ(s).invert()));/* 腕を前へ伸ばす（.26→.33） */
    handsOn(s,'hg',q,P,{ext,pR:[-1,0,1],pL:[1,0,1]});setGun(s,'hg',q,P);}
   if(o.md==='fire'){const tm=FIRE[o.wp];const u=t%tm.dur;let dn=9,sn=9;for(const x of tm.times){if(x>u)dn=Math.min(dn,x-u);else sn=Math.min(sn,u-x);}const f=(a,b,x)=>ss((x-a)/(b-a));s.trig=Math.max(f(.24,.1,dn),f(.22,.1,sn));s.pull=Math.max(f(.07,0,dn),f(.09,0,sn));}
   return;}
@@ -254,6 +254,9 @@ if(CLIPS.prone)CLIPS.prone.pose=(t,s)=>{const P={...DEF_POSE,...PRB};const b=Mat
 if(CLIPS.crawl){CLIPS.crawl.pose=(t,s)=>{const P={...DEF_POSE,...PRB};lowCrawl(t,P);solveP(s,P);};CLIPS.crawl.dur=LC.T*2;}
 for(const[id,,o]of COMBOS)if(CLIPS[id])CLIPS[id].pose=(t,s)=>{const r=S0();baseLower(r,t,o);baseWeapon(r,t,o);Object.assign(s,r);};
 // catalog rifle clips use the same shouldered hold (the old eye-locked scopePose put the rifle through the big head)
+// 一覧用: 伏せて拳銃で撃つ（ゲームの伏せ×拳銃×撃つと同じ姿勢。2026-11-28 Shuji「拳銃匍匐撃ちが変。反りすぎ」で胸の反りを直したもの）
+clip('prone_shoot_hg','銃','ほふく撃ち（拳銃）',{dur:2.4,shots:{type:'hg',times:FIRE.hg.times}});CLIPS.prone_shoot_hg.v2=true;addMotionAfter('prone_shoot','prone_shoot_hg','銃','ほふく撃ち（拳銃）');
+CLIPS.prone_shoot_hg.pose=(t,s)=>{const o={st:'prone',mv:'idle',wp:'hg',md:'fire'};proneLower(s,t,o);proneWeapon(s,t,o);};
 if(CLIPS.prone_shoot)CLIPS.prone_shoot.pose=(t,s)=>{solveP(s,{...DEF_POSE,...PRA_RF});foldChest(s);shoulderRifle(s,Math.exp(-since(SHB,t)*24),SR_PRONE);};
 if(CLIPS.tranq)CLIPS.tranq.pose=(t,s)=>{rfAimLower(s,t,{st:'crouch'});foldChest(s);s.spine=(s.spine||0)-.05;s.poleL=[.25,-1,.2];shoulderRifle(s,Math.exp(-since(SHT,t)*10)*1.6);};
 M2.rf_aim=(s,t)=>{const r=t<.5?0:(()=>{const u=(t-.5)%1.4;const k=u<.1?0:u<.2?.1:.2;return Math.exp(-(u-k)*24);})();rfAimLower(s,t,{st:'stand'});foldChest(s);s.spine=(s.spine||0)*.5;s.poleL=[.3,-1,.05];shoulderRifle(s,r);{const tm=trigTiming('rf_aim',t);s.trig=tm.trig;s.pull=tm.pull;}};

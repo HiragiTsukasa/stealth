@@ -93,8 +93,8 @@ C2('vent',{dur:1.8,props:P=>{const c=0x8a8f98,H=.68/GS,Wd=.7/GS;bx(P.g,Wd,.03/GS
   const dg=new THREE.Group();dg.position.set(.3/GS,0,z);P.g.add(dg);bx(dg,.6/GS,1.28/GS,.03/GS,-.3/GS,.64/GS,0,0x8a6a48);cyl(dg,.012/GS,.07/GS,-.54/GS,.48/GS,-.035/GS,0x999999,[PI/2,0,0]);P.door=dg;},
   upd:(t,P)=>{P.door.rotation.y=K([[0,0],[1.1,0],[1.9,-.42],[3.6,-.42],[4.3,0],[5,0]],t);},
   mod:(t,P)=>{const a=K([[0,0],[1.1,0],[1.9,-.42],[3.6,-.42],[4.3,0],[5,0]],t);const hx=.3-.54*Math.cos(a)-.035*Math.sin(a),hz=.32+.54*Math.sin(a)-.035*Math.cos(a);P.tR=[hx,.47,hz-.05];P.pz=Math.min(0,(hz-.05)-.22)*.5;},
-  k:[[0,{fL:[.07,.04,.12,0,'mid'],fR:[-.07,.02,-.12,0,'mid']}],[.5,{}],[1.0,{wR:1,pR:[-.6,-.5,-.4],hR:[0,-.6,0],gR:.7,lean:.05}],[1.9,{lean:.12,pry:.12,ch:[.05,.15,0],nk:.05,hd:[0,.25,0],fL:[.07,.04,.12,0,'toe']}],
-   [3.5,{hd:[0,.4,0]}],[4.2,{lean:.05,pry:0,ch:[0,0,0],hd:[0,0,0],fL:[.07,.04,.12,0,'mid']}],[4.6,{wR:0,gR:.3}],[5,{}]]});}
+  k:[[0,{fL:[.07,.04,.12,0,'mid'],fR:[-.07,.02,-.12,0,'mid']}],[.5,{}],[1.0,{wR:1,pR:[-.6,-.5,-.4],hR:[0,-.6,0],gR:.7,lean:.05}],[1.9,{lean:.16,pry:.12,px:-.09,ch:[.06,.2,0],nk:.06,hd:[-.12,.5,.18],fL:[.07,.04,.12,0,'toe']}],
+   [3.5,{hd:[-.1,.62,.2]}],[4.2,{lean:.05,pry:0,px:0,ch:[0,0,0],nk:.02,hd:[0,0,0],fL:[.07,.04,.12,0,'mid']}]/* 2026-11-28 Shuji「のぞいていない」: 体を隙間（ノブ側）へ寄せ、顔を隙間の向こうへ向けて覗き込む（以前は体が隙間から離れていた。このモーションは左右反転で再生するので、向きの符号に注意） */,[4.6,{wR:0,gR:.3}],[5,{}]]});}
 // --- 地形 ---
 function mixS(a,b,w){return w<=0?a:w>=1?b:blendS(a,b,w);}
 const RUNV=()=>legLen()*2.2/RUN.T, WALKV=()=>legLen()*1.0/WALK.T;
@@ -249,9 +249,15 @@ CLIPS.trap.upd=(t,P)=>{if(t<1.45){root.updateMatrixWorld(true);const v=B.handR.l
 C2('watch',{dur:3.6,k:[[0,{}],[.6,{wL:1,tL:[.07,.6,.19],pL:[.8,-.4,0],hL:[0,0,-1.3],wR:1,tR:[-.0,.62,.19],pR:[-.8,-.5,-.2],hR:[.6,0,.3],gR:.6,nk:.25,hd:[.15,.05,0],lv:1}],
   [1.0,{tR:[.03,.63,.19]}],[1.3,{tR:[-.0,.64,.2]}],[1.6,{tR:[.03,.63,.19]}],[2.6,{}],[3.2,{wL:0,wR:0,nk:.02,hd:[0,0,0]}],[3.6,{}]]});
 // binoculars: both hands bring them to the eyes (short chibi arms need a little reach), slow scan
-C2('bino',{dur:5,k:[[0,{}],[.7,{ext:1.18,wL:1,wR:1,tL:[.05,.88,.2],tR:[-.05,.88,.2],pL:[.9,-.5,-.1],pR:[-.9,-.5,-.1],hL:[.2,0,-.6],hR:[.2,0,.6],gL:.7,gR:.7,lv:1}],
-  [1.6,{pry:.25,ch:[0,.1,0],hd:[0,.1,0]}],[3.0,{pry:-.25,ch:[0,-.1,0],hd:[0,-.1,0]}],[3.8,{pry:0,ch:[0,0,0],hd:[0,0,0]}],[4.4,{ext:1,wL:0,wR:0,aL:[.03,0,.08],aR:[.03,0,-.08]}],[5,{}]]});
+C2('bino',{dur:5,mod:(t,P)=>{/* 見回すとき、両手も体の向きと一緒に回す（手は体の前の決まった所なので、回さないと双眼鏡から手が離れた） */const a=(P.pry||0)+((P.ch&&P.ch[1])||0);if(!a)return;const r=v=>[v[0]*Math.cos(a)+v[2]*Math.sin(a),v[1],-v[0]*Math.sin(a)+v[2]*Math.cos(a)];P.tL=r(P.tL);P.tR=r(P.tR);},
+ k:[[0,{}],[.7,{ext:1.18,wL:1,wR:1,tL:[.085,.915,.245],tR:[-.085,.915,.245],pL:[.35,-1,-.1],pR:[-.35,-1,-.1],hL:[.2,0,-.6],hR:[.2,0,.6],gL:.75,gR:.75,lv:1,nk:.1,hd:[.16,0,0]}],
+  [1.6,{pry:.25,ch:[0,.1,0],hd:[.16,.1,0]}],[3.0,{pry:-.25,ch:[0,-.1,0],hd:[.16,-.1,0]}],[3.8,{pry:0,ch:[0,0,0],hd:[.16,0,0]}]/* 頭を少し下へ傾けて双眼鏡と手を低めに（腕が短いので、目の高さまで上げると腕が真上へ伸びて見えた） */,[4.4,{ext:1,wL:0,wR:0,aL:[.03,0,.08],aR:[.03,0,-.08],nk:.02,hd:[-.02,0,0]}],[5,{}]]});
 CLIPS.bino.upd=(t,P,s)=>{P.b.visible=t>.55&&t<4.3;};
+// 双眼鏡の形（2026-11-28 Shuji「小さすぎ、変」）: 3 頭身の大きな顔に合わせて太く長く。筒 2 本・対物側を太く・接眼部・つなぎ。接眼部が目に当たる位置に
+CLIPS.bino.props=P=>{P.b=new THREE.Group();const m=pmat(0x1c1e22,.45),r=pmat(0x34373d,.6);
+ for(const x of[-.047,.047]){cyl(P.b,.034,.1,x,0,.03,m,[PI/2,0,0]);cyl(P.b,.041,.04,x,0,.095,m,[PI/2,0,0]);cyl(P.b,.028,.022,x,0,-.03,r,[PI/2,0,0]);}
+ bx(P.b,.06,.026,.07,0,.004,.035,0x2a2c31);cyl(P.b,.012,.03,0,.026,.04,r,[0,0,PI/2]);
+ hold(P,'head',P.b);P.b.position.set(0,.162,.182);};
 // --- 変装・社交 ---
 // change clothes: grab the lapels, shrug the jacket off, (outfit swaps), pull the new one on, straighten it
 C2('change',{dur:3,k:[[0,{}],[.5,{wL:1,wR:1,tL:[.07,.68,.12],tR:[-.07,.68,.12],pL:[.8,-.5,-.2],pR:[-.8,-.5,-.2],gL:.9,gR:.9,lv:1}],[1.0,{tL:[.2,.6,-.02],tR:[-.2,.6,-.02],ch:[-.08,0,0],lean:-.03}],[1.3,{tL:[.16,.45,-.05],tR:[-.16,.45,-.05]}],
@@ -433,3 +439,6 @@ function hgAtEye(s,r){const G=GUN.hg;const ext=Math.max(1,.85/PROP.arms);s.armEx
  const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(-s.lean-G.kick*r,0,0,'YXZ'));const P=eyeP(s).add(new V3(0,-.045-.006*r,.2-G.back*r).applyQuaternion(Ri));
  const LU0=LU,LF0=LF;LU*=ext;LF*=ext;try{const T=gunTargets(s,G,q,P);armIK(s,'R',T.R.W,[-1.3,.3,0],T.R.qd);armIK(s,'L',T.L.W,[1.3,.3,0],T.L.qd);}finally{LU=LU0;LF=LF0;}
  s.gunType='hg';s.gunP=[P.x,P.y,P.z];s.gunR=[-s.lean-G.kick*r,0,0];s.gripL=1;s.gripR=1;}
+// 通気口の専用モーション（通気口に入る・中をほふく）は外す（2026-11-28 Shuji「どうせ匍匐でしか行けないから専用のはいらない。要は激狭の場所なだけ」）。
+// 通気口は「伏せでしか通れない狭い場所」として、ふつうのほふく前進で進む
+for(const id of['vent_in','vent']){const i=MOTIONS.findIndex(m=>m.id===id);if(i>=0)MOTIONS.splice(i,1);delete CLIPS[id];}
