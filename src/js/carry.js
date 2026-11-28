@@ -162,7 +162,7 @@ function proneWeapon(s,t,o){const r=o.md==='fire'?recoil(o.wp,t):0;
    setGun(s,'hg',q,P);const T=gunTargets(s,GUN.hg,q,P);armIKF(s,'R',T.R.W,dp([-.5,-1,-.3]),T.R.qd);s.gripR=1;}
   s.armExt=1;s.trig=0;s.pull=0;return;}
  if(crawl&&o.wp==='rf'&&hold==='B'){// slung across the back, both hands free for the crawl
-  const qc=qBasis([.45,-.89,0],[0,0,-1]);const q=qc2p(s,qc);const P=c2p(s,new V3(-.01,.02,-.12)).sub(new V3(0,0,.55*PROP.gun).applyQuaternion(q));setGun(s,'rf',q,P);s.trig=0;s.pull=0;return;}
+  const qc=qBasis([.45,-.89,0],[0,0,-1]);const q=qc2p(s,qc);const P=c2p(s,new V3(-.01,.02,-.12)).sub(new V3(0,0,.38*PROP.gun).applyQuaternion(q));/* 銃の真ん中を背中に（2026-11-28 案B1 で .55→.38） */setGun(s,'rf',q,P);s.trig=0;s.pull=0;return;}
  if(crawl&&o.wp==='hg'&&hold==='A'){// holstered on the right hip, both hands free for the crawl
   s.gunType='hg';s.gunP=[0,0,0];s.gunR=[0,0,0];s.gunHold=null;s.gunHolster='hg';s.trig=0;s.pull=0;return;}
  if(crawl&&o.wp==='rf'&&hold==='A'){// cradled across the crooks of both arms under the chest
@@ -178,8 +178,8 @@ function proneWeapon(s,t,o){const r=o.md==='fire'?recoil(o.wp,t):0;
   handsOn(s,'rf',q,P,{ext:1.3,pR:dp([-.7,-1,-.2]),pL:dp([.5,-1,-.1]),minR:.04+.04*cg.eR,minL:.04+.04*cg.eL});}
  else if(o.wp==='rf'){// crawling (FM 21-75): firing hand grasps the sling at the upper swivel, handguard rests on the forearm
   // so the muzzle stays off the ground, and the butt drags on the ground behind
-  const hW=new V3(-.085,.07+lift,hz);const B=new V3(-.12,.025,hz-.6*PROP.gun);const Z=hW.clone().sub(B).normalize();
-  const qW=qBasis(Z.toArray(),[-.75,.65,0]);const Q=new V3(0,-.035,.6).multiplyScalar(PROP.gun);const Pw=hW.clone().sub(Q.applyQuaternion(qW)).add(new V3(0,-.03,0));
+  const hW=new V3(-.085,.07+lift,hz);const B=new V3(-.12,.025,hz-.5*PROP.gun);const Z=hW.clone().sub(B).normalize();
+  const qW=qBasis(Z.toArray(),[-.75,.65,0]);const Q=new V3(0,-.035,.5).multiplyScalar(PROP.gun);/* 前の握りの先（2026-11-28 案B1 で .6→.5） */const Pw=hW.clone().sub(Q.applyQuaternion(qW)).add(new V3(0,-.03,0));
   setGun(s,'rf',qw2p(s,qW),w2p(s,Pw));armIK(s,'R',w2p(s,hW),dp([-.5,-1,-.25]));s.armExt=1;s.gripR=.9;}
  else if(crawl){// pistol kept in the firing grip, canted outward and resting on the fist, muzzle forward and off the ground
   const qW=qBasis([.12,.04,1],[-.8,.6,0]);const g=new V3(-.085,.06+lift,hz+.02);const q=qw2p(s,qW),P=w2p(s,g).sub(new V3(...GUN.hg.R.c).multiplyScalar(PROP.gun).applyQuaternion(q));
@@ -214,13 +214,13 @@ function shoulderRifle(s,r,C=SR_STAND){const G=GUN.rf;const ext=Math.max(1,.85/P
  const ex=-s.lean-G.kick*r-(s.aimPitch||0),ey=-(s.pry||0),ez=s.gunRoll||0;/* aimPitch: 上下の狙い（上が正。銃は肩の付け根を軸に上下する） */const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(ex,ey,ez,'YXZ'));
  const set=(x)=>{s.neck=[x[0],0,x[1]];s.head=[-(x[0]+(s.spine||0)+s.lean)+x[2]-(s.aimPitch||0)*.8,-(s.pry||0)*.9+x[3],x[4]??C.tilt];};
  const mkP=(k,rr=r)=>{const pk=C.pk||[.03,.05,.07];const B=shP(s,'R').add(new V3(pk[0]-.006*k,pk[1]-.012*k,pk[2]));const P=B.clone().sub(new V3(0,.035*PROP.gun,0).applyQuaternion(q));P.addScaledVector(new V3(0,0,1).applyQuaternion(q),-G.back*rr);
-  if(C.down){const Rp=pelQ(s),pp=pelPos(s);let mn=9;for(const v of[[0,-.165,.33],[0,-.12,.3],[0,-.03,.9],[0,-.04,0]]){const w=P.clone().add(new V3(...v).multiplyScalar(PROP.gun).applyQuaternion(q)).applyQuaternion(Rp).add(pp);mn=Math.min(mn,w.y);}if(mn<.012)P.add(new V3(0,.012-mn,0).applyQuaternion(Rp.clone().invert()));}return P;};
+  if(C.down){const Rp=pelQ(s),pp=pelPos(s);let mn=9;for(const v of[[0,-.165,.3],[0,-.12,.27],[0,-.03,.68],[0,-.04,0]])/* 弾倉の下・前の握りの下・銃口の下・床尾（2026-11-28 案B1 の形） */{const w=P.clone().add(new V3(...v).multiplyScalar(PROP.gun).applyQuaternion(q)).applyQuaternion(Rp).add(pp);mn=Math.min(mn,w.y);}if(mn<.012)P.add(new V3(0,.012-mn,0).applyQuaternion(Rp.clone().invert()));}return P;};
  const penAt=(P,R=HR)=>{let w=0;for(const v of GS_){const p=P.clone().add(v.clone().multiplyScalar(PROP.gun).applyQuaternion(q));const l=p2head(s,p).sub(HC);const e=(l.x/R.x)**2+(l.y/R.y)**2+(l.z/R.z)**2;if(e<1)w=Math.max(w,1-Math.sqrt(e));}return w;};
  // the head pose (relative to the chest) is solved once per body attitude and then held, so moving (crawling, walking) cannot make it
  // jitter between solutions; a slightly inflated head volume gives the held pose some clearance
  // 区切りに余裕（呼吸などで区切りをまたいで行き来すると、頭と銃の位置が入れ替わって揺れる）: 前の区切りから 0.75 以上離れたときだけ変える
  C._fx=C._fx||{};const raw=[((s.lean||0)+(s.spine||0))*20,(s.pry||0)*20,(s.aimPitch||0)*20];if(!C._lk||raw.some((v,i)=>Math.abs(v-C._lk[i])>.75))C._lk=raw.map(Math.round);const key=C._lk.join('|');
- if(!C._fx[key]){let best=null;for(let k=0;k<=8;k++){const P=mkP(k,0);const EP=P.clone().add(new V3(0,.072*PROP.gun,(.23-SRP.er)*PROP.gun).applyQuaternion(q));
+ if(!C._fx[key]){let best=null;for(let k=0;k<=8;k++){const P=mkP(k,0);const EP=P.clone().add(new V3(0,.072*PROP.gun,(GUN.rf.sz-SRP.er)*PROP.gun).applyQuaternion(q));
    const f=(x)=>{set(x);return eyeR(s).distanceTo(EP)+20*penAt(P,HRM);};let x=C.x0.slice(),fx=f(x);
    for(const st of[.1,.05,.025,.0125,.006])for(let kk=0;kk<x.length;kk++)for(const sg of[1,-1]){const y=x.slice();y[kk]=Math.min(C.hi[kk],Math.max(C.lo[kk],y[kk]+sg*st));const fy=f(y);if(fy<fx){x=y;fx=fy;}}
    set(x);const pn=penAt(P);const sc=fx+(pn>.005?10:0)+.002*k;if(!best||sc<best.sc)best={x,k,sc};if(pn<=.005&&penAt(P,HRM)<=.005)break;}
@@ -228,7 +228,7 @@ function shoulderRifle(s,r,C=SR_STAND){const G=GUN.rf;const ext=Math.max(1,.85/P
  const H=C._fx[key];set(H.x);
  // butt: stays where the held head clears it; slides down/out only if the body motion would bring it into the head
  let k=H.k;let P=mkP(k);while(k<8&&penAt(P)>.005){k+=.5;P=mkP(k);}
- s._pen=penAt(P);s._eyeGap=eyeR(s).distanceTo(P.clone().add(new V3(0,.072*PROP.gun,(.23-SRP.er)*PROP.gun).applyQuaternion(q)));
+ s._pen=penAt(P);s._eyeGap=eyeR(s).distanceTo(P.clone().add(new V3(0,.072*PROP.gun,(GUN.rf.sz-SRP.er)*PROP.gun).applyQuaternion(q)));
  const LU0=LU,LF0=LF;LU*=ext;LF*=ext;try{const T=gunTargets(s,G,q,P);
  let pR=C.pR,pL=C.pL||s.poleL||[.3,-1,.05];if(C.down){const dn=new V3(0,-1,0).applyQuaternion(pelQ(s).invert());pR=dn.clone().add(new V3(-.45,0,0)).toArray();pL=dn.clone().add(new V3(.45,0,0)).toArray();}
  armIKF(s,'R',T.R.W,pR,T.R.qd,C.down?.035:-9);armIKF(s,'L',T.L.W,pL,T.L.qd,C.down?.035:-9);}finally{LU=LU0;LF=LF0;}
@@ -275,8 +275,8 @@ function proneScope(s,r){const G=GUN.rf;const ext=Math.max(1,.85/PROP.arms);s.ar
  const mkq=roll=>new THREE.Quaternion().setFromEuler(new THREE.Euler(ex,ey,roll,'YXZ'));
  const setH=x=>{s.neck=[x[0],0,x[1]];s.head=[-(x[0]+(s.spine||0)+s.lean)+x[2],-(s.pry||0)*.9+x[3],x[4]];};
  // x: neck pitch, neck roll, head pitch, head yaw, head roll, gun roll, gun dx, gun dy (gun frame)
- const place=x=>{setH(x);const q=mkq(x[5]);const eyeOff=new V3(0,.072*PROP.gun,(.23-PSC.er)*PROP.gun).applyQuaternion(q);const P=eyeR(s).sub(eyeOff).add(new V3(x[6],x[7],0).applyQuaternion(q));
-  const Rp=pelQ(s),pp=pelPos(s);let mn=9;for(const v of[[0,-.165,.33],[0,-.12,.3],[0,-.03,.9],[0,-.04,0]]){const w=P.clone().add(new V3(...v).multiplyScalar(PROP.gun).applyQuaternion(q)).applyQuaternion(Rp).add(pp);mn=Math.min(mn,w.y);}
+ const place=x=>{setH(x);const q=mkq(x[5]);const eyeOff=new V3(0,.072*PROP.gun,(GUN.rf.sz-PSC.er)*PROP.gun).applyQuaternion(q);const P=eyeR(s).sub(eyeOff).add(new V3(x[6],x[7],0).applyQuaternion(q));
+  const Rp=pelQ(s),pp=pelPos(s);let mn=9;for(const v of[[0,-.165,.3],[0,-.12,.27],[0,-.03,.68],[0,-.04,0]])/* 弾倉の下・前の握りの下・銃口の下・床尾（2026-11-28 案B1 の形） */{const w=P.clone().add(new V3(...v).multiplyScalar(PROP.gun).applyQuaternion(q)).applyQuaternion(Rp).add(pp);mn=Math.min(mn,w.y);}
   return{q,P,floor:Math.max(0,.012-mn)};};
  const pen=(q,P)=>{let w=0;for(const v of GS_){const p=P.clone().add(v.clone().multiplyScalar(PROP.gun).applyQuaternion(q));const l=p2head(s,p).sub(HC);const e=(l.x/HR.x)**2+(l.y/HR.y)**2+(l.z/HR.z)**2;if(e<1)w=Math.max(w,1-Math.sqrt(e));}return w;};
  const f=x=>{const{q,P,floor}=place(x);return Math.hypot(x[6],x[7])*1.5+20*pen(q,P)+20*floor;};
@@ -284,7 +284,7 @@ function proneScope(s,r){const G=GUN.rf;const ext=Math.max(1,.85/PROP.arms);s.ar
  for(const st of[.1,.05,.025,.0125,.006])for(let it=0;it<2;it++)for(let k=0;k<8;k++)for(const sg of[1,-1]){const y=x.slice();const sc=k>=6?.2:1;y[k]=Math.min(hi[k],Math.max(lo[k],y[k]+sg*st*sc));const fy=f(y);if(fy<fx){x=y;fx=fy;}}
  const{q,P,floor}=place(x);if(floor>0)P.add(new V3(0,floor,0).applyQuaternion(pelQ(s).invert()));
  P.addScaledVector(new V3(0,0,1).applyQuaternion(q),-G.back*r);
- const E=eyeR(s);s._eyeGap=E.distanceTo(P.clone().add(new V3(0,.072*PROP.gun,(.23)*PROP.gun).applyQuaternion(q)));s._pen=pen(q,P);
+ const E=eyeR(s);s._eyeGap=E.distanceTo(P.clone().add(new V3(0,.072*PROP.gun,GUN.rf.sz*PROP.gun).applyQuaternion(q)));s._pen=pen(q,P);
  const LU0=LU,LF0=LF;LU*=ext;LF*=ext;try{const T=gunTargets(s,G,q,P);const dn=new V3(0,-1,0).applyQuaternion(pelQ(s).invert());
   armIKF(s,'R',T.R.W,dn.clone().add(new V3(-.45,0,0)).toArray(),T.R.qd,.035);armIKF(s,'L',T.L.W,dn.clone().add(new V3(.45,0,0)).toArray(),T.L.qd,.035);}finally{LU=LU0;LF=LF0;}
  const e=new THREE.Euler().setFromQuaternion(q,'YXZ');s.gunType='rf';s.gunP=[P.x,P.y,P.z];s.gunR=[e.x,e.y,e.z];s.gripL=1;s.gripR=1;s.gunHold=null;}

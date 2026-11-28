@@ -388,7 +388,7 @@ function eyeR(s){const n=s.neck||[0,0,0],h=s.head||[0,0,0];const e=new V3(-.034,
 function scopePose(s,r=0){const G=GUN.rf;const ext=Math.max(1,.85/PROP.arms);s.armExt=ext;
  const lv=-(s.neck[0]+(s.spine||0)+s.lean);s.head=[lv+.1,-(s.pry||0)*.9+.06,.22];// cheek weld: head tipped onto the stock
  const ex=-s.lean-G.kick*r,ey=-(s.pry||0);const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(ex,ey,0,'YXZ'));
- const E=eyeR(s);const P=E.sub(new V3(0,.072*PROP.gun,.23*PROP.gun).applyQuaternion(q));P.addScaledVector(new V3(0,0,1).applyQuaternion(q),-G.back*r);
+ const E=eyeR(s);const P=E.sub(new V3(0,.072*PROP.gun,GUN.rf.sz*PROP.gun).applyQuaternion(q));P.addScaledVector(new V3(0,0,1).applyQuaternion(q),-G.back*r);
  const LU0=LU,LF0=LF;LU*=ext;LF*=ext;try{const T=gunTargets(s,G,q,P);armIK(s,'R',T.R.W,s.poleR||G.poleR,T.R.qd);armIK(s,'L',T.L.W,s.poleL||G.poleL,T.L.qd);}finally{LU=LU0;LF=LF0;}
  s.gunType='rf';s.gunP=[P.x,P.y,P.z];s.gunR=[ex,ey,0];s.gripL=1;s.gripR=1;}
 // shot timing per weapon

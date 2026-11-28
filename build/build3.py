@@ -42,4 +42,19 @@ R('G.g.rotation.set(s.gunR[0],s.gunR[1],0);','G.g.rotation.set(s.gunR[0],s.gunR[
 R("setFromEuler(new THREE.Euler(s.gunR[0],s.gunR[1],0,'YXZ'))","setFromEuler(new THREE.Euler(s.gunR[0],s.gunR[1],s.gunR[2]||0,'YXZ'))")
 R("const controls=new OrbitControls(camera,canvas);","const controls=new OrbitControls(camera,canvas);controls.addEventListener('start',()=>window.__camDrag=1);controls.addEventListener('end',()=>window.__camDrag=0);")
 R(" PAD.cur=curM;PAD.update(dt,camera,controls.target);"," PAD.cur=curM;PAD.update(dt,camera,controls.target);if(!document.body.classList.contains('tuning')&&!window.__hedit){/* camera follows the stance so the body stays in the open area above the controls */const ty=PAD.sst==='prone'?.2:PAD.sst==='crouch'?.46:.64;const k=1-Math.exp(-dt*3.5),dy=(ty-controls.target.y)*k;controls.target.y+=dy;camera.position.y+=dy;if(!window.__camDrag){const ph=PAD.sst==='prone'?.98:PAD.sst==='crouch'?1.22:1.36;const off=camera.position.clone().sub(controls.target);const sp=new THREE.Spherical().setFromVector3(off);sp.phi+=(ph-sp.phi)*(1-Math.exp(-dt*2.5));camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(sp));}const W=innerWidth,H=innerHeight;if(camera.view?.offsetY!==Math.round(H*.07)||camera.view?.fullWidth!==W){camera.setViewOffset(W,H,0,Math.round(H*.07),W,H);camera.updateProjectionMatrix();}}")
+# ライフルの形（決定 2026-11-28: 案B1）。元の全長 99cm は 3 頭身のキャラ（背 約 105cm）には長すぎたので、前の握りを短くし、
+# 重心より肩の側（床尾 -3cm・機関部 -4cm）を縮めて、見えている銃身を 10cm に。全長 70cm
+R("""gb(RF,.038,.11,.035,polyMat,[0,-.04,.018]);gb(RF,.032,.06,.17,polyMat,[0,-.012,.115],[-.1,0,0]);gc(RF,.014,.16,steel,[0,.0,.16]);
+gb(RF,.046,.065,.26,gunMat,[0,0,.33]);gb(RF,.03,.08,.035,polyMat,[0,-.068,.22],[.35,0,0]);gb(RF,.03,.13,.06,gunMat,[0,-.095,.36],[.2,0,0]);
+gc(RF,.027,.3,polyMat,[0,.004,.6],8);gc(RF,.009,.2,steel,[0,.004,.85]);gc(RF,.013,.05,steel,[0,.004,.96],6);
+gc(RF,.019,.12,steel,[0,.072,.36]);gc(RF,.023,.03,steel,[0,.072,.3]);gc(RF,.023,.03,steel,[0,.072,.42]);gb(RF,.012,.03,.012,steel,[0,.045,.33]);gb(RF,.012,.03,.012,steel,[0,.045,.39]);
+gb(RF,.022,.008,.62,steel,[0,.037,.5]);gb(RF,.006,.02,.03,steel,[0,.022,.88]);""",
+"""gb(RF,.038,.11,.035,polyMat,[0,-.04,.018]);gb(RF,.032,.06,.14,polyMat,[0,-.012,.1],[-.1,0,0]);gc(RF,.014,.13,steel,[0,.0,.145]);
+gb(RF,.046,.065,.22,gunMat,[0,0,.28]);gb(RF,.03,.08,.035,polyMat,[0,-.068,.19],[.35,0,0]);gb(RF,.03,.13,.06,gunMat,[0,-.095,.306],[.2,0,0]);
+gc(RF,.029,.15,polyMat,[0,.004,.455],8);gc(RF,.0105,.11,steel,[0,.004,.58]);gc(RF,.015,.07,steel,[0,.004,.66],6);
+gc(RF,.019,.12,steel,[0,.072,.33]);gc(RF,.023,.03,steel,[0,.072,.27]);gc(RF,.023,.03,steel,[0,.072,.39]);gb(RF,.012,.03,.012,steel,[0,.045,.3]);gb(RF,.012,.03,.012,steel,[0,.045,.36]);
+gb(RF,.022,.008,.37,steel,[0,.037,.345]);gb(RF,.006,.02,.03,steel,[0,.022,.515]);""")
+# 銃口・排莢・右手・左手の位置を新しい形に合わせる。sz: 照準器をのぞく目の位置の基準（床尾からの距離。元は .23、照準器が 3cm 肩へ寄った）
+R("""rf:{g:RF,P:[-.1,.5,.05],muz:[0,.004,.99],ej:[-.026,.012,.33],""","""rf:{g:RF,P:[-.1,.5,.05],muz:[0,.004,.705],ej:[-.026,.012,.28],sz:.2,""")
+R("""R:{c:[-.004,-.07,.215],f:[0,-.3,1],pn:[1,0,0]},L:{c:[.004,-.032,.44],f:[-.45,0,.9],pn:[0,1,0]}}};""","""R:{c:[-.004,-.07,.185],f:[0,-.3,1],pn:[1,0,0]},L:{c:[.004,-.032,.37],f:[-.45,0,.9],pn:[0,1,0]}}};""")
 open('dist/disguise-v26.html','w').write(s);print('ok',len(s))

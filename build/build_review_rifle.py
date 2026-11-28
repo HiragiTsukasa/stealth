@@ -13,7 +13,7 @@ inj=r"""
  #rfbar .d{padding:6px 9px;border-radius:10px;background:rgba(20,22,27,.75);color:#d8dbe1;font-size:11.5px;line-height:1.5}#rfbar .d b{color:#f2a93b}
  #pstate{top:calc(232px + env(safe-area-inset-top))!important}#wpG,#stG{display:none!important}`;document.head.appendChild(st);
  const bar=document.createElement('div');bar.id='rfbar';document.body.appendChild(bar);
- const S={v:'B2',pose:'auto',cam:'side'};
+ const S={v:'B1',pose:'auto',cam:'side'};
  // 部品: ['b',幅,高さ,奥行き,材質,位置,回転] / ['c',半径,長さ,材質,位置,分割]。z は床尾（0）から銃口へ
  const P=polyMat,G=gunMat,T=steel;
  const REAR=[['b',.038,.11,.035,P,[0,-.04,.018]],['b',.032,.06,.17,P,[0,-.012,.115],[-.1,0,0]],['c',.014,.16,T,[0,0,.16]],
@@ -41,7 +41,7 @@ inj=r"""
   B1:mkB('B1',.03,.04,.15,.10,'控えめ'),B2:mkB('B2',.05,.06,.14,.15,'中くらい'),B3:mkB('B3',.07,.08,.13,.20,'大きめ')};
  const build=k=>{const v=V[k];for(const m of RF.children.slice()){const i=gunList.indexOf(m);if(i<0)continue;/* 銃の部品だけ外す（マズルフラッシュなどはそのまま） */RF.remove(m);gunList.splice(i,1);m.geometry.dispose();}
   for(const p of v.parts){if(p[0]==='b')gb(RF,p[1],p[2],p[3],p[4],p[5],p[6]);else gc(RF,p[1],p[2],p[3],p[4],p[5]||20);}
-  GUN.rf.muz=v.muz.slice();GUN.rf.L.c=v.L.slice();GUN.rf.ej=v.ej.slice();GUN.rf.R.c=(v.R||[-.004,-.07,.215]).slice();SRP.er=.03+(v.sk||0);for(const C of[SR_STAND,SR_PRONE]){C._fx={};C._lk=null;}/* 照準器が床尾の縮んだぶん肩に寄るので、目の位置も同じだけ寄せ、頭の向きを計算し直す */PT.gun=PROP.gun=v.sc||1;propDirty=true;/* 大きさは部品の入れ替えと同時に（なめらかに変えると、変わる間と直後の数秒、手がグリップから離れた） */};
+  GUN.rf.muz=v.muz.slice();GUN.rf.L.c=v.L.slice();GUN.rf.ej=v.ej.slice();GUN.rf.R.c=(v.R||[-.004,-.07,.215]).slice();GUN.rf.sz=.23-(v.sk||0);for(const C of[SR_STAND,SR_PRONE]){C._fx={};C._lk=null;}/* 照準器が床尾の縮んだぶん肩に寄るので、目の位置も同じだけ寄せ、頭の向きを計算し直す */PT.gun=PROP.gun=v.sc||1;propDirty=true;/* 大きさは部品の入れ替えと同時に（なめらかに変えると、変わる間と直後の数秒、手がグリップから離れた） */};
  // キャラの背の高さ（銃を除く）
  const charH=()=>{root.updateMatrixWorld(true);const bx=new THREE.Box3();root.traverse(o=>{if(!o.isMesh)return;let p=o;while(p){if(p===RF||p===HG)return;p=p.parent;}o.geometry.computeBoundingBox();bx.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));});return bx.max.y-bx.min.y;};
  const mk=(cls,items,key)=>{const r=document.createElement('div');r.className='row '+cls;items.forEach(([v,n])=>{const d=document.createElement('div');d.className='b';d.innerHTML=n;d.dataset.k=key;d.dataset.v=v;d.onclick=()=>{S[key]=v;if(key==='pose'){pt=0;}apply(key);};r.appendChild(d);});bar.appendChild(r);};
