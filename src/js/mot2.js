@@ -95,19 +95,35 @@ function chestQW(s){const Rp=pelQ(s);const c=s.chq||[0,0,0];return Rp.clone().mu
 function shoulderW(s,k){const Rp=pelQ(s);const O=pelP(s).add(new V3(0,CH_Y,0).applyQuaternion(Rp));return O.add(shPc(s,k).applyQuaternion(chestQW(s)));}
 // arm 2-bone IK in root space. T hand(wrist) target, pole = elbow direction
 function arm3(s,k,T,poleW,ext=1){const Qc=chestQW(s);const S=shoulderW(s,k);const l1=LU*ext,l2=LF*ext;const D=T.clone().sub(S);let d=Math.min(D.length(),l1+l2-1e-4);const dir=D.normalize();
- const a=(l1*l1+d*d-l2*l2)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-a*a));const pp=poleW.clone();pp.sub(dir.clone().multiplyScalar(pp.dot(dir)));if(pp.lengthSq()<1e-8)pp.set(0,0,-1);pp.normalize();
+ const a=(l1*l1+d*d-l2*l2)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-a*a));const pp=poleW.clone().normalize();pp.sub(dir.clone().multiplyScalar(pp.dot(dir)));
+ /* 肘を向ける向きが、肩から手への向きとほぼ重なると、肘の向きが決まらず 1 コマで反対側へ飛んでいた（2026-11-28: 背後から制圧）。
+    重なりそうなときは「外・下」へ向ける控えの向きをなめらかに混ぜる */
+ {const pl=pp.length();if(pl<.4){const fb=new V3(k==='L'?.6:-.6,-1,-.3).applyQuaternion(Qc);fb.sub(dir.clone().multiplyScalar(fb.dot(dir)));if(fb.lengthSq()>1e-8)pp.addScaledVector(fb.normalize(),(.4-pl)*2.5);}}
+ if(pp.lengthSq()<1e-8)pp.set(0,0,-1);pp.normalize();
  const E=S.clone().addScaledVector(dir,a).addScaledVector(pp,h);const d1=E.clone().sub(S).normalize(),d2=S.clone().addScaledVector(dir,d).sub(E).normalize();
  const X=new V3().crossVectors(d1,pp).normalize();const Y=d1.clone().negate(),Z=new V3().crossVectors(X,Y).normalize();
  const Wa=new THREE.Quaternion().setFromRotationMatrix(_m4.makeBasis(X,Y,Z));const la=Qc.clone().invert().multiply(Wa);_e1.setFromQuaternion(la,'XYZ');
  const ang=Math.acos(cl(d1.dot(d2),-1,1));return{arm:[_e1.x,_e1.y,_e1.z],fore:[-ang,0,0]};}
+// 肩の向き（オイラー角 XYZ）を「最短の回り方」で混ぜる（2026-11-28: キーの腕の向きと、手を目標へ届かせる計算の腕の向きを数字のまま混ぜていて、
+// 同じ向きでも数字の表し方が入れ替わる瞬間に腕が一瞬で回っていた。背後から制圧で 1 コマに肘が 24cm 飛んだ）
+const _sq1=new THREE.Quaternion(),_sq2=new THREE.Quaternion(),_se=new THREE.Euler();
+function slerpE(a,b,t){_sq1.setFromEuler(_se.set(a[0],a[1],a[2],'XYZ'));_sq2.setFromEuler(_se.set(b[0],b[1],b[2],'XYZ'));_sq1.slerp(_sq2,t);_se.setFromQuaternion(_sq1,'XYZ');return[_se.x,_se.y,_se.z];}
 function lerpV2(a,b,t){if(Array.isArray(a))return a.map((x,i)=>typeof x==='number'?x+(b[i]-x)*t:(t<.5?x:b[i]));if(typeof a==='number')return a+(b-a)*t;if(a&&typeof a==='object'){const o={};for(const k in a)o[k]=b&&k in b?lerpV2(a[k],b[k],t):a[k];for(const k in b)if(!(k in o))o[k]=b[k];return o;}return t<.5?a:b;}
 // keyframes: [[t,pose],...]; each pose inherits from the previous one
 // canonical foot: when the foot is flat or toe-down, express it by the toe-tip contact so interpolation never slides the sole
 function canonFoot(f){if(!f||f[4]==='toe'||f[4]==='ankle'||f[3]<0)return f;const g=footGeo();const z=f[4]==='heel'?g.heel:f[4]==='ball'?g.ball:(g.heel+g.ball)/2;const d=g.toe-z;return[f[0]+Math.sin(f[2])*d,f[1]+Math.cos(f[2])*d,f[2],f[3],'toe',f[5]||0,f[6]||0];}
+// 足の向きの値を「足首の位置」で表し直す（着き方の違うキーの間を、足首が連続に動くように補間するため）
+function footToAnkle(f){if(!f||f[4]==='ankle')return f;const A=ankleFor(new V3(f[0],f[5]||0,f[1]),footQ(f[2],f[3],f[6]||0),f[4]||'mid');return[A.x,A.z,f[2],f[3],'ankle',A.y,f[6]||0];}
 function KP(t,keys,ease=ss){let full=[];let acc={};for(const[k,p]of keys){acc={...acc,...p};if(acc.fL)acc.fL=canonFoot(acc.fL);if(acc.fR)acc.fR=canonFoot(acc.fR);full.push([k,acc]);}
- if(t<=full[0][0])return full[0][1];for(let i=0;i<full.length-1;i++){const[a,pa]=full[i],[b,pb]=full[i+1];if(t<=b){const r0=(t-a)/(b-a),u=ease(r0);const o=lerpV2(pa,pb,u);
+ // あとのキーで初めて出てくる値は、それより前のキーでは決まった初期値（DEF_POSE など）とみなして補間する
+ // （2026-11-28: 以前は区間の頭で一気にその値になり、手の向き・骨盤の傾き・頭の向きが 1 コマで飛んでいた。倒れる・乗り越える・正面から投げる・降ろして隠す）
+ {const DK={...DEF_POSE,fLw:0,fRw:0,yL:0,yR:0,lv:0};const all=new Set();for(const[,p]of full)for(const k in p)all.add(k);for(const e of full){let c=null;for(const k of all)if(!(k in e[1])&&k in DK){if(!c)c=e[1]={...e[1]};c[k]=Array.isArray(DK[k])?DK[k].slice():DK[k];}}}
+ if(t<=full[0][0])return full[0][1];for(let i=0;i<full.length-1;i++){const[a,pa]=full[i],[b,pb]=full[i+1];if(t<=b){const r0=(t-a)/(b-a),u=ease(r0);
+   // 足の着き方（つま先・かかと・足首など）が違うキーの間は、両方を足首の位置で表して補間する（以前は区間の真ん中で基準点が切り替わり、足と脚が 1 コマで 10〜18cm 飛んだ）
+   let qa=pa,qb=pb;for(const f of['fL','fR'])if(pa[f]&&pb[f]&&pa[f][4]!==pb[f][4]){if(qa===pa)qa={...pa};if(qb===pb)qb={...pb};qa[f]=footToAnkle(pa[f]);qb[f]=footToAnkle(pb[f]);}
+   const o=lerpV2(qa,qb,u);
   // a foot whose contact point moves between keys is stepped (lifted), never slid along the floor
-  for(const f of['fL','fR'])if(pa[f]&&pb[f]&&!o.free){const d=Math.hypot(pb[f][0]-pa[f][0],pb[f][1]-pa[f][1])+.06*Math.abs(pb[f][2]-pa[f][2]);if(d>.012){o[f]=o[f].slice();o[f][5]=(o[f][5]||0)+Math.min(.045,.02+d*.3)*Math.sin(Math.PI*Math.min(1,r0*1.05));}}
+  for(const f of['fL','fR'])if(qa[f]&&qb[f]&&!o.free){const d=Math.hypot(qb[f][0]-qa[f][0],qb[f][1]-qa[f][1])+.06*Math.abs(qb[f][2]-qa[f][2]);if(d>.012){o[f]=o[f].slice();o[f][5]=(o[f][5]||0)+Math.min(.045,.02+d*.3)*Math.sin(Math.PI*Math.min(1,r0*1.05));}}
   return o;}}return full[full.length-1][1];}
 const DEF_POSE={h:.985,lean:.02,pry:0,prz:0,px:0,pz:0,fL:[.07,.01,.12,0,'mid'],fR:[-.07,-.01,-.12,0,'mid'],kL:[.15,0],kR:[-.15,0],ch:[0,0,0],nk:.02,hd:[-.02,0,0],
  aL:[.03,0,.08],aR:[.03,0,-.08],eL:-.2,eR:-.2,hL:[.08,0,0],hR:[.08,0,0],gL:.3,gR:.3,wL:0,wR:0,tL:[.15,.4,.15],tR:[-.15,.4,.15],pL:[.4,-.3,-1],pR:[-.4,-.3,-1],ext:1};
@@ -118,9 +134,9 @@ function solveP(s,P){const g=footGeo();s.fin=1;s.scroll=P.scroll||0;s.scrollX=P.
  const Rp=pelQ(s);const fw=new V3(0,0,1).applyQuaternion(Rp);
  leg3(s,'L',L.A,L.q,fw.clone().add(new V3(P.kL[0],P.kL[1]||0,0)));leg3(s,'R',R.A,R.q,fw.clone().add(new V3(P.kR[0],P.kR[1]||0,0)));
  {const mk=Math.min(s._knL.y,s._knR.y);if(mk<.032){s.py+=.032-mk;leg3(s,'L',L.A,L.q,fw.clone().add(new V3(P.kL[0],P.kL[1]||0,0)));leg3(s,'R',R.A,R.q,fw.clone().add(new V3(P.kR[0],P.kR[1]||0,0)));}}
- s.chq=P.ch.slice();s.neck=[P.nk,0,0];s.head=P.lv?[-(P.lean+P.ch[0]+P.nk)+P.hd[0],P.hd[1]-(P.pry+P.ch[1])*P.lv,P.hd[2]]:P.hd.slice();
+ s.chq=P.ch.slice();s.neck=[P.nk,0,0];s.head=P.lv?[P.hd[0]-(P.lean+P.ch[0]+P.nk)*Math.min(1,P.lv),P.hd[1]-(P.pry+P.ch[1])*P.lv,P.hd[2]]:P.hd.slice();/* 頭を水平に保つ割合 lv は 0〜1 でなめらかに（以前は 0 か 1 かで切り替わった） */
  s.armExt=P.ext;for(const k of['L','R']){s['arm'+k]=P['a'+k].slice();s['fore'+k]=[P['e'+k],0,0];s['hand'+k]=P['h'+k].slice();s['grip'+k]=P['g'+k];
-  const w=P['w'+k];if(w>0){const r=arm3(s,k,new V3(...P['t'+k]),new V3(...P['p'+k]),P.ext);s['arm'+k]=lerpV2(s['arm'+k],r.arm,w);s['fore'+k]=lerpV2(s['fore'+k],r.fore,w);}
+  const w=P['w'+k];if(w>0){const r=arm3(s,k,new V3(...P['t'+k]),new V3(...P['p'+k]),P.ext);s['arm'+k]=w>=1?r.arm:slerpE(s['arm'+k],r.arm,w);s['fore'+k]=lerpV2(s['fore'+k],r.fore,w);}
   const fw=P['f'+k+'w'];if(fw>0){// world hand orientation: fingers along yaw on the ground plane, palm down
    const Qc=chestQW(s);const aw=Qc.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...s['arm'+k],'XYZ'))).multiply(new THREE.Quaternion().setFromAxisAngle(new V3(1,0,0),s['fore'+k][0]));
    const sg=k==='L'?1:-1;const Xw=new V3(0,sg,0),Yw=new V3(0,0,-1),Zw=new V3().crossVectors(Xw,Yw);const Qh=new THREE.Quaternion().setFromRotationMatrix(_m4.makeBasis(Xw,Yw,Zw));

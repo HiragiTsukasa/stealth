@@ -57,4 +57,18 @@ gb(RF,.022,.008,.37,steel,[0,.037,.345]);gb(RF,.006,.02,.03,steel,[0,.022,.515])
 # 銃口・排莢・右手・左手の位置を新しい形に合わせる。sz: 照準器をのぞく目の位置の基準（床尾からの距離。元は .23、照準器が 3cm 肩へ寄った）
 R("""rf:{g:RF,P:[-.1,.5,.05],muz:[0,.004,.99],ej:[-.026,.012,.33],""","""rf:{g:RF,P:[-.1,.5,.05],muz:[0,.004,.705],ej:[-.026,.012,.28],sz:.2,""")
 R("""R:{c:[-.004,-.07,.215],f:[0,-.3,1],pn:[1,0,0]},L:{c:[.004,-.032,.44],f:[-.45,0,.9],pn:[0,1,0]}}};""","""R:{c:[-.004,-.07,.185],f:[0,-.3,1],pn:[1,0,0]},L:{c:[.004,-.032,.37],f:[-.45,0,.9],pn:[0,1,0]}}};""")
+# くり返すモーションの戻り目（2026-11-28）: 最後の姿勢と最初の姿勢が違うモーション（壁に入る・乗り越える・制圧など）は、戻る瞬間にポンと切り替わっていた。
+# 最後の 0.5 秒（短いモーションは長さの 2 割）で、最初の姿勢へなめらかにつなぐ。小道具（人形など）は同じ間に小さくなって消え、始まりで大きくなって出る
+R("function runClip(id,t,s){const c=CLIPS[id];",
+"""function clipSeamW(c){return Math.min(.5,c.dur*.2);}
+function clipSeam(id){const c=CLIPS[id];if(c._seam!==undefined)return c._seam;const a=runClip0(id,0,S0()),z=runClip0(id,c.dur-1e-4,S0());let m=0;
+ for(const k in a){const va=a[k],vz=z[k];if(Array.isArray(va)&&Array.isArray(vz)){for(let i=0;i<va.length;i++)if(typeof va[i]==='number'&&typeof vz[i]==='number')m=Math.max(m,Math.abs(va[i]-vz[i])*(/^(t[LR]|p[LR]|gunP)$/.test(k)?5:1));}
+  else if(typeof va==='number'&&typeof vz==='number'&&k!=='scroll'&&k!=='scrollX')m=Math.max(m,Math.abs(va-vz)*(/^(rx|ry|rz|py|pxo|pzo)$/.test(k)?5:1));}
+ return c._seam=m>.15;}
+function clipSeamK(id,t){const c=CLIPS[id];if(!c||!c.loop||id==='pad'||!clipSeam(id))return 0;const W=clipSeamW(c),tc=t%c.dur;if(tc<c.dur-W)return 0;const u=(tc-(c.dur-W))/W;return u*u*(3-2*u);}
+function runClip(id,t,s){runClip0(id,t,s);const e=clipSeamK(id,t);if(e<=0)return s;const b=runClip0(id,0,S0());const o=blendS(s,b,e);
+ for(const k in o){if(typeof o[k]==='string'||o[k]==null||typeof s[k]==='string'||typeof s[k]==='boolean'){if(e<.5&&k in s)o[k]=s[k];}}for(const k in s)if(!(k in o))o[k]=s[k];Object.assign(s,o);return s;}
+function runClip0(id,t,s){const c=CLIPS[id];""")
+R("PROPS.fade=Math.min(1,PROPS.fade+dt*4);PROPS.g.scale.setScalar(GS*(.6+.4*PROPS.fade));",
+  "PROPS.fade=Math.min(1,PROPS.fade+dt*4);{const c=CLIPS[curM],e=clipSeamK(curM,mt);let sf=1;if(c&&c.loop&&c._seam&&curM!=='pad'){const tc=mt%c.dur,W=clipSeamW(c);sf=e>0?1-e:(mt>=c.dur&&tc<W?(u=>u*u*(3-2*u))(tc/W):1);}PROPS.g.scale.setScalar(Math.max(.001,GS*(.6+.4*PROPS.fade)*sf));PROPS.g.visible=sf>.01;}")
 open('dist/disguise-v26.html','w').write(s);print('ok',len(s))

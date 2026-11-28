@@ -79,7 +79,7 @@ const ventWall2=P=>{const c=0x6b6f78,z=.6/GS,ow=.62/GS,oh=.66/GS;bx(P.g,2.4/GS,(
  P.g.children[P.g.children.length-1].position.y=oh+(.8/GS)/2;bx(P.g,(2.4/GS-ow)/2,oh,.1/GS,-(ow/2+(2.4/GS-ow)/4),oh/2,z,c);bx(P.g,(2.4/GS-ow)/2,oh,.1/GS,(ow/2+(2.4/GS-ow)/4),oh/2,z,c);
  const g=pmat(0x3a3d44,.6);bx(P.g,ow,.02/GS,.6/GS,0,.01/GS,z+.35/GS,g);bx(P.g,.02/GS,oh,.6/GS,-ow/2,oh/2,z+.35/GS,g);bx(P.g,.02/GS,oh,.6/GS,ow/2,oh/2,z+.35/GS,g);bx(P.g,ow,.02/GS,.6/GS,0,oh,z+.35/GS,g);
  const gr=bx(P.g,ow*.95,oh*.95,.015/GS,ow*.55,oh/2,z-.06/GS,0x4a4e55);gr.rotation.y=-1.2;};
-C2('vent_in',{dur:7,flip:1,props:ventWall2,mod:(t,P)=>{if(t>3.6){const u=t-3.6;crawlMod(u,P,u*.16/(.6*1.8));}},
+C2('vent_in',{dur:7,flip:1,props:ventWall2,mod:(t,P)=>{if(t>3.6){const u=t-3.6;/* はい始めは 0.5 秒かけてほふく前進の形へ（2026-11-28: 以前は 3.6 秒で手足が 1 コマに 5〜13cm 飛んだ） */const Q={...P};crawlMod(u,Q,u*.16/(.6*1.8));const w=Math.min(1,u/.5),e=w*w*(3-2*w);Object.assign(P,lerpV2(P,Q,e));}},
  k:[[0,{}],[.6,{}],[1.3,{...CRCH}],[2.0,{...CRCH,h:.42,lean:.95,fL:[.07,.11,.12,.6,'toe'],fR:[-.07,.09,-.12,.6,'toe'],wL:1,wR:1,tL:[.12,.03,.32],tR:[-.12,.03,.32],pL:[.6,-.4,-.4],pR:[-.6,-.4,-.4],nk:-.4,lv:0,hd:[-.1,0,0],fLw:1,fRw:1}],
   [2.5,{h:.36,lean:1.15,fL:[.08,-.22,.2,1.0,'toe',.07],fR:[-.08,-.22,-.2,1.0,'toe',.07],free:1}],[3.0,{...PRN}],[3.6,{...PRN,h:.32}],[7,{}]]});
 
