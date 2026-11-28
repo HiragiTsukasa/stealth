@@ -1,7 +1,23 @@
 # 壁の端でのぞいたあとのカメラ 案の比較ページ（ゲームそのものに、案の切り替えと自動の実演を重ねる）
 # dist/posture-proto.html を読むので、build3.py → build_pp.py のあとに実行する
-# ゲームのソースは変えず、このページの中だけで「端の画角を離れたあとの普段のカメラの向き」を案ごとに決める
+# ゲームのソースは変えず、このページの中だけで「端の画角（とくにのぞいて離したあと）」と「端を離れたあとの普段のカメラの向き」を案ごとに変える
 s=open('dist/posture-proto.html').read()
+def G(a,b):
+    global s;assert s.count(a)==1,a;s=s.replace(a,b)
+# このページの中だけで、端の画角の作りを案ごとに変える（PKO.v が案）。src/js/cammodes.js は変えない
+# A 今のまま / B 端の画角なし（のぞく間だけ回り込み、離すと端に着く前のカメラへ）/ C 端の画角を壁から 1.3m 離す / D のぞいたカメラを端にいる間は残す
+G("const HY=W.low?.55:.85,LY=W.low?-.25:-.1;","const HY=(W.low?.55:.85)+(PKO.v==='C'?.25:0),LY=W.low?-.25:-.1;")
+G("const cb=2.6,cn=.22,lf=.75,ln=W.low?-.16:-.3;","const cb=PKO.v==='C'?2.1:2.6,cn=PKO.v==='C'?1.3:.22,lf=.75,ln=W.low?-.16:-.3;")
+G("const pq=W.peek;if(pq>.001){","if(PKO.v==='D')C.phold=Math.max(C.phold||0,W.peek);const pq=PKO.v==='D'?Math.max(W.peek,C.phold||0):PKO.v==='B'?(W.peek>.001?1:0):W.peek;if(pq>.001){")
+G("if(!WS){C.wOff+=","if(!WS)C.phold=0;if(!WS){C.wOff+=")
+G("pos=pos.clone().lerp(C.cp,C.cw);look=look.clone().lerp(C.cl,C.cw);C.fvc=62+12*W.peek;",
+  "{const pk=W.peek*W.peek*(3-2*W.peek);C.cwE=PKO.v==='B'?C.cw*pk:C.cw;}pos=pos.clone().lerp(C.cp,C.cwE);look=look.clone().lerp(C.cl,C.cwE);C.fvc=62+12*(PKO.v==='D'?Math.max(W.peek,C.phold||0):W.peek);")
+G("else C.cp=null;","else{C.cp=null;C.cwE=0;}")
+G("if(WS){const fx=C.cl.x-C.cp.x","if(WS&&PKO.v==='A'){const fx=C.cl.x-C.cp.x")
+G("(C.cw||0);if(Math.abs(camera.fov-FV)","(C.cwE??C.cw??0);if(Math.abs(camera.fov-FV)")
+G("&&!(C.cw>.5))","&&!((C.cwE??C.cw)>.5))")
+G("if(C.aw>.5||C.cw>.5)C.occV","if(C.aw>.5||(C.cwE??C.cw)>.5)C.occV")
+G("if((C.cw||0)>.5){C.wOff=","if((C.cwE??C.cw??0)>.5){C.wOff=")
 a="__padTo();frame();"
 assert s.count(a)==1
 inj=r"""
@@ -13,19 +29,19 @@ inj=r"""
  #pkph{position:fixed;left:50%;transform:translateX(-50%);top:calc(212px + env(safe-area-inset-top));z-index:50;padding:4px 12px;border-radius:12px;background:rgba(242,169,59,.92);color:#1b1b1b;font:600 12px -apple-system,"Hiragino Sans",sans-serif;transition:opacity .3s}
  #pstate{display:none!important}#wpG,#stG{display:none!important}`;document.head.appendChild(st);
  const bar=document.createElement('div');bar.id='pkbar';document.body.appendChild(bar);
- const S={v:'B',st:'stand',demo:1};
- const DESC={A:'<b>A 今のまま</b>（比べる用）：端の手前の木箱をよけて壁沿いへ回り込んだカメラと、端の画角の向き（壁に沿う向き）がそのまま残り、壁沿いに戻ると壁ぎわに張り付く',
-  B:'<b>B 自分のカメラに戻す</b>：壁に付いたときのカメラ（指で回したらその向き）を覚えておき、端を離れたら、また物をよけて回り込んだあとも、そこへなめらかに戻る',
-  C:'<b>C 端の向きを残して壁から離す</b>：端の画角の「壁に沿って端の方を見る」向きは残し、カメラを壁の外へ 40° 振り出す。肩越しに壁沿いを見通す形。物をよけたあとはこの向きへ戻る',
-  D:'<b>D 壁の正面へ</b>：端を離れたら、壁の正面（真横）から壁とキャラを見るカメラに。端に着く前のカメラに関係なく、いつも同じ。物をよけたあとはこの向きへ戻る'};
+ const S={v:'B',st:'stand',demo:1};window.PKO={v:S.v};
+ const DESC={A:'<b>A 今のまま</b>（比べる用）：端では壁の延長線上から見る画角。のぞいて離すとこの画角に戻る',
+  B:'<b>B のぞく前のカメラに戻す</b>：端でも画角を切り替えず、壁沿いと同じカメラのまま。のぞく間だけ角の向こうへ回り込み、離すと元のカメラへ戻る',
+  C:'<b>C 端の画角を壁から離す</b>：端の画角は残すが、カメラを壁から 1.3m 外・少し上へ。肩越しに端の方を見る。のぞいて離すとこの画角に戻る',
+  D:'<b>D のぞいたカメラのまま</b>：のぞいて離しても、端にいる間は角の向こうを映すカメラのまま。端を離れると元のカメラへ戻る'};
  const mk=(cls,items,key)=>{const r=document.createElement('div');r.className='row '+cls;items.forEach(([v,n])=>{const d=document.createElement('div');d.className='b';d.innerHTML=n;d.dataset.k=key;d.dataset.v=v;d.onclick=()=>{S[key]=v;apply(key);};r.appendChild(d);});bar.appendChild(r);};
- mk('r4',[['A','A 今のまま'],['B','B 自分の<br>カメラに戻す'],['C','C 端の向きで<br>壁から離す'],['D','D 壁の<br>正面へ']],'v');
+ mk('r4',[['A','A 今のまま'],['B','B のぞく前の<br>カメラに戻す'],['C','C 端の画角を<br>壁から離す'],['D','D のぞいた<br>カメラのまま']],'v');
  mk('r2',[['stand','立ち'],['crouch','しゃがみ']],'st');
  const desc=document.createElement('div');desc.className='d';bar.appendChild(desc);
  const phL=document.createElement('div');phL.id='pkph';document.body.appendChild(phL);
- const apply=(key)=>{bar.querySelectorAll('.b').forEach(d=>d.classList.toggle('on',S[d.dataset.k]===d.dataset.v));
+ const apply=(key)=>{bar.querySelectorAll('.b').forEach(d=>d.classList.toggle('on',S[d.dataset.k]===d.dataset.v));PKO.v=S.v;
   if(key==='st'){PAD.st=S.st;padRefresh();}
-  desc.innerHTML=DESC[S.v]+'<br>自動で 壁に張り付く → 壁沿いに端へ → のぞく → 離す → 壁沿いに戻る → 壁から離れる をくり返します（スティック・画面に触ると止まり、自分で操作できます）';};
+  desc.innerHTML=DESC[S.v]+'<br><small>自動で 張り付く → 端へ → のぞく → <b>離す（ここが案ごとに違う）</b> → 壁沿いに戻る → 離れる をくり返します。触ると止まります</small>';};
 
  // ---------- 案ごとのカメラ（ゲームのカメラのあとで、普段のカメラの向き C.yaw だけを決める） ----------
  // B〜D は、壁際（立ちの張り付き・しゃがみ壁際・角で構える）にいる間「戻る向き」C.pref を持つ:
@@ -46,11 +62,11 @@ inj=r"""
   if(!wall){C.pref=null;yLast=null;return;}
   const endNow=!!((COV.on&&covEndCs())||(CW.on&&CW.end)||(window.CA&&CA.on));
   if(C.pref==null)C.pref=y0;
-  if(yLast!=null&&Math.abs(wrapA(y0-yLast))>1e-6&&!(C.cw>.5))C.pref=y0;/* 前のフレームで決めた向きから変わっていれば、指で回した */
+  if(yLast!=null&&Math.abs(wrapA(y0-yLast))>1e-6&&!((C.cwE??C.cw)>.5))C.pref=y0;/* 前のフレームで決めた向きから変わっていれば、指で回した */
   const E=wallEndF(),W=COV.on?COV:CW.on?CW:null;
-  if(endNow&&W&&E&&S.v!=='B'){const n=W.n;if(S.v==='D')C.pref=Math.atan2(n[0],n[1]);else{const a=40*Math.PI/180;C.pref=Math.atan2(-E[0]*Math.cos(a)+n[0]*Math.sin(a),-E[1]*Math.cos(a)+n[1]*Math.sin(a));}}
-  if(endNow||(C.cw>.02&&pathClear(y0,C.pref,C)))C.yaw=y0+wrapA(C.pref-y0)*(1-Math.exp(-dt*4));/* 端の画角の間は、ゲームが普段のカメラを端の向きへ回す分を打ち消して、戻る向きへ回す */
-  else if(pathClear(C.yaw,C.pref,C))C.yaw+=wrapA(C.pref-C.yaw)*(1-Math.exp(-dt*2.5));
+  if(false){const n=W.n;if(S.v==='D')C.pref=Math.atan2(n[0],n[1]);else{const a=40*Math.PI/180;C.pref=Math.atan2(-E[0]*Math.cos(a)+n[0]*Math.sin(a),-E[1]*Math.cos(a)+n[1]*Math.sin(a));}}
+  if((C.cwE??C.cw)>.5)C.yaw=y0+wrapA(C.pref-y0)*(1-Math.exp(-dt*4));/* 端の画角で普段のカメラが隠れている間は、戻る向きへ回しておく */
+  else if(pathClear(C.yaw,C.pref,C))C.yaw+=wrapA(C.pref-C.yaw)*(1-Math.exp(-dt*2.5));/* 見えている間は、さえぎられないときだけなめらかに戻す */
   yLast=C.yaw;};
 
  // ---------- 自動の実演 ----------
@@ -60,11 +76,11 @@ inj=r"""
  document.getElementById('stk').addEventListener('pointerdown',stop);canvas.addEventListener('pointerdown',stop);
  const on=()=>COV.on||CW.on,pk=()=>COV.on?COV.peek:(CW.ep||0),atEnd=()=>(COV.on&&covEnd())||(CW.on&&CW.end);
  // [ラベル, 続ける条件, 倒す向き（ワールド）, 最長の秒]
- const PH=[['壁に張り付く',()=>!on(),[1,0],8],['',()=>false,null,1.5],['壁沿いに端へ → のぞく',()=>pk()<.9,[0,1],12],['のぞく',()=>false,'hold',2.2],['離す',()=>false,null,2.2],
-  ['壁沿いに戻る',()=>true,[0,-1],1.3],['',()=>false,null,2.4],['壁から離れる',()=>on()||pt<1.3,[-1,0],6],['',()=>false,null,2.4]];
+ const PH=[['壁に張り付く',()=>!on(),[1,0],8],['',()=>false,null,1.5],['壁沿いに端へ → のぞく',()=>pk()<.9,[0,1],12],['のぞく',()=>false,'hold',2.2],['離す（ここが案ごとに違う）',()=>false,null,4],
+  ['壁沿いに戻る',()=>true,'down',1.3],['',()=>false,null,2.4],['壁から離れる',()=>on()||pt<1.3,[-1,0],6],['',()=>false,null,2.4]];
  setInterval(()=>{if(!S.demo)return;const dt=.05;pt+=dt;const[lab,cond,w,max]=PH[ph];phL.textContent=lab||PH[(ph+PH.length-1)%PH.length][0];phL.style.opacity=1;
   if(ph===0&&!on()&&TPS.pos.distanceTo(new THREE.Vector3(2.2,0,8))>3.5){TPS.pos.set(2.2,0,8);}
-  if(w==='hold'){}else if(w){if(!dir||!on())dir=stick(w,.7);/* 壁へ向かう・離れる間は人と同じく画面を見て向きを直す。壁沿いでは指を動かさない */[PAD.sx,PAD.sy,PAD.m]=dir;}else{PAD.sx=PAD.sy=PAD.m=0;dir=null;}
+  if(w==='hold'){}else if(w==='down'){[PAD.sx,PAD.sy,PAD.m]=[0,.7,.7];/* 端では「端の向きが画面の上」なので、戻るときは画面の下へ倒す（人の操作と同じ） */}else if(w){if(!dir||!on())dir=stick(w,.7);/* 壁へ向かう・離れる間は人と同じく画面を見て向きを直す。壁沿いでは指を動かさない */[PAD.sx,PAD.sy,PAD.m]=dir;}else{PAD.sx=PAD.sy=PAD.m=0;dir=null;}
   if(pt>max||(w&&w!=='hold'&&!cond())){ph=(ph+1)%PH.length;pt=0;if(PH[ph][2]!=='hold')dir=null;if(ph===0&&on())ph=1;}},50);
  window.__pkS=S;window.__pkPh=()=>ph;window.__pkDbg=()=>[+((__camC.pref??NaN)*57.3).toFixed(0),+(__camC.yaw*57.3).toFixed(0),+(__camC.cw||0).toFixed(2),!!((COV.on&&covEndCs())||(CW.on&&CW.end)||(window.CA&&CA.on))];setTimeout(()=>apply('v'),100);}
 """
