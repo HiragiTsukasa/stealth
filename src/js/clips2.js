@@ -64,7 +64,7 @@ C2('lowcover',{dur:5,props:P=>{bx(P.g,.75/GS,.6/GS,.29/GS,0,.3/GS,.33/GS,0x7a5c3
 // locker behind the character: turn, open, turn back, step in backwards, door shuts, wait, door opens, step out
 {const LZ=-.355,stepL=(t,z,lift)=>[.07,z,.12,0,'mid',lift||0],stepR=(t,z,lift)=>[-.07,z,-.12,0,'mid',lift||0];
  C2('locker',{dur:7,props:P=>{const c=0x5d6b7a,z=LZ/GS,w=.5/GS,d=.42/GS,h=1.3/GS;bx(P.g,w,h,.03/GS,0,h/2,z-d/2,c);bx(P.g,.03/GS,h,d,-w/2,h/2,z,c);bx(P.g,.03/GS,h,d,w/2,h/2,z,c);bx(P.g,w,.03/GS,d,0,h,z,c);
-  const dg=new THREE.Group();dg.position.set(-w/2,0,z+d/2);P.g.add(dg);bx(dg,w,h-.02/GS,.02/GS,w/2,h/2,0,c);for(let i=0;i<4;i++)bx(dg,w*.55,.012/GS,.012/GS,w/2,h*.8+i*.04/GS,.015/GS,0x3a434d);P.door=dg;},
+  const dg=new THREE.Group();dg.position.set(-w/2,0,z+d/2);P.g.add(dg);bx(dg,w,h-.02/GS,.02/GS,w/2,h/2,0,c);for(let i=0;i<4;i++)bx(dg,w*.55,.012/GS,.012/GS,w/2,h*.8+i*.04/GS,.015/GS,0x3a434d);P.door=dg;window.__PD=P;},
   upd:(t,P)=>{P.door.rotation.y=K([[0,0],[1.5,0],[1.9,-1.9],[3.2,-1.9],[3.6,0],[4.6,0],[5.0,-1.9],[6.2,-1.9],[6.6,0],[7,0]],t);},
   k:[[0,{pry:0}],[.3,{pry:.3,fR:[-.02,.06,1.2,0,'mid',.03]}],[.5,{pry:.9,fR:[-.02,.06,1.4,0,'mid']}],[.75,{pry:1.6,fL:[.02,-.07,2.2,0,'mid',.03]}],[1.0,{pry:2.6,fL:[.0,-.07,3.0,0,'mid']}],[1.2,{pry:3.14,fR:[.07,.01,3.26,0,'mid',.03]}],[1.35,{fR:[.07,.01,3.26,0,'mid'],fL:[-.07,-.01,3.02,0,'mid']}],
    [1.55,{wR:1,tR:[.18,.5,-.3],pR:[-.2,-.5,1],hR:[0,-.6,0]}],[1.95,{tR:[.05,.48,-.1],lean:-.02}],[2.2,{wR:0}],
@@ -90,7 +90,7 @@ C2('vent',{dur:1.8,props:P=>{const c=0x8a8f98,H=.68/GS,Wd=.7/GS;bx(P.g,Wd,.03/GS
 // door: hand on the knob, ease it open a crack, lean in and look through, close it again
 {const KN=()=>[W2(.45-.82),W2(1.0)*.0+.48,W2(.55-.07)];
  C2('door',{dur:5,flip:1,props:P=>{const c=0x6b6f78,z=.32/GS;bx(P.g,.5/GS,1.4/GS,.08/GS,-.55/GS,.7/GS,z,c);bx(P.g,.5/GS,1.4/GS,.08/GS,.55/GS,.7/GS,z,c);bx(P.g,.6/GS,.12/GS,.08/GS,0,1.34/GS,z,c);
-  const dg=new THREE.Group();dg.position.set(.3/GS,0,z);P.g.add(dg);bx(dg,.6/GS,1.28/GS,.03/GS,-.3/GS,.64/GS,0,0x8a6a48);cyl(dg,.012/GS,.07/GS,-.54/GS,.48/GS,-.035/GS,0x999999,[PI/2,0,0]);P.door=dg;},
+  const dg=new THREE.Group();dg.position.set(.3/GS,0,z);P.g.add(dg);bx(dg,.6/GS,1.28/GS,.03/GS,-.3/GS,.64/GS,0,0x8a6a48);cyl(dg,.012/GS,.07/GS,-.54/GS,.48/GS,-.035/GS,0x999999,[PI/2,0,0]);P.door=dg;window.__PD=P;},
   upd:(t,P)=>{P.door.rotation.y=K([[0,0],[1.1,0],[1.9,-.42],[3.6,-.42],[4.3,0],[5,0]],t);},
   mod:(t,P)=>{const a=K([[0,0],[1.1,0],[1.9,-.42],[3.6,-.42],[4.3,0],[5,0]],t);const hx=.3-.54*Math.cos(a)-.035*Math.sin(a),hz=.32+.54*Math.sin(a)-.035*Math.cos(a);P.tR=[hx,.47,hz-.05];P.pz=Math.min(0,(hz-.05)-.22)*.5;},
   k:[[0,{fL:[.07,.04,.12,0,'mid'],fR:[-.07,.02,-.12,0,'mid']}],[.5,{}],[1.0,{wR:1,pR:[-.6,-.5,-.4],hR:[0,-.6,0],gR:.7,lean:.05}],[1.9,{lean:.16,pry:.12,px:-.09,ch:[.06,.2,0],nk:.06,hd:[-.12,.5,.18],fL:[.07,.04,.12,0,'toe']}],
@@ -442,3 +442,19 @@ function hgAtEye(s,r){const G=GUN.hg;const ext=Math.max(1,.85/PROP.arms);s.armEx
 // 通気口の専用モーション（通気口に入る・中をほふく）は外す（2026-11-28 Shuji「どうせ匍匐でしか行けないから専用のはいらない。要は激狭の場所なだけ」）。
 // 通気口は「伏せでしか通れない狭い場所」として、ふつうのほふく前進で進む
 for(const id of['vent_in','vent']){const i=MOTIONS.findIndex(m=>m.id===id);if(i>=0)MOTIONS.splice(i,1);delete CLIPS[id];}
+// ===== ドアを少し開けて覗く 案（2026-11-28 Shuji「まだ覗いていない。難しいなら案出して」） =====
+// ドアは手前（プレイヤー側）へ開く。隙間はドアの取っ手側の端と左の柱の間（-x 側）。3 頭身は頭が大きい（直径 約 .36）ので、
+// 頭が通るまでドアを開け、顔が壁の面（z=.32）より向こうへ出るよう、体ごと隙間へ寄せる
+function doorProps(P){const c=0x6b6f78,z=.32/GS;bx(P.g,.5/GS,1.4/GS,.08/GS,-.55/GS,.7/GS,z,c);bx(P.g,.5/GS,1.4/GS,.08/GS,.55/GS,.7/GS,z,c);bx(P.g,.6/GS,.12/GS,.08/GS,0,1.34/GS,z,c);
+ const dg=new THREE.Group();dg.position.set(.3/GS,0,z);P.g.add(dg);bx(dg,.6/GS,1.28/GS,.03/GS,-.3/GS,.64/GS,0,0x8a6a48);cyl(dg,.012/GS,.07/GS,-.54/GS,.48/GS,-.035/GS,0x999999,[PI/2,0,0]);P.door=dg;window.__PD=P;}
+const DOORV={
+ A:{name:'ドアを開けて覗く 案A 柱に隠れて片目で覗く',ang:-.9,k:[[1.9,{lean:.22,px:-.3,pz:.05,h:.97,prz:-.12,ch:[.06,0,-.12],nk:.04,hd:[-.1,.15,-.15],fL:[-.22,.1,.1,0,'mid'],fR:[-.38,-.06,-.12,.3,'toe'],wL:1,tL:[-.34,.6,.26],pL:[.6,-.4,-.4],gL:.6}],[3.5,{hd:[-.1,.3,-.15]}]]},
+ B:{name:'ドアを開けて覗く 案B しゃがんで低い所から覗く',ang:-1.0,k:[[1.9,{...CRCH,lean:.55,px:-.1,pz:.1,h:.6,ch:[.08,0,0],nk:-.05,hd:[-.1,.1,0],lv:1,fL:[-.02,.14,.1,.3,'toe'],fR:[-.18,-.04,-.12,.3,'toe'],wL:1,tL:[-.28,.32,.3],pL:[.6,-.4,-.4],gL:.6}],[3.5,{hd:[-.1,.3,0]}]]},
+ C:{name:'ドアを開けて覗く 案C 半身を入れて覗く',ang:-1.3,k:[[1.9,{lean:.2,px:-.12,pz:.24,h:.97,ch:[.06,0,0],pry:-.25,nk:.05,hd:[-.1,.35,0],fL:[-.04,.32,.1,0,'mid'],fR:[-.2,.06,-.1,.3,'toe'],wL:1,tL:[-.3,.68,.34],pL:[.6,-.4,-.4],gL:.6}],[3.5,{hd:[-.1,.6,0]}]]}};
+for(const[v,D]of Object.entries(DOORV)){const id='door_'+v;const A=t=>K([[0,0],[1.1,0],[1.9,D.ang],[3.6,D.ang],[4.3,0],[5,0]],t);
+ clip(id,'遮蔽・隠密',D.name,{dur:5,flip:1});addMotionAfter(v==='A'?'door':'door_'+String.fromCharCode(v.charCodeAt(0)-1),id,'遮蔽・隠密',D.name);
+ C2(id,{dur:5,flip:1,props:doorProps,upd:(t,P)=>{P.door.rotation.y=A(t);},
+  mod:(t,P)=>{const a=A(t);const hx=.3-.54*Math.cos(a)-.035*Math.sin(a),hz=.32+.54*Math.sin(a)-.035*Math.cos(a);const w=t<1.0?ss(t/1.0):t<4.3?1:1-ss((t-4.3)/.3);P.wR=w;P.tR=[hx,.47,hz-.05];P.pR=[-.6,-.5,-.4];P.hR=[0,-.6,0];P.gR=.7;},
+  k:[[0,{fL:[.07,.04,.12,0,'mid'],fR:[-.07,.02,-.12,0,'mid']}],[.5,{}],[1.0,{lean:.05}],...D.k,[4.2,{lean:.05,pry:0,px:0,pz:0,h:.985,ch:[0,0,0],nk:.02,hd:[0,0,0],wL:0,fL:[.07,.04,.12,0,'mid'],fR:[-.07,.02,-.12,0,'mid']}],[5,{}]]});}
+// 双眼鏡を覗く は使わない（2026-11-28 Shuji「双眼鏡モーション、削除。使わない」）
+{const i=MOTIONS.findIndex(m=>m.id==='bino');if(i>=0)MOTIONS.splice(i,1);delete CLIPS.bino;}

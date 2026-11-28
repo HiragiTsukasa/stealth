@@ -32,6 +32,10 @@ FIX={
  'prone_hg_A':'伏せ撃ち（拳銃）の案A: 両ひじを床に付けて前腕で銃を目の高さへ（ひじは約 100°曲がる）',
  'prone_hg_B':'伏せ撃ち（拳銃）の案B: 腕を前へ、ひじは外へ軽く曲げ、手は床すれすれ、頭を腕の間へ下げる',
  'prone_hg_C':'伏せ撃ち（拳銃）の案C: ロールオーバー。右半身を下に横向き、左ひざを曲げて前へ、銃は横に傾ける',
+ 'prone_hg_AB':'A（両ひじを床に付けて支える）と B（胸を低く、腕を前へ）を合わせた形。ひじは約 90°曲がって床に付き、銃は床から少し上、頭は腕の後ろへ下げる',
+ 'door_A':'案A 柱に隠れて片目で覗く: 体は左の柱の陰、頭だけ横へ傾けて隙間から顔を半分出す',
+ 'door_B':'案B しゃがんで低い所から覗く: しゃがんで隙間の前へ寄り、低い位置から顔を出す',
+ 'door_C':'案C 半身を入れて覗く: ドアを大きめに開け、片足を踏み入れて頭と肩を隙間へ入れる',
  'turn_crouch':'回るほど首が逆にねじれて頭が真後ろを向き、上体も横倒しになっていた',
  }
 inj=r"""
@@ -113,4 +117,12 @@ s=s.replace(a,inj+a)
 import re
 s=re.sub(r"<title>[^<]*</title>","<title>モーション一覧</title>",s,count=1)
 open('dist/review-motions.html','w').write(s);print('ok')
+# 今回直したものだけのページ（2026-11-28 Shuji「一覧じゃなくて、今回直したものだけをピックアップして見せて、これは今後も」）。
+# 回ごとに RECENT を書きかえる
+RECENT=['door_A','door_B','door_C','prone_hg_AB']
+c=s.replace("const list=MOTIONS.filter(m=>m.id!=='pad')","const list=MOTIONS.filter(m=>__RECENT__.includes(m.id))".replace('__RECENT__',json.dumps(RECENT)),1)
+c=c.replace("setTimeout(()=>pick('idle'),200);}","setTimeout(()=>pick(__F__),200);}".replace('__F__',json.dumps(RECENT[0])),1)
+c=c.replace('<div class="k">モーション一覧</div>','<div class="k">今回直したモーション</div>',1)
+c=re.sub(r"<title>[^<]*</title>","<title>今回直したモーション</title>",c,count=1)
+open('dist/review-changes.html','w').write(c);print('ok changes')
 
