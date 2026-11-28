@@ -10,7 +10,8 @@ const camF=(cam,tgtV)=>{const fx=tgtV.x-cam.position.x,fz=tgtV.z-cam.position.z,
 const stickW=f=>{const r=[-f[1],f[0]];return[f[0]*(-PAD.sy)+r[0]*PAD.sx,f[1]*(-PAD.sy)+r[1]*PAD.sx];};
 // 壁の端で、端へ向かう向き（世界）。端でないときは null
 function wallEndF(){if(COV.on){const ce=covEndCs();return ce?[COV.t[0]*ce,COV.t[1]*ce]:null;}if(CW.on&&CW.end)return[CW.t[0]*CW.dir,CW.t[1]*CW.dir];return null;}
-function wallStick(){if(PAD.m<=STICK_ON||WALL.mode==='free'){WALL.lf=null;return stickW(WALL.cf);}if(!WALL.lf)WALL.lf=wallEndF()||WALL.cf;return stickW(WALL.lf);}
+// 倒し始めたときのカメラ基準を、指を離すまで保つ。壁の端でも同じ（2026-11-28: 端の画角をやめてカメラが壁の正面のままになったので、「端へ向かう向きが画面の上」もやめた）
+function wallStick(){if(PAD.m<=STICK_ON||WALL.mode==='free'){WALL.lf=null;return stickW(WALL.cf);}if(!WALL.lf)WALL.lf=WALL.cf.slice();return stickW(WALL.lf);}
 // 壁に入った瞬間: 押し込んでいる指はそのまま（カメラ基準）で読み続ける
 const wallLatch=()=>{WALL.lf=PAD.m>STICK_ON?WALL.cf.slice():null;};
 // スティックの壁沿いの成分（lat）と壁から離れる成分（away）。倒した量は1回だけ掛ける（以前は2回掛けていて、7割倒しても離れられなかった）

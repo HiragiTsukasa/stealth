@@ -11,7 +11,7 @@ window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back
  C.wOff=0;C.wUp=0;canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,id:e.pointerId,yaw:C.yaw,elev:C.elev,wo:C.wOff,wu:C.wUp};});
  addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const m=MODES[CAMMODE];if(m.fixed)return;
  /* 角で構えている間は、ドラッグで狙う（横: 狙いの向き、縦: 上下） */const ddx=e.clientX-drag.lx,ddy=e.clientY-drag.ly;drag.lx=e.clientX;drag.ly=e.clientY;if(window.CA&&CA.on&&!CA.ret&&PAD.band==='caim'){caAimDrag(ddx,ddy);drag.yaw=C.yaw;drag.x=e.clientX;return;}
- if((C.cw||0)>.5){C.wOff=Math.max(-.45,Math.min(.45,drag.wo-(e.clientX-drag.x)*.006));C.wUp=Math.max(-.25,Math.min(.45,drag.wu+(e.clientY-drag.y)*.004));return;}C.yaw=drag.yaw-(e.clientX-drag.x)*.008;C.manual=1.5;});
+ if((C.cwE||0)>.5){C.wOff=Math.max(-.45,Math.min(.45,drag.wo-(e.clientX-drag.x)*.006));C.wUp=Math.max(-.25,Math.min(.45,drag.wu+(e.clientY-drag.y)*.004));return;}C.yaw=drag.yaw-(e.clientX-drag.x)*.008;C.manual=1.5;if(C.pref!=null)C.pref=C.yaw;});
  addEventListener('pointerup',e=>{if(drag&&e.pointerId===drag.id)drag=null;});
  const camOccF=(p,P,ty)=>{let f=1;for(const oy of[.15,-.25]){const o=new THREE.Vector3(P.x,ty+oy,P.z),d=p.clone().sub(o);
      for(const b of TPS.boxes){if(b.h<.2)continue;let t0=0,t1=1,ok=true;for(const[a0,a1,oa,da]of[[b.x0,b.x1,o.x,d.x],[0,b.h,o.y,d.y],[b.z0,b.z1,o.z,d.z]]){
@@ -29,6 +29,16 @@ window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back
    const want=H+Math.PI;const d=Math.atan2(Math.sin(want-C.yaw),Math.cos(want-C.yaw));let step=d*(1-Math.exp(-dt*C.fr));
    let blk=false;if(!aiming&&Math.abs(step)>1e-5){const bp=y=>new THREE.Vector3(P.x+Math.sin(y)*C.dist,C.ty+C.up,P.z+Math.cos(y)*C.dist);blk=camOccF(bp(C.yaw+step*3),P,C.ty)<1&&camOccF(bp(C.yaw),P,C.ty)>=1;}
    C.fg=(C.fg??1)+((blk?0:1)-(C.fg??1))*(1-Math.exp(-dt*8));C.yaw+=step*C.fg;}
+  // 壁際（立ちの張り付き・しゃがみ壁際・角で構える）の「戻る向き」C.pref（決定 2026-11-28 案B「のぞく前のカメラに戻す」）:
+  // 壁に付いたときのカメラの向き（指で回したらその向き）。のぞいている間は裏で普段のカメラをこの向きに保ち、離すとこのカメラへ戻る。
+  // 物をよけて回り込んだあとも、戻る向きまでの間がさえぎられなくなったら、なめらかに戻る（以前は、よけた向き＝壁沿いのまま戻らず、壁ぎわに張り付いた）
+  {const wallOn=COV.on||CW.on||!!(window.CA&&CA.on);
+   if(!wallOn)C.pref=null;
+   else{if(C.pref==null)C.pref=C.yaw;const d=Math.atan2(Math.sin(C.pref-C.yaw),Math.cos(C.pref-C.yaw));
+    const clr=y=>camOccF(new THREE.Vector3(P.x+Math.sin(y)*C.dist,C.ty+C.up,P.z+Math.cos(y)*C.dist),P,C.ty)>=1;
+    const pathClear=()=>{const n=Math.max(1,Math.ceil(Math.abs(d)/(8*Math.PI/180)));for(let k=1;k<=n;k++)if(!clr(C.yaw+d*k/n))return false;return true;};
+    if((C.cwE||0)>.5)C.yaw+=d*(1-Math.exp(-dt*4));/* のぞきのカメラで隠れている間 */
+    else if(Math.abs(d)>1e-4&&!drag&&pathClear())C.yaw+=d*(1-Math.exp(-dt*2.5));}}
   const f=new THREE.Vector3(-Math.sin(C.yaw),0,-Math.cos(C.yaw));const right=new THREE.Vector3(-f.z,0,f.x);
   const tgt=new THREE.Vector3(P.x,C.ty,P.z).addScaledVector(right,C.side);
   let pos;if(m.elev!==undefined&&!(aiming&&m.aim)){pos=tgt.clone().addScaledVector(f,-C.dist*Math.cos(C.elev)).add(new THREE.Vector3(0,C.dist*Math.sin(C.elev),0));}
@@ -57,7 +67,7 @@ window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back
    pos=pos.clone().lerp(C.ap,C.aw);look=tgt.clone().lerp(C.al,C.aw);}else{C.ap=null;}
   // wall cover: camera slides to a view along the wall from behind the shoulder, swinging round the corner when peeking
   // 立ちの張り付き / しゃがみ壁際 のどちらでも同じカメラワーク（しゃがみは高さだけ低く）
-  // 張り付き中は自由視点。壁の端にいるときだけ、端を向いた画角に固定（その中で少しだけ動かせる）
+  // 張り付き中は自由視点。壁の端でも画角は切り替えず、のぞいている間だけ角の向こうへ回り込む（決定 2026-11-28 案B。以前は端で壁の延長線上の画角に固定し、のぞいて離すとそこへ戻って壁ぎわに張り付いた）
   const ceS=(window.COV&&COV.on&&window.covEndCs)?covEndCs():0;
   const WS=ceS?{t:COV.t,n:COV.n,cs:ceS,side:COV.side,peek:COV.peek,ax:COV.ax,a0:COV.a0,a1:COV.a1,face:COV.face,low:0}
    :(window.CW&&CW.on&&CW.end)?{t:CW.t,n:CW.n,cs:CW.dir,side:CW.dir,peek:CW.ep,ax:CW.ax,a0:CW.a0,a1:CW.a1,face:CW.face,low:1}:null;
@@ -71,7 +81,7 @@ window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back
    const cp=new THREE.Vector3(P.x-t[0]*cs*cb+n[0]*cn,C.ty+HY,P.z-t[1]*cs*cb+n[1]*cn);
    const cl=new THREE.Vector3(P.x+t[0]*cs*lf-n[0]*ln,C.ty+LY,P.z+t[1]*cs*lf-n[1]*ln);
    // のぞき込み: 壁の端を軸にカメラが前方へ回り込み、壁の向こう側（隠れている側）を映す。キャラは画面の端
-   const pq=W.peek;if(pq>.001){const E=[t[0]*W.side,t[1]*W.side];const tAx=W.ax==='x'?t[0]:t[1];const endA=W.side*tAx>0?W.a1:W.a0;
+   const pq=W.peek>.001?1:0;if(pq>.001){const E=[t[0]*W.side,t[1]*W.side];const tAx=W.ax==='x'?t[0]:t[1];const endA=W.side*tAx>0?W.a1:W.a0;
     const K=W.ax==='x'?[endA,W.face]:[W.face,endA];
     const at=(e,m)=>[K[0]+E[0]*e+n[0]*m,K[1]+E[1]*e+n[1]*m];
     const c=at(PEEKCAM.e,PEEKCAM.n),l=at(PEEKCAM.le,PEEKCAM.ln);
@@ -80,22 +90,22 @@ window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back
    // 端の画角の中での調整: 横はキャラを中心に左右へ回す、縦は高さ
    {const Pc=new THREE.Vector3(P.x,0,P.z),ax=new THREE.Vector3(0,1,0);cp.sub(Pc).applyAxisAngle(ax,C.wOff).add(Pc);cl.sub(Pc).applyAxisAngle(ax,C.wOff).add(Pc);cp.y+=C.wUp;cl.y+=C.wUp*.3;}
    if(!C.cp){C.cp=cp.clone();C.cl=cl.clone();}const kk=1-Math.exp(-dt*6);C.cp.lerp(cp,kk);C.cl.lerp(cl,kk);
-   pos=pos.clone().lerp(C.cp,C.cw);look=look.clone().lerp(C.cl,C.cw);C.fvc=62+12*W.peek;
-   if(WS){const fx=C.cl.x-C.cp.x,fz=C.cl.z-C.cp.z,want=Math.atan2(-fx,-fz);C.yaw+=Math.atan2(Math.sin(want-C.yaw),Math.cos(want-C.yaw))*kk*.5*C.cw;}}
-  else C.cp=null;
+   {const pk=W.peek*W.peek*(3-2*W.peek);C.cwE=C.cw*pk;}pos=pos.clone().lerp(C.cp,C.cwE);look=look.clone().lerp(C.cl,C.cwE);C.fvc=62+12*W.peek;
+   }
+  else{C.cp=null;C.cwE=0;}
   // keep the camera's view of the character clear: first rise over the obstacle, only pull in if rising isn't enough (not while aiming: the lens stays on the bore)
   if(!(C.aw>.05)){
    // swing round the obstacle first (the follow would otherwise push the lens into the wall behind)
    // 回り込みは「回る速さ」をなめらかに上げ下げする（重なったフレームだけ一気に回すと、カクカク回る）
    {let want=0;const tg=new THREE.Vector3(P.x,0,P.z);const rel=pos.clone().sub(tg);
-    if(camOccF(pos,P,C.ty)<1&&!(C.aw>.5)&&!(C.cw>.5)){for(const dy of[.25,-.25,.5,-.5,.8,-.8,1.1,-1.1,1.5,-1.5]){const r2=rel.clone().applyAxisAngle(new THREE.Vector3(0,1,0),dy);if(camOccF(tg.clone().add(r2),P,C.ty)>=1){want=Math.max(-2.5,Math.min(2.5,dy*5));break;}}}
-    C.occV=(C.occV||0)+(want-(C.occV||0))*(1-Math.exp(-dt*(want?8:5)));if(C.aw>.5||C.cw>.5)C.occV*=Math.exp(-dt*10);
+    if(camOccF(pos,P,C.ty)<1&&!(C.aw>.5)&&!((C.cwE||0)>.5)&&C.pref==null){/* 壁際では横へ回り込まない（向きはそのまま、上がる・寄るでよける。2026-11-28: 回り込むと壁沿いの向きになり壁ぎわに張り付いた） */for(const dy of[.25,-.25,.5,-.5,.8,-.8,1.1,-1.1,1.5,-1.5]){const r2=rel.clone().applyAxisAngle(new THREE.Vector3(0,1,0),dy);if(camOccF(tg.clone().add(r2),P,C.ty)>=1){want=Math.max(-2.5,Math.min(2.5,dy*5));break;}}}
+    C.occV=(C.occV||0)+(want-(C.occV||0))*(1-Math.exp(-dt*(want?8:5)));if(C.aw>.5||(C.cwE||0)>.5)C.occV*=Math.exp(-dt*10);
     if(Math.abs(C.occV)>1e-4){const step=C.occV*dt;C.yaw+=step;pos=tg.clone().add(rel.applyAxisAngle(new THREE.Vector3(0,1,0),step));}}
    let lift=0,pull=1;if(camOccF(pos,P,C.ty)<1){lift=-1;for(const l of[.3,.6,.9,1.2,1.5]){if(camOccF(pos.clone().add(new THREE.Vector3(0,l,0)),P,C.ty)>=1){lift=l;break;}}
     if(lift<0){lift=0;const o=new THREE.Vector3(P.x,C.ty+.15,P.z),L=pos.distanceTo(o);pull=Math.max(Math.min(1,.6/L),camOccF(pos,P,C.ty)-.12/L);}}
    /* 上げる・寄せるは、ばね（動き出しも止まりもゆっくり）で。指数で近づけると最初のフレームでいきなり大きく動く */{const w=4.5,sp=(x,v,g)=>{const a=w*w*(g-x)-2*w*v;v+=a*dt;x+=v*dt;return[x,v];};[C.lift,C.liftV]=sp(C.lift||0,C.liftV||0,lift);[C.pull,C.pullV]=sp(C.pull??1,C.pullV||0,pull);C.pull=Math.min(1,Math.max(.1,C.pull));}
    const o=new THREE.Vector3(P.x,C.ty+.15,P.z);pos=o.clone().lerp(pos,C.pull).add(new THREE.Vector3(0,C.lift,0));}
-  if(window.retUpd)retUpd();camera.position.copy(pos);controls.target.copy(look);camera.lookAt(look);{const FV=C.fov+((C.fvc||C.fov)-C.fov)*(C.cw||0);if(Math.abs(camera.fov-FV)>.05){camera.fov=FV;camera.updateProjectionMatrix();}}};
+  if(window.retUpd)retUpd();camera.position.copy(pos);controls.target.copy(look);camera.lookAt(look);{const FV=C.fov+((C.fvc||C.fov)-C.fov)*(C.cwE||0);if(Math.abs(camera.fov-FV)>.05){camera.fov=FV;camera.updateProjectionMatrix();}}};
  // UI
  const bar=document.createElement('div');bar.id='camBar';bar.innerHTML=Object.entries(MODES).map(([k,m])=>`<div data-m="${k}"><b>${k}</b>${m.name}</div>`).join('')+'<p id="camDesc"></p>';document.body.appendChild(bar);
  const st=document.createElement('style');st.textContent=`#camBar{position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));z-index:30;display:flex;flex-wrap:wrap;gap:6px}

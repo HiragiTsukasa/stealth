@@ -33,9 +33,9 @@ async def main():
             log('端の方へ倒し続けると、端でのぞく',ok,await g.st(S));await g.pg.screenshot(path=f'.serve/play_{tag}_peek.png')
             await g.wait(2000);s=await g.st(S);log('倒し続けても壁から離れない（のぞいたまま）',s['壁']!='なし' and s['のぞき']>.8,s)
             await g.release();ok=await g.until("(COV.on?COV.peek:CW.ep)<.15",4000);log('指を離すとのぞきから戻る',ok and await g.st(ON),await g.st(S))
-            # 指を離したあとに倒すと「端の向きが画面の上」: 上へ倒すと再びのぞく
-            await g.stick(0,-1,.7);ok=await g.until("(COV.on?COV.peek:CW.ep)>.8",8000);await g.release();await g.wait(1000)
-            log('端で上へ倒し直すと、またのぞく',ok,await g.st(S))
+            # 指を離したあとも、画面を見て端の方へ倒し直すと再びのぞく（2026-11-28 から端でもカメラ基準。以前は「端の向きが画面の上」）
+            ok=await hold(g,[0,end],"(COV.on?COV.peek:CW.ep)>.8",8000,steer=False);await g.release();await g.wait(1000)
+            log('端で端の方へ倒し直すと、またのぞく',ok,await g.st(S))
             if WP:
                 await g.tap('#aimB');ok=await g.until("CA.on&&PAD.band==='caim'",15000);await g.wait(1500)
                 log('端で構えると、角で構える',ok,await g.st(S));await g.pg.screenshot(path=f'.serve/play_{tag}_corner.png')
