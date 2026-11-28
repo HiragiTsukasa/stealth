@@ -17,7 +17,7 @@ window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back
      for(const b of TPS.boxes){if(b.h<.2)continue;let t0=0,t1=1,ok=true;for(const[a0,a1,oa,da]of[[b.x0,b.x1,o.x,d.x],[0,b.h,o.y,d.y],[b.z0,b.z1,o.z,d.z]]){
       if(Math.abs(da)<1e-9){if(oa<a0||oa>a1){ok=false;break;}continue;}let u0=(a0-oa)/da,u1=(a1-oa)/da;if(u0>u1)[u0,u1]=[u1,u0];t0=Math.max(t0,u0);t1=Math.min(t1,u1);if(t0>t1){ok=false;break;}}
       if(ok&&t0>0&&t0<f)f=t0;}}return f;};
- const PEEKCAM=window.PEEKCAM={e:1.0,n:2.6,y:1.3,le:-.4,ln:-3,ly:.6};window.__camC=C;window.camRig=(dt)=>{const m=MODES[CAMMODE];const P=TPS.pos;const aiming=PAD.wp&&(PAD.md==='aim'||PAD.firing)&&curM==='pad'&&PAD.band!=='caturn';/* 角へ出る・戻る途中は銃を下げているので、構えのカメラにしない */const a=(aiming&&m.aim)?{...m,...m.aim}:m;
+ const PEEKCAM=window.PEEKCAM={e:1.0,n:2.6,y:1.3,le:-.4,ln:-3,ly:.6};window.__camC=C;window.camRig=(dt)=>{const m=MODES[CAMMODE];const P=window.ACT&&ACT.camP?ACT.camP(dt):TPS.pos;/* 行動の終わりに世界の位置を移すとき、カメラは飛ばずになめらかに追う（actions.js） */const aiming=PAD.wp&&(PAD.md==='aim'||PAD.firing)&&curM==='pad'&&PAD.band!=='caturn';/* 角へ出る・戻る途中は銃を下げているので、構えのカメラにしない */const a=(aiming&&m.aim)?{...m,...m.aim}:m;
   const ty=(PAD.sst==='prone'?.22:PAD.sst==='crouch'?.44:.64)+((aiming&&m.aim?m.aim.tyA:0)||0)+(m.tyAdd||0)*(PAD.sst==='prone'?.4:1);const k=1-Math.exp(-dt*6);
   C.ty+=(ty-C.ty)*k;C.dist+=(a.dist-C.dist)*k;C.side+=((a.side||0)-C.side)*k;C.up+=((a.up||0)+(PAD.sst==='prone'?.55:PAD.sst==='crouch'?.12:0)-C.up)*k;{const af=aiming&&(AIMCAM[AIMCAMSEL]||{}).fov;C.fov+=((af||a.fov)-C.fov)*k;}/* 構えの視野は案ごと（AIMCAM の fov） */C.elev+=((a.elev??.25)-C.elev)*k;
   const H=window.HEADING||0;C.manual=Math.max(0,C.manual-dt);const yaw0=C.yaw;

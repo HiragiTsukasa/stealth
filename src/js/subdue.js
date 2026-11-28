@@ -6,7 +6,7 @@ const wp3=(o,p=[0,0,0])=>o.localToWorld(new THREE.Vector3(...p)).toArray();
 // ---------- 背後からチョークスリーパー ----------
 // 忍び寄る → 右腕を首に回し、左手で右手首を握って締める → 後ろへ引いて重心を崩す → 相手がもがく → 力が抜ける → 抱えたまま座らせ、仰向けに寝かせる → 離れる
 const CK={T:6.4};
-const CKD=[[0,d3Stand(0,.2,0,{H:[0,.25,0]})],[.9,d3Stand(0,.2,0,{H:[0,-.2,0]})],[1.35,d3Stand(0,.2,0,{H:[.05,-.1,0]})],
+const CKD=[[0,{...d3Stand(0,.2,0,{H:[0,.25,0]}),grab:0,sit:0,lie:0}],[.9,d3Stand(0,.2,0,{H:[0,-.2,0]})],[1.35,{...d3Stand(0,.2,0,{H:[.05,-.1,0]}),grab:0}],
  // 首に腕が回る: 後ろへ引かれ、のけぞる。頭はプレイヤーの頭の左へ。両手はプレイヤーの腕をつかむ
  [1.7,{P:[.06,.47,.16],R:[-.3,0,-.05],C:[-.12,0,-.2],H:[-.1,0,-.35],LF:[.12,D3.ank,.3],RF:[-.02,D3.ank,.24],LK:[.2,0,1],RK:[-.1,0,1],grab:1}],
  [2.3,{P:[.07,.45,.15],R:[-.34,.05,-.08],C:[-.14,.05,-.22],H:[-.05,.1,-.4],LF:[.15,D3.ank+.05,.36],RF:[0,D3.ank,.3]}],
@@ -18,14 +18,15 @@ const CKD=[[0,d3Stand(0,.2,0,{H:[0,.25,0]})],[.9,d3Stand(0,.2,0,{H:[0,-.2,0]})],
  // 仰向けに寝かせる（頭はプレイヤーの方）
  [5.1,{P:[.05,.1,.56],R:[-1.52,0,0],C:[0,0,0],H:[0,.5,0],LF:[.12,.06,.9],RF:[-.03,.06,.91],LK:[0,1,0],RK:[0,1,0],sit:1,lie:1}],[6.4,{}]];
 // 相手役の手: grab の間はプレイヤーの右の前腕（肘と手首の間）をつかむ。ほかは体の横へ垂らす／床へ
-function ckDummy(t,P){window.__P3=P;const K=KD(t,CKD);const g=K.grab||0;
+function ckDummy(t,P){window.__P3=P;const K=KD(t,CKD);const g=K.grab||0,sw=K.sit||0,lw=K.lie||0;
+ // 手はいつも目標位置へ（IK）。体の横に垂らす → 座る・寝るときは床 → 締められている間はプレイヤーの前腕、を重さで混ぜてつなぐ（2026-11-28: 切り替わる瞬間に手が飛んでいた）
+ const nat=d3At({...K,LH:undefined,RH:undefined},d=>[wp3(d.hL),wp3(d.hR)]);const mix=(x,y,w)=>x.map((v,i)=>v+(y[i]-v)*w);
+ let LH=nat[0],RH=nat[1],LP=[.5,-.4,-.7],RP=[-.5,-.4,-.7];
+ if(sw>0){LH=mix(LH,[K.P[0]+.17,.05,K.P[2]+.04],sw);RH=mix(RH,[K.P[0]-.17,.05,K.P[2]+.04],sw);}
+ if(lw>0){LH=mix(LH,[K.P[0]+.2,.05,K.P[2]-.02],lw);RH=mix(RH,[K.P[0]-.2,.05,K.P[2]-.02],lw);LP=mix(LP,[.3,1,0],lw);RP=mix(RP,[-.3,1,0],lw);}
  if(g>0){root.updateMatrixWorld(true);P.n.updateMatrixWorld(true);const e=B.foreR.getWorldPosition(new THREE.Vector3()),h=B.handR.getWorldPosition(new THREE.Vector3());
-  const a=P.n.worldToLocal(e.clone().lerp(h,.35)).toArray(),b=P.n.worldToLocal(e.clone().lerp(h,.85)).toArray();
-  const hang=(sg)=>[K.P[0]+sg*.16,K.P[1]+.02,K.P[2]+.06];const mix=(x,y)=>x.map((v,i)=>v+(y[i]-v)*g);
-  K.LH=mix(hang(1),b);K.RH=mix(hang(-1),a);K.LP=[.6,-.6,.3];K.RP=[-.6,-.6,.3];}
- else if(K.lie){K.LH=[K.P[0]+.2,.05,K.P[2]-.02];K.RH=[K.P[0]-.2,.05,K.P[2]-.02];K.LP=[.3,1,0];K.RP=[-.3,1,0];}
- else if(K.sit){K.LH=[K.P[0]+.17,.05,K.P[2]+.04];K.RH=[K.P[0]-.17,.05,K.P[2]+.04];}
- poseD3(P.d,K);return K;}
+  const a=P.n.worldToLocal(e.clone().lerp(h,.35)).toArray(),b=P.n.worldToLocal(e.clone().lerp(h,.85)).toArray();LH=mix(LH,b,g);RH=mix(RH,a,g);LP=mix(LP,[.6,-.6,.3],g);RP=mix(RP,[-.6,-.6,.3],g);}
+ K.LH=LH;K.RH=RH;K.LP=LP;K.RP=RP;poseD3(P.d,K);return K;}
 clip('choke','制圧','背後からチョークスリーパー',{dur:CK.T,props:withD3()});
 C2('choke',{dur:CK.T,props:withD3(),
  // 締めている間（1.45〜3.6 秒）、右手は相手ののどを横切って相手の左の首すじへ、左手は右手首へ。相手の首の位置は見えない相手役から読む
@@ -60,7 +61,7 @@ function utO(ph,r,y,ps,ln,rl,o={}){const x=r*Math.sin(ph),z=r*Math.cos(ph);const
  const gf=(sg,fb)=>[x+sg*.08*c+fb*s,D3.ank,z-sg*.08*s+fb*c];
  const K={P:[x,y,z],R:[ln,ps,rl],S,C:o.C||[0,0,0],H:o.H||[0,0,0],LF:o.lf?W(o.lf):gf(1,o.lfb||0),RF:o.rf?W(o.rf):gf(-1,o.rfb||0),
   LK:o.LK||(o.lf?W([0,0,1]).map((v,i)=>v-[x,y,z][i]):undefined),RK:o.RK||(o.rf?W([0,0,1]).map((v,i)=>v-[x,y,z][i]):undefined),grab:o.grab??1,flat:o.lf?0:1,lie:o.lie||0};
- if(o.lh){K.LHw=W(o.lh);K.RHw=W(o.rh);K.LP=W([0,0,-1]).map((v,i)=>v-[x,y,z][i]);K.RP=K.LP;}
+ if(o.lh){K.LHw=W(o.lh);K.RHw=W(o.rh);K.LH=K.LHw;K.RH=K.RHw;K.LP=W([0,0,-1]).map((v,i)=>v-[x,y,z][i]);K.RP=K.LP;}/* LH/RH: 担ぐの宙の手（d3Mix で混ぜる）。上手投げは utDummy で上書き */
  return K;}
 const UTD=[[0,utO(0,.46,D3.pelY,Math.PI,0,0,{grab:0})],
  [.5,utO(0,.36,.52,Math.PI,.15,0,{grab:0,lfb:.04,rfb:-.04})],

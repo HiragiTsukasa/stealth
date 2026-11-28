@@ -38,7 +38,8 @@
   const pn=new THREE.Mesh(new THREE.BoxGeometry(W,1.4,.04),DOORM);pn.position.set(-W/2,.7,0);pn.castShadow=pn.receiveShadow=true;hg.add(pn);
   for(const sz of[-1,1]){const k=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.06,12),KNOBM);k.rotation.x=Math.PI/2;k.position.set(-W+.06,.48,sz*.05);hg.add(k);}
   const hw=Math.abs(c)*W/2+Math.abs(s)*.03,hd=Math.abs(s)*W/2+Math.abs(c)*.03;const col={x0:x-hw,x1:x+hw,z0:z-hd,z1:z+hd,h:1.4,door:1};TPS.boxes.push(col);TPS.doors.push({hinge:hg,col,x,z,ry});};
- door(-2,-16,0,3,3);door(-14.5,3,Math.PI/2,3,3);door(14,4,-Math.PI/2,2.5,2.5);
+ // 取っ手の側（ドアの表 = 覗ける側）を広場へ向ける
+ door(-2,-16,Math.PI,3,3);door(-14.5,3,-Math.PI/2,3,3);door(14,4,Math.PI/2,2.5,2.5);
  // 隠せる箱（2026-11-28）: 降ろして隠すモーションと同じ木箱（ふた付き、高さ .34）。ぶつかる（低い遮蔽物と同じ扱い）
  const CRM=new THREE.MeshStandardMaterial({color:0x7a5c3a,roughness:.85}),LIDM=new THREE.MeshStandardMaterial({color:0x8a6a48,roughness:.8});TPS.crates=[];
  const crate=(x,z,ry)=>{const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);const W=1.22,D=.52,H=.34;
@@ -53,10 +54,10 @@
  const spark=(p,big)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(big?.06:.035,8,6),SPM.clone());m.position.copy(p);scene.add(m);sparks.push({m,t:0});};
  const rayBox=(o,d,b,maxT)=>{let t0=0,t1=maxT;for(const[a0,a1,oa,da]of[[b.x0,b.x1,o.x,d.x],[0,b.h,o.y,d.y],[b.z0,b.z1,o.z,d.z]]){if(Math.abs(da)<1e-9){if(oa<a0||oa>a1)return null;continue;}let u0=(a0-oa)/da,u1=(a1-oa)/da;if(u0>u1)[u0,u1]=[u1,u0];t0=Math.max(t0,u0);t1=Math.min(t1,u1);if(t0>t1)return null;}return t0;};
  const raySph=(o,d,c,r)=>{const v=c.clone().sub(o);const t=v.dot(d);if(t<0)return null;const q=v.lengthSq()-t*t;if(q>r*r)return null;return t-Math.sqrt(r*r-q);};
- TPS.onShot=type=>{const G=GUN[type];if(!G||!G.g.visible)return;G.g.updateMatrixWorld(true);const o=G.g.localToWorld(new THREE.Vector3(...G.muz)),bk=G.g.localToWorld(new THREE.Vector3(G.muz[0],G.muz[1],G.muz[2]-.3));const d=o.clone().sub(bk).normalize();
+ TPS.onShot=type=>{const G=GUN[type];if(!G||!G.g.visible)return;G.g.updateMatrixWorld(true);const o=G.g.localToWorld(new THREE.Vector3(...G.muz)),bk=G.g.localToWorld(new THREE.Vector3(G.muz[0],G.muz[1],G.muz[2]-.3));let d=o.clone().sub(bk).normalize();if(TPS.shotDir){const d2=TPS.shotDir(o);if(d2)d=d2;}// 自動エイムで吸い付いているときは的へ（autoaim.js）
   let best=40,hit=null;for(const b of TPS.boxes){if(b.enemy||b.h<.2)continue;const t=rayBox(o,d,b,best);if(t!=null&&t>.02&&t<best){best=t;hit=null;}}
   for(const e of TPS.enemies){if(e.down)continue;e.g.updateMatrixWorld(true);for(const[c,r]of[[e.head.getWorldPosition(new THREE.Vector3()),.17],[e.ch.localToWorld(new THREE.Vector3(0,.08,0)),.13],[e.pel.getWorldPosition(new THREE.Vector3()),.12]]){const t=raySph(o,d,c,r);if(t!=null&&t<best){best=t;hit=e;}}}
-  const P=o.clone().addScaledVector(d,best);if(best<40)spark(P,!!hit);if(hit){hit.down=1e-6;hit.col.h=.12;hit.fallYaw=Math.atan2(d.x,d.z);}};
+  const P=o.clone().addScaledVector(d,best);if(best<40)spark(P,!!hit);if(hit){hit.down=1e-6;hit.st='down';hit.col.h=.12;hit.fallYaw=Math.atan2(d.x,d.z);}};
  // 倒れる: 立ち → 0.6 秒で仰向け（撃たれた向きへ倒れる）
  TPS.updWorld=dt=>{for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];s.t+=dt;s.m.material.opacity=Math.max(0,1-s.t/.25);s.m.scale.setScalar(1+s.t*4);if(s.t>.25){scene.remove(s.m);sparks.splice(i,1);}}
   for(const e of TPS.enemies){if(!e.down||e.down>=1)continue;e.down=Math.min(1,e.down+dt/.6);const u=e.down*e.down;const ST=d3Stand(0,0,0);
@@ -69,13 +70,14 @@
  const R=.17;// body radius for collisions
  TPS.post=(s,dt)=>{TPS.updWorld&&TPS.updWorld(dt);// integrate the ground speed of the current pose into world movement, then resolve collisions
   const a=window.HEADING||0,x0=s.scrollX||0,z0=s.scroll||0;const wx=x0*Math.cos(a)+z0*Math.sin(a),wz=-x0*Math.sin(a)+z0*Math.cos(a);
-  const P=TPS.pos;P.x+=wx*dt;P.z+=wz*dt;
+  const P=TPS.pos;const busy=window.ACT&&ACT.on;// 行動の間は位置を行動の側で決める（当たり判定もしない）（actions.js）
+  if(!busy){P.x+=wx*dt;P.z+=wz*dt;
   for(let it=0;it<2;it++)for(const b of TPS.boxes){if(b.h<.2)continue;const cx=Math.max(b.x0,Math.min(P.x,b.x1)),cz=Math.max(b.z0,Math.min(P.z,b.z1));const dx=P.x-cx,dz=P.z-cz,d=Math.hypot(dx,dz);
    if(d<R){if(d>1e-6){P.x=cx+dx/d*R;P.z=cz+dz/d*R;}else{const l=P.x-b.x0,r=b.x1-P.x,n=P.z-b.z0,f=b.z1-P.z,m=Math.min(l,r,n,f);if(m===l)P.x=b.x0-R;else if(m===r)P.x=b.x1+R;else if(m===n)P.z=b.z0-R;else P.z=b.z1+R;}}}
   // しゃがみは上体を前へ倒すので、体の前（頭・持っている銃）にも当たり判定を置く
   if(PAD.sst==='crouch'&&!(window.CA&&CA.on)){const fx=Math.sin(a),fz=Math.cos(a),FO=window.CRFO??.22;for(let it=0;it<2;it++)for(const b of TPS.boxes){if(b.h<.2)continue;const qx=P.x+fx*FO,qz=P.z+fz*FO;
    const cx=Math.max(b.x0,Math.min(qx,b.x1)),cz=Math.max(b.z0,Math.min(qz,b.z1));const dx=qx-cx,dz=qz-cz,d=Math.hypot(dx,dz);if(d<R&&d>1e-6){P.x+=dx/d*(R-d);P.z+=dz/d*(R-d);}}}
-  wallPost(P,dt);// 壁際の位置合わせ（cover.js）
+  wallPost(P,dt);}// 壁際の位置合わせ（cover.js）
   root.position.x+=P.x;root.position.z+=P.z;
   key.position.set(P.x+KO.x,KO.y,P.z+KO.z);key.target.position.set(P.x,0,P.z);
   // camera follows the body (the user can still orbit by dragging); aiming swings it behind the shoulder

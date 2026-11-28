@@ -13,6 +13,8 @@ R("setHair(b.dataset.h);});__padTo();frame();","setHair(b.dataset.h);});"+open('
 # hint text
 R("if(!document.body.classList.contains('tuning')&&!window.__hedit){","if(!document.body.classList.contains('tuning')&&!window.__hedit&&!window.camRig){")
 R("__padTo();frame();",open('src/js/cammodes.js').read()+"\n__padTo();frame();")
+# 行動（絞める・投げる・担ぐ・隠す・ドア・乗り越える）と自動エイム
+R("__padTo();frame();",open('src/js/actions.js').read()+"\n"+open('src/js/autoaim.js').read()+"\n__padTo();frame();")
 R("applyS(s);if(window.TPS)TPS.post(s,dt);lastS=s;","applyS(s);if(window.TPS)TPS.post(s,dt);lastS=s;window.lastS=s;if(window.camRig)camRig(dt);")
 R("controls.update();renderer.render(scene,camera);requestAnimationFrame(frame);}","if(!window.camRig)controls.update();renderer.render(scene,camera);requestAnimationFrame(frame);}")
 open('dist/posture-proto.html','w').write(s);print('ok',len(s))

@@ -50,18 +50,20 @@
  let lastTxt='';
  window.padRefresh=()=>{pad.querySelectorAll('[data-st]').forEach(b=>b.classList.toggle('on',b.dataset.st===PAD.st));
   pad.querySelectorAll('[data-wp]').forEach(b=>b.classList.toggle('on',(b.dataset.wp||null)===PAD.wp));
-  const arm=!!PAD.wp;['#fireB','#aimB','#lowB'].forEach(q=>$(q).classList.toggle('off',!arm));
+  const arm=!!PAD.wp&&!busy();['#fireB','#aimB','#lowB'].forEach(q=>$(q).classList.toggle('off',!arm));pad.querySelectorAll('[data-st],[data-wp]').forEach(b=>b.classList.toggle('off',!!busy()));
   $('#aimB').classList.toggle('on',arm&&PAD.md==='aim'&&!PAD.firing);$('#lowB').classList.toggle('on',arm&&PAD.md==='low'&&!PAD.firing);$('#fireB').classList.toggle('on',PAD.firing);
-  let txt;if(curM!=='pad'){const m=MOTIONS.find(x=>x.id===curM);txt='行動：'+(m?m.name:curM);}
+  let txt;if(curM!=='pad'){const m=MOTIONS.find(x=>x.id===curM)||CLIPS[curM];txt='行動：'+(m?m.name:curM);}
   else txt=[STN[PAD.st],MVN[PAD.sst][PAD.band],PAD.wp?WPN[PAD.wp]+(PAD.firing?'で撃つ':PAD.md==='aim'?'を構える':'を下げて'):''].filter(Boolean).join('・');
   if(txt!==lastTxt){ps.textContent=txt;lastTxt=txt;}};
- const toPad=()=>{controls.autoRotate=false;idleT=-1e9;if(curM!=='pad')selectMotion('pad');};
+ const toPad=()=>{controls.autoRotate=false;idleT=-1e9;if(window.ACT&&ACT.on)return;if(curM!=='pad')selectMotion('pad');};
+ // 行動の間・担いでいる間は、姿勢・武器・構え・撃つのボタンを受け付けない（actions.js）
+ const busy=()=>window.ACT&&ACT.busy();
  window.__padTo=toPad;
- pad.querySelectorAll('[data-st]').forEach(b=>b.onpointerdown=()=>{PAD.st=b.dataset.st;toPad();padRefresh();});
- pad.querySelectorAll('[data-wp]').forEach(b=>b.onpointerdown=()=>{PAD.wp=b.dataset.wp||null;PAD.firing=false;PAD.md='low';toPad();padRefresh();});
- $('#aimB').onpointerdown=()=>{PAD.md='aim';toPad();padRefresh();};
+ pad.querySelectorAll('[data-st]').forEach(b=>b.onpointerdown=()=>{if(busy())return;PAD.st=b.dataset.st;toPad();padRefresh();});
+ pad.querySelectorAll('[data-wp]').forEach(b=>b.onpointerdown=()=>{if(busy())return;PAD.wp=b.dataset.wp||null;PAD.firing=false;PAD.md='low';toPad();padRefresh();});
+ $('#aimB').onpointerdown=()=>{if(busy())return;PAD.md='aim';toPad();padRefresh();};
  $('#lowB').onpointerdown=()=>{PAD.md='low';PAD.firing=false;toPad();padRefresh();};
- const fb=$('#fireB');fb.onpointerdown=e=>{fb.setPointerCapture(e.pointerId);toPad();PAD.startFire();padRefresh();};
+ const fb=$('#fireB');fb.onpointerdown=e=>{if(busy())return;fb.setPointerCapture(e.pointerId);toPad();PAD.startFire();padRefresh();};
  const fu=()=>{PAD.stopFire();padRefresh();};fb.onpointerup=fu;fb.onpointercancel=fu;
  // stick
  const sk=$('#stk'),kn=sk.querySelector('i');let sid=null,cx=0,cy=0;const R=50;

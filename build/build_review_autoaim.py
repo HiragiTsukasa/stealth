@@ -2,6 +2,9 @@
 # build_pp.py のあとに実行する
 import re
 s=open('dist/posture-proto.html').read()
+if 'TPS.shotDir=' in s:
+    # 自動エイムを本体に入れた（2026-11-28、src/js/autoaim.js）ので、このページは作り直さない（dist/review-autoaim.html は決める前のもの）
+    print('skip: 自動エイムは本体に入れ済み');raise SystemExit
 a="__padTo();frame();"
 assert s.count(a)==1
 inj=r"""
