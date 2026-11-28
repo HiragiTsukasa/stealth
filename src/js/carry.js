@@ -318,3 +318,27 @@ function headSteady(s){if(!s.head||!s.neck)return;
  const want=(Math.max(-1,Math.min(1,(PAD.H-PAD.Y)*(PAD.lk||0)))-(s.yaw||0));const leak=.12;
  const yaw=want+leak*Math.atan2(Math.sin(cur.y-want),Math.cos(cur.y-want));const roll=cur.z*.15;
  const tq=new THREE.Quaternion().setFromEuler(new THREE.Euler(cur.x,yaw,roll,'YXZ'));const nh=Qpar.invert().multiply(tq);const e=new THREE.Euler().setFromQuaternion(nh,'XYZ');s.head=[e.x,e.y,e.z];}
+// ===== 伏せて拳銃で撃つ 案（2026-11-28 Shuji「腕ピンと伸ばしすぎ。もっとリアリティあるやつに。いくつか案を」） =====
+// 実際の伏せ撃ち（拳銃）: A ひじで支える（両ひじを床に付け、前腕で銃を目の高さへ）／B 標準の伏せ撃ち（腕を前へ、ひじは少し曲げて外へ、
+// 手の付け根を床に置き、頭を腕の間へ下げる）／C ロールオーバー（右半身を下に横向き、右腕は床に沿って前へ、銃は横に傾ける、左ひざを曲げて前へ）
+// 銃の位置・向きは体の座標で決め、腰の座標へ直して両手を付ける
+// 銃の位置は「両肩の真ん中から、決めた方向へ、肘を決めた角度だけ曲げたときに手が届く距離」で決める（目の前に置くと、3 頭身では顔が大きく肩から遠いので腕が伸び切った）
+// bend: 肘の曲げ（度）、el: 肩から見た上下の角度（度、上が正）、yaw: 左右（度）、cant: 銃の横の傾き
+const PRHG={
+ A:{P:{h:.22,ch:[-.42,0,0],nk:-.2},bend:80,el:28,yaw:0,pitch:.02,cant:0,ext:1.2,pR:[-.6,-1,-.5],pL:[.6,-1,-.5],hd:.05},
+ B:{P:{h:.17,ch:[-.08,0,0],nk:-.5},bend:40,el:-6,yaw:0,pitch:.04,cant:0,ext:1.25,pR:[-1,.1,-.3],pL:[1,.1,-.3],hd:.28},
+ C:{P:{h:.2,ch:[-.05,0,0],prz:-1.05,pry:.08,nk:-.4,fL:[.2,-.2,.9,2.4,'ankle',.06,-.4],kL:[1,0]},bend:35,el:5,yaw:-6,pitch:0,cant:-1.0,ext:1.2,pR:[-.3,-1,-.4],pL:[1,.3,-.2],hd:.15}};
+function prhgPose(s,t,v,r){const V0=PRHG[v];const P={...DEF_POSE,...PRA_HG,...V0.P};solveP(s,P);foldChest(s);const G=GUN.hg;
+ s.neck=[V0.P.nk-.3,0,0];s.head=[-(s.neck[0]+(s.spine||0)+s.lean)+V0.hd,0,v==='C'?.75:0];
+ const W=v3=>v3.applyQuaternion(pelQ(s)).add(pelPos(s));const SL=W(shP(s,'L')),SR=W(shP(s,'R'));const M=SL.clone().add(SR).multiplyScalar(.5),half=SL.distanceTo(SR)/2;
+ const l1=LU*V0.ext,l2=LF*V0.ext,th=V0.bend*Math.PI/180;const d=Math.sqrt(l1*l1+l2*l2+2*l1*l2*Math.cos(th));const dc=Math.sqrt(Math.max(.01,d*d-half*half));
+ const el=V0.el*Math.PI/180,yw=V0.yaw*Math.PI/180;const dir=new V3(Math.sin(yw)*Math.cos(el),Math.sin(el),Math.cos(yw)*Math.cos(el));
+ // 手の中心（にぎり）がここに来るよう、銃の原点は少し下げる
+ const Gw=M.clone().addScaledVector(dir,dc).add(new V3(0,.035,-G.back*r));
+ const qW=new THREE.Quaternion().setFromEuler(new THREE.Euler(-V0.pitch-G.kick*r,0,V0.cant,'YXZ'));
+ const q=qw2p(s,qW),Pp=w2p(s,Gw);const dp=a=>new V3(...a).applyQuaternion(pelQ(s).invert()).toArray();
+ handsOn(s,'hg',q,Pp,{ext:V0.ext,pR:dp(V0.pR),pL:dp(V0.pL),minR:.03,minL:.03});setGun(s,'hg',q,Pp);
+ const tm=FIRE.hg;const u=t%tm.dur;let dn=9,sn=9;for(const x of tm.times){if(x>u)dn=Math.min(dn,x-u);else sn=Math.min(sn,u-x);}const f=(a,b,x)=>ss((a-x)/(a-b));s.trig=Math.max(f(.24,.1,dn),f(.22,.1,sn));s.pull=Math.max(f(.07,0,dn),f(.09,0,sn));}
+{let after='prone_shoot_hg';for(const[v,name]of[['A','ほふく撃ち（拳銃）案A ひじで支える'],['B','ほふく撃ち（拳銃）案B 標準（腕を前へ、手を床に）'],['C','ほふく撃ち（拳銃）案C ロールオーバー（横向き）']]){const id='prone_hg_'+v;
+ clip(id,'銃',name,{dur:2.4,shots:{type:'hg',times:FIRE.hg.times}});CLIPS[id].v2=true;addMotionAfter(after,id,'銃',name);after=id;
+ CLIPS[id].pose=(t,s)=>prhgPose(s,t,v,recoil('hg',t));}}
