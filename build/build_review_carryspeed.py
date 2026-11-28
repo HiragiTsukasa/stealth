@@ -3,6 +3,9 @@
 # ゲームのソースは変えず、このページの中だけで、担いでいる間の歩き・小走りを案ごとに変える。はじめから敵を 1 人担いだ状態で始まり、スティックで歩いて比べる
 import re
 s=open('dist/posture-proto.html').read()
+if 'window.CARRYW=' in s:
+    # 案D を本体に入れた（2026-11-28）ので、このページは作り直さない（dist/review-carryspeed.html は決める前のもの）
+    print('skip: 案D は本体に入れ済み');raise SystemExit
 def R(a,b):
     global s;assert s.count(a)==1,a;s=s.replace(a,b)
 # 担いでいる間のスティックの上限（しゃがみ歩きまで）を、小走りのある案では外す

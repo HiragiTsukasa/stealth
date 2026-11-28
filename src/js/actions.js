@@ -81,6 +81,12 @@
  CLIPS.g_vault.pose=(t,s)=>vaultPose(t,s,ACT.on&&ACT.on.vh||.55);CLIPS.g_vault.upd=(t,P)=>{P.box.position.z=(.12+RUNV()*(1.05-t))/GS;};
  gclip('g_vault','g_vault');
  for(const id of['g_lift','g_drop','g_openR','g_vault'])if(!MOTIONS.find(m=>m.id===id))MOTIONS.push({id,name:CLIPS[id].name,cat:CLIPS[id].cat});
+ // ---------- 担いでいる間の速さ（決定 2026-11-28 Shuji「dで」: 案D。「担ぎ時の移動、かなり遅いな」）----------
+ // 歩き: しゃがみ歩きの足の運びを 1.2 倍（約 0.45 m/秒）。スティックをいっぱいに倒すと、しゃがみダッシュより歩幅を縮めた重い小走り（約 0.89 m/秒）
+ window.CARRYW={...LOWSTEP,TS:LOWSTEP.TS/1.2};window.CRUNC={...CRUN,T:.52,slK:1.1,bob:.018,lean:.85,h:.64};
+ clip('g_carryrun','制圧','担いで小走り',{dur:2*CRUNC.T,props:withD3()});
+ CLIPS.g_carryrun.pose=(t,s)=>{walkLike(s,t,{...CRUNC,SL:legLen()*CRUNC.slK});fmArms(s);};CLIPS.g_carryrun.upd=(t,P)=>d3OnChest(P,FMC);
+ if(!MOTIONS.find(m=>m.id==='g_carryrun'))MOTIONS.push({id:'g_carryrun',name:'担いで小走り',cat:'制圧'});
  // ---------- 動きの終わりのずれを世界の位置へ移す（前の姿勢は同じだけ戻す） ----------
  const motion0=motion;motion=(id,t)=>{const s=motion0(id,t);const B=ACT.bake;
   if(B&&id===B.id){s.yaw=(s.yaw||0)-B.dyaw;s.rx=(s.rx||0)-B.dx/GS;s.rz=(s.rz||0)-B.dz/GS;}
@@ -185,7 +191,7 @@
  // ---------- 毎フレーム ----------
  const up0=PAD.update;PAD.update=(dt,cam,tgt)=>{const A=ACT.on;let sv=null;
   if(A){sv=[PAD.sx,PAD.sy,PAD.m];PAD.sx=PAD.sy=PAD.m=0;PAD.md='low';PAD.firing=false;}
-  else if(ACT.carry){PAD.st='crouch';PAD.wp=null;PAD.md='low';PAD.firing=false;if(PAD.m>.8){const k=.8/PAD.m;sv=[PAD.sx,PAD.sy,PAD.m];PAD.sx*=k;PAD.sy*=k;PAD.m=.8;}}
+  else if(ACT.carry){PAD.st='crouch';PAD.wp=null;PAD.md='low';PAD.firing=false;}
   up0(dt,cam,tgt);if(sv)[PAD.sx,PAD.sy,PAD.m]=sv;
   if(ACT.bake&&(ACT.bake.t+=dt)>.6)ACT.bake=null;
   if(A)actStep(A,dt);doorTick(dt);ctxUpd();};
