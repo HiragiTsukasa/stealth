@@ -37,6 +37,7 @@ python3 build/build_review_aimcam.py  # → dist/review-aimcam.html（構えの�
 python3 build/build_review_autoaim.py  # → dist/review-autoaim.html（自動エイム 見せ方の比較）
 python3 build/build_review_rifle.py  # → dist/review-rifle.html（ライフルの長さ 案の比較）
 python3 build/build_review_peekcam.py  # → dist/review-peekcam.html（壁の端でのぞいたあとのカメラ 案の比較。案B を本体に入れたので、今は作り直さない）
+python3 build/build_review_motions.py  # → dist/review-motions.html（モーション一覧。分類ごとに選んで再生、直したモーションに印）
 ```
 build_pp.py は dist/disguise-v26.html を読むので、build3.py を先に実行する。
 

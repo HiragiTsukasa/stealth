@@ -84,7 +84,8 @@ C2('vent_in',{dur:7,flip:1,props:ventWall2,mod:(t,P)=>{if(t>3.6){const u=t-3.6;/
   [2.5,{h:.36,lean:1.15,fL:[.08,-.22,.2,1.0,'toe',.07],fR:[-.08,-.22,-.2,1.0,'toe',.07],free:1}],[3.0,{...PRN}],[3.6,{...PRN,h:.32}],[7,{}]]});
 
 C2('vent',{dur:1.8,props:P=>{const c=0x8a8f98,H=.68/GS,Wd=.7/GS;bx(P.g,Wd,.03/GS,6,0,H,0,c);bx(P.g,.03/GS,H,6,-Wd/2,H/2,0,c);bx(P.g,.03/GS,H,6,Wd/2,H/2,0,c);
- P.ribs=[];for(let i=0;i<8;i++){const r=new THREE.Group();P.g.add(r);bx(r,Wd,.02/GS,.02/GS,0,H,0,0x5a5e66);bx(r,.02/GS,H,.02/GS,-Wd/2,H/2,0,0x5a5e66);bx(r,.02/GS,H,.02/GS,Wd/2,H/2,0,0x5a5e66);P.ribs.push(r);}},
+ P.ribs=[];for(let i=0;i<8;i++){const r=new THREE.Group();P.g.add(r);bx(r,Wd,.02/GS,.02/GS,0,H,0,0x5a5e66);bx(r,.02/GS,H,.02/GS,-Wd/2,H/2,0,0x5a5e66);bx(r,.02/GS,H,.02/GS,Wd/2,H/2,0,0x5a5e66);P.ribs.push(r);}
+ /* 通気口の壁と天井は半透明に（2026-11-28: 不透明だと、どこから見ても中のキャラが見えなかった） */P.g.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.transparent=true;m.material.opacity=.22;m.material.depthWrite=false;m.castShadow=false;}});},
  upd:(t,P)=>{const v=.16/(.6*1.8)/GS;P.ribs.forEach((r,i)=>{r.position.z=((i*.75-t*v)%6+6)%6-3;});},mod:(t,P)=>crawlMod(t,P),k:[[0,{...PRN,h:.32}]]});
 // door: hand on the knob, ease it open a crack, lean in and look through, close it again
 {const KN=()=>[W2(.45-.82),W2(1.0)*.0+.48,W2(.55-.07)];
@@ -165,7 +166,7 @@ const STEP=(k,x,z,yaw,lift)=>[x,z,yaw,0,'mid',lift||0];
 // rear naked choke: creep up, wrap the neck, pull him back off balance, lower him down
 C2('choke',{dur:5.4,props:withDummy2(),k:[[0,{...SNEAKP(),pz:-.38,fL:STEP('L',.075,-.3,.2),fR:STEP('R',-.075,-.42,-.2)}],
   [.45,{pz:-.3,fR:STEP('R',-.075,-.25,-.2,.04)}],[.7,{pz:-.22,fR:STEP('R',-.075,-.16,-.2)}],[1.0,{pz:-.14,fL:STEP('L',.075,-.08,.2,.04)}],[1.2,{pz:-.1,fL:STEP('L',.075,-.04,.2)}],
-  [1.45,{...DEF_POSE,pz:-.06,fL:STEP('L',.075,-.04,.2),fR:STEP('R',-.075,-.16,-.2),wL:1,wR:1,tR:[.05,.72,.2],pR:[-.6,-.3,-.2],tL:[-.02,.8,.1],pL:[.6,.2,-.6],hR:[0,0,-.6],gR:.8,gL:.3,lv:1}],
+  [1.45,{...DEF_POSE,pz:-.06,fL:STEP('L',.075,-.04,.2),fR:STEP('R',-.075,-.16,-.2),wL:1,wR:1,tR:[.05,.72,.2],pR:[-.6,-.3,-.2],tL:[-.02,.8,.1],pL:[.5,-.6,-.4],hR:[0,0,-.6],gR:.8,gL:.3,lv:1}],/* 左肘は外・下へ（2026-11-28: 以前の [.6,.2,-.6] は、手を下ろす途中で肩から手への線と真反対になり、3.4 秒で肘が飛んだ） */
   [1.7,{lean:-.06,tR:[.04,.7,.17],tL:[-.03,.78,.08]}],[2.8,{lean:-.14,pz:-.1,fR:STEP('R',-.075,-.22,-.2),ch:[-.05,0,0]}],[3.15,{lean:-.08}],
   [4.0,{...CRCH,pz:-.1,fL:[.07,.03,.12,.3,'toe'],fR:[-.07,-.08,-.12,.3,'toe'],pry:-.5,wL:1,wR:1,tR:[-.25,.15,.08],tL:[-.15,.18,.12],pR:[-.6,-.3,-.4],pL:[.6,-.3,-.4]}],
   [4.6,{...DEF_POSE,pz:-.1,pry:-.3,fL:STEP('L',.075,-.04,.2),fR:STEP('R',-.075,-.16,-.2)}],[5.4,{}]]});
@@ -191,7 +192,7 @@ CLIPS.carry.pose=(t,s)=>{walkLike(s,t,{...WALK,T:WALK.T*1.15,SL:legLen()*.85,lea
 C2('stash',{dur:5.6,loop:false,props:withDummy2(0x2c3a5c,P=>{const c=0x7a5c3a,g=P.sg;bx(g,1.2,.06,.7,.8,.03,.35,c);bx(g,1.2,.62,.04,.8,.33,.0,c);bx(g,1.2,.62,.04,.8,.33,.7,c);bx(g,.04,.62,.7,.2,.33,.35,c);bx(g,.04,.62,.7,1.4,.33,.35,c);P.lid=new THREE.Group();P.lid.position.set(.8,.65,.0);g.add(P.lid);bx(P.lid,1.2,.05,.7,0,0,.35,c);}),
  k:[[0,{...CARRY_P}],[.5,{}],[.8,{fR:STEP('R',-.03,.05,.4,.03),pry:.3}],[1.1,{fR:STEP('R',-.02,.06,.7),fL:STEP('L',.09,-.05,.8,.03),pry:.7}],[1.3,{fL:STEP('L',.1,-.06,.9)}],
   [2.0,{...CRCH,pry:.8,fL:[.1,-.06,.9,.3,'toe'],fR:[-.02,.06,.7,.3,'toe'],lean:.6,wL:1,wR:1,tL:[.32,.2,.22],tR:[.2,.22,.08],pL:[.6,-.3,-.3],pR:[-.6,-.3,-.3]}],
-  [2.4,{tL:[.33,.16,.22],tR:[.22,.17,.1]}],[2.8,{wR:0,aR:[-.3,0,-.2],eR:-.5,tL:[.3,.3,.06],pL:[.5,-.5,.3]}],[3.3,{tL:[.33,.3,.15]}],[4.2,{...DEF_POSE,pry:.7,fL:[.1,-.06,.9,0,'mid'],fR:[-.02,.06,.7,0,'mid']}],[5.6,{}]]});
+  [2.4,{tL:[.33,.16,.22],tR:[.22,.17,.1]}],[2.8,{wR:0,aR:[-.3,0,-.2],eR:-.5,tL:[.3,.3,.06],pL:[.6,-.1,-.5]}]/* 左肘は外・後ろへ（2026-11-28: 以前の [.5,-.5,.3] は肩から手への線とほぼ同じ向きで、3.4 秒で腕が一瞬ねじれた） */,[3.3,{tL:[.33,.3,.15]}],[4.2,{...DEF_POSE,pry:.7,fL:[.1,-.06,.9,0,'mid'],fR:[-.02,.06,.7,0,'mid']}],[5.6,{}]]});
 CLIPS.stash.upd=(t,P)=>{poseDummy(P.d,KF(t,[[0,CARRY_D2],[1.2,CARRY_D2],[2.0,{...DLB,pos:[.5,.8,.3],rot:[-1.2,PI/2,.4],tL:-.6,tR:-.6,kL:.9,kR:.9}],[2.6,{...DLB,pos:[.65,.22,.35],rot:[-1.5,PI/2,0],tL:-1.9,tR:-1.9,kL:2.4,kR:2.4,aL:[-1.2,0,.2],aR:[-1.2,0,-.2],eL:-2.2,eR:-2.2,hd:[.4,0,0]}],[5.6,{...DLB,pos:[.65,.22,.35],rot:[-1.5,PI/2,0],tL:-1.9,tR:-1.9,kL:2.4,kR:2.4,aL:[-1.2,0,.2],aR:[-1.2,0,-.2],eL:-2.2,eR:-2.2,hd:[.4,0,0]}]]));P.lid.rotation.x=K([[0,-2.0],[2.9,-2.0],[3.5,0],[5.6,0]],t);};
 // disarm: trap the gun hand, twist it off line, strip the gun, step back and cover him
 C2('disarm',{dur:4.6,props:withDummy2(0x3a2c2c,P=>{P.dg=bx(P.d.hR,.03,.1,.17,0,-.05,.06,0x151617);}),
@@ -351,7 +352,10 @@ function addMotionAfter(after,id,cat,name){const i=MOTIONS.findIndex(m=>m.id===a
  clip('turn_crouch','基本','しゃがみ旋回',{dur:5.6});addMotionAfter('turn','turn_crouch','基本','しゃがみ旋回');
  C2('turn_crouch',{dur:5.6,k:[[0,{}]]});
  CLIPS.turn_crouch.pose=(t,s)=>{const{Y,C,H}=TW.ang(t,L,K);const fl=TW.foot(ST,'L',t,.025),fr2=TW.foot(ST,'R',t,.025);
-  solveP(s,{...DEF_POSE,...CRCH,pry:Y,fL:rotF(CRCH.fL,fl.a,fl.l),fR:rotF(CRCH.fR,fr2.a,fr2.l),ch:[CRCH.ch[0],C-Y,0],hd:[CRCH.hd[0],H-C,0],lv:1});};}
+  solveP(s,{...DEF_POSE,...CRCH,pry:0,fL:rotF(CRCH.fL,fl.a-Y,fl.l),fR:rotF(CRCH.fR,fr2.a-Y,fr2.l),ch:[CRCH.ch[0],(C-Y)*.6,0],hd:[CRCH.hd[0],H-Y,0],lv:1});s.yaw=Y;};}
+/* 2026-11-28: 体の向き Y は腰（pry）ではなく体全体（yaw）で回す。腰の角度は「前かがみを先に、向きを後に」掛ける順番なので、
+   かがんだまま腰を回すと前かがみが横倒しに変わっていた。足の置き場所は体全体の向きの分を打ち消して、床に対して今までと同じ所に。
+   頭は胸に対して H-C（水平に保つ処理が胸のひねりの分を引くので、体全体に対して H-Y を渡す） *//* 胸のひねりは 35% に（2026-11-28: 前へかがんだまま胸を大きくひねると、傾いた軸で回って上体が横倒しに見え、腕が突き出た） *//* 頭の左右: 水平に保つ処理（lv）が体の向き（Y と胸の C-Y）の分を引くので、その分を足して胸に対して H-C にする（2026-11-28: 以前は体が回った分だけ首が逆にねじれ、半周で頭が真後ろを向いた） */
 // walking with 90° turns: head looks into the new direction, chest follows, hips swing round and the path bends.
 // planted feet stay fixed on the (moving) ground while the body rotates above them
 {const SEG=2.1,T=SEG*4,L=[0,1,2,3].map(i=>[i*SEG+.9,i*Math.PI/2,(i+1)*Math.PI/2]),KT=.9;

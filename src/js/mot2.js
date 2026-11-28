@@ -95,11 +95,7 @@ function chestQW(s){const Rp=pelQ(s);const c=s.chq||[0,0,0];return Rp.clone().mu
 function shoulderW(s,k){const Rp=pelQ(s);const O=pelP(s).add(new V3(0,CH_Y,0).applyQuaternion(Rp));return O.add(shPc(s,k).applyQuaternion(chestQW(s)));}
 // arm 2-bone IK in root space. T hand(wrist) target, pole = elbow direction
 function arm3(s,k,T,poleW,ext=1){const Qc=chestQW(s);const S=shoulderW(s,k);const l1=LU*ext,l2=LF*ext;const D=T.clone().sub(S);let d=Math.min(D.length(),l1+l2-1e-4);const dir=D.normalize();
- const a=(l1*l1+d*d-l2*l2)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-a*a));const pp=poleW.clone().normalize();pp.sub(dir.clone().multiplyScalar(pp.dot(dir)));
- /* 肘を向ける向きが、肩から手への向きとほぼ重なると、肘の向きが決まらず 1 コマで反対側へ飛んでいた（2026-11-28: 背後から制圧）。
-    重なりそうなときは「外・下」へ向ける控えの向きをなめらかに混ぜる */
- {const pl=pp.length();if(pl<.4){const fb=new V3(k==='L'?.6:-.6,-1,-.3).applyQuaternion(Qc);fb.sub(dir.clone().multiplyScalar(fb.dot(dir)));if(fb.lengthSq()>1e-8)pp.addScaledVector(fb.normalize(),(.4-pl)*2.5);}}
- if(pp.lengthSq()<1e-8)pp.set(0,0,-1);pp.normalize();
+ const a=(l1*l1+d*d-l2*l2)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-a*a));const pp=poleW.clone();pp.sub(dir.clone().multiplyScalar(pp.dot(dir)));if(pp.lengthSq()<1e-8)pp.set(0,0,-1);pp.normalize();
  const E=S.clone().addScaledVector(dir,a).addScaledVector(pp,h);const d1=E.clone().sub(S).normalize(),d2=S.clone().addScaledVector(dir,d).sub(E).normalize();
  const X=new V3().crossVectors(d1,pp).normalize();const Y=d1.clone().negate(),Z=new V3().crossVectors(X,Y).normalize();
  const Wa=new THREE.Quaternion().setFromRotationMatrix(_m4.makeBasis(X,Y,Z));const la=Qc.clone().invert().multiply(Wa);_e1.setFromQuaternion(la,'XYZ');

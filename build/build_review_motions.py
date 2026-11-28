@@ -1,0 +1,105 @@
+# モーション一覧ページ（基本操作以外のモーションを、分類ごとに選んで再生して見る）
+# dist/posture-proto.html を読むので、build3.py → build_pp.py のあとに実行する
+# ゲームの姿勢の計算はそのまま使い、画面の操作部分だけをこのページ用に差し替える
+import json
+s=open('dist/posture-proto.html').read()
+def R(a,b):
+    global s;assert s.count(a)==1,a;s=s.replace(a,b)
+# 再生の速さ（0 で一時停止）
+R("mt+=dt;pt+=dt;","mt+=dt*(window.MSPD??1);pt+=dt*(window.MSPD??1);")
+# くり返し再生の頭へのつなぎは 1 秒（ゲームの 0.4 秒だと、倒れる → 立つ のように大きく違う姿勢へ速く戻りすぎる）
+R("bw=Math.min(1,bw+dt/.4);","bw=Math.min(1,bw+dt/(window.MBLEND||.4));")
+# 1 回だけのモーションは、終わりで 0.8 秒止まってから、最初へなめらかにつないでくり返す（ゲームでは操作へ戻る）
+R("if(c&&!c.loop&&mt>c.dur+.25)selectMotion('pad');","if(c&&!c.loop&&mt>c.dur+(window.MLIST?.8:.25)){if(window.MLIST)selectMotion(curM);else selectMotion('pad');}")
+# 直したモーションと、その中身（2026-11-28 の見直し）
+FIX={
+ 'choke':'腕が 1 コマで回って肘が 24cm 飛んでいた（2 か所）',
+ 'fall':'手の向きが 1 コマで変わっていた・倒れ込む途中で脚が飛んでいた',
+ 'getup':'脚が 1 コマで 14〜18cm 飛んでいた',
+ 'stance':'しゃがみ→伏せ→戻る途中で脚が 1 コマで 10〜17cm 飛んでいた',
+ 'vault':'乗り越える瞬間に骨盤が 1 コマで傾き、全身が 8〜13cm 飛んでいた',
+ 'throw_d':'頭が 1 コマで横を向いていた',
+ 'stash':'頭が 1 コマで横を向いていた・箱を閉める腕が一瞬ねじれていた',
+ 'vent_in':'はい始めで手足が 1 コマで 5〜13cm 飛んでいた',
+ 'turn_crouch':'回るほど首が逆にねじれて頭が真後ろを向き、上体も横倒しになっていた',
+ 'vent':'通気口が不透明で、中のキャラが見えなかった（半透明に）',
+}
+inj=r"""
+{window.MLIST=1;window.MBLEND=1;const FIX=__FIX__;
+ const st=document.createElement('style');st.textContent=`
+ body>*:not(#c):not(#mbx):not(#mtop):not(#mctl){display:none!important}
+ #mtop,#mbx,#mctl{position:fixed;left:0;right:0;z-index:60;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;color:#eef0f3}
+ #mtop{top:0;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:linear-gradient(rgba(14,16,20,.92),rgba(14,16,20,.55) 75%,rgba(14,16,20,0))}
+ #mtop .k{font-size:11px;letter-spacing:.08em;color:#9aa3b2}
+ #mtop .n{font-size:20px;font-weight:700;margin:2px 0 6px;line-height:1.25}
+ #mtop .tags{display:flex;flex-wrap:wrap;gap:6px}
+ #mtop .tag{font-size:11px;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12)}
+ #mtop .tag.fix{background:rgba(110,200,140,.16);border-color:rgba(110,200,140,.5);color:#bfeccc}
+ #mtop .note{font-size:12px;line-height:1.5;color:#bfeccc;margin-top:6px;transition:opacity .25s}
+ #mctl{bottom:calc(46vh + 6px);padding:0 16px;display:flex;align-items:center;gap:8px}
+ #mctl .b{flex:none;height:34px;min-width:34px;padding:0 10px;border-radius:17px;background:rgba(20,22,27,.85);border:1px solid #3c424e;color:#eef0f3;font-size:13px;display:flex;align-items:center;justify-content:center;transition:background .2s,border-color .2s}
+ #mctl .b.on{background:#f2a93b;border-color:#f2a93b;color:#1b1b1b}
+ #mctl input{flex:1;min-width:0;accent-color:#f2a93b}
+ #mbx{bottom:0;height:46vh;background:rgba(16,18,23,.96);border-top:1px solid #2c313b;border-radius:16px 16px 0 0;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+ #mtabs{display:flex;gap:6px;overflow-x:auto;padding:12px 16px 8px;scrollbar-width:none;flex:none}
+ #mtabs::-webkit-scrollbar{display:none}
+ #mtabs .t{flex:none;font-size:13px;padding:7px 12px;border-radius:999px;background:#20242c;border:1px solid #333a46;color:#cfd5df;white-space:nowrap;transition:background .2s,color .2s}
+ #mtabs .t.on{background:#f2a93b;border-color:#f2a93b;color:#1b1b1b;font-weight:600}
+ #mtabs .t small{opacity:.7;margin-left:4px}
+ #mlist{flex:1;overflow-y:auto;padding:4px 16px 16px;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start;-webkit-overflow-scrolling:touch}
+ #mlist .h{grid-column:1/-1;font-size:12px;color:#9aa3b2;margin:8px 2px 0}
+ #mlist .m{position:relative;padding:10px 10px 9px;border-radius:12px;background:#1d2128;border:1px solid #2e3440;min-height:54px;transition:background .2s,border-color .2s}
+ #mlist .m .nm{font-size:13.5px;line-height:1.35;font-weight:600}
+ #mlist .m .mt{font-size:11px;color:#98a1b0;margin-top:3px}
+ #mlist .m .dot{position:absolute;top:9px;right:9px;width:7px;height:7px;border-radius:50%;background:#6ec88c}
+ #mlist .m.on{background:#3a2e17;border-color:#f2a93b}
+ #mlist .m.on .mt{color:#e7c58e}`;document.head.appendChild(st);
+ const top=document.createElement('div');top.id='mtop';top.innerHTML='<div class="k">モーション一覧</div><div class="n"></div><div class="tags"></div><div class="note"></div>';document.body.appendChild(top);
+ const ctl=document.createElement('div');ctl.id='mctl';ctl.innerHTML='<div class="b" data-a="play">止める</div><div class="b" data-a="slow">ゆっくり</div><input type="range" min="0" max="1000" value="0"><div class="b on" data-a="rot">回す</div>';document.body.appendChild(ctl);
+ const bx=document.createElement('div');bx.id='mbx';bx.innerHTML='<div id="mtabs"></div><div id="mlist"></div>';document.body.appendChild(bx);
+ // 分類（壁際構えの案 A〜C は、角で構えるの案を決めたときの比較用なので別に分ける）
+ const ORDER=['基本','銃','遮蔽・隠密','地形','制圧','投擲・ガジェット','変装・社交','操作','反応','比較用（決定済みの案）'];
+ const catOf=m=>/^wa_/.test(m.id)?'比較用（決定済みの案）':m.cat;
+ const NAMES={hg_aim:'拳銃 構え撃ち',hg_walk:'拳銃 構え歩き',rf_aim:'ライフル 構え撃ち',rf_walk:'ライフル 構え歩き'};
+ const list=MOTIONS.filter(m=>m.id!=='pad').map(m=>({...m,name:NAMES[m.id]||m.name,cat:catOf(m)}));
+ const meta=m=>{const c=CLIPS[m.id];const d=c?c.dur:null;return(d?d.toFixed(1)+'秒・':'')+(c&&!c.loop?'1 回':'くり返し');};
+ let cat='すべて',sel=null;
+ const tabs=bx.querySelector('#mtabs'),lst=bx.querySelector('#mlist');
+ const cats=['すべて',...ORDER.filter(c=>list.some(m=>m.cat===c))];
+ tabs.innerHTML=cats.map(c=>`<div class="t" data-c="${c}">${c}<small>${c==='すべて'?list.length:list.filter(m=>m.cat===c).length}</small></div>`).join('');
+ const render=()=>{tabs.querySelectorAll('.t').forEach(t=>t.classList.toggle('on',t.dataset.c===cat));
+  const show=cat==='すべて'?ORDER:[cat];let h='';for(const c of show){const ms=list.filter(m=>m.cat===c);if(!ms.length)continue;if(cat==='すべて')h+=`<div class="h">${c}</div>`;
+   for(const m of ms)h+=`<div class="m${m.id===sel?' on':''}" data-id="${m.id}"><div class="nm">${m.name}</div><div class="mt">${meta(m)}${FIX[m.id]?'・直した':''}</div>${FIX[m.id]?'<i class="dot"></i>':''}</div>`;}
+  lst.innerHTML=h;};
+ const pick=id=>{sel=id;const m=list.find(x=>x.id===id);selectMotion(id);window.MSPD=spd;playing=true;upd();render();
+  top.querySelector('.n').textContent=m.name;const c=CLIPS[id];
+  const seam=c&&c.loop&&id!=='pad'&&clipSeam(id);top.querySelector('.tags').innerHTML=`<span class="tag">${m.cat}</span><span class="tag">${meta(m)}</span>`+(FIX[id]?'<span class="tag fix">今回直した</span>':'')+(seam?'<span class="tag fix">戻り目をなめらかに</span>':'');
+  top.querySelector('.note').textContent=FIX[id]?('直したこと: '+FIX[id]):'';};
+ tabs.onclick=e=>{const t=e.target.closest('.t');if(!t)return;cat=t.dataset.c;render();lst.scrollTop=0;};
+ lst.onclick=e=>{const b=e.target.closest('.m');if(b)pick(b.dataset.id);};
+ // 再生・ゆっくり・位置
+ let playing=true,spd=1,rot=true;const pb=ctl.querySelector('[data-a=play]'),sb=ctl.querySelector('[data-a=slow]'),rb=ctl.querySelector('[data-a=rot]'),rg=ctl.querySelector('input');
+ const upd=()=>{pb.textContent=playing?'止める':'再生';sb.classList.toggle('on',spd<1);rb.classList.toggle('on',rot);};
+ pb.onclick=()=>{playing=!playing;window.MSPD=playing?spd:0;upd();};
+ sb.onclick=()=>{spd=spd<1?1:.35;if(playing)window.MSPD=spd;upd();};
+ rb.onclick=()=>{rot=!rot;upd();};
+ let scrub=false;rg.oninput=()=>{const c=CLIPS[curM];if(!c)return;scrub=true;playing=false;window.MSPD=0;upd();mt=rg.value/1000*c.dur;bw=1;};rg.onchange=()=>{scrub=false;};
+ setInterval(()=>{const c=CLIPS[curM];if(!c||scrub)return;const tc=c.loop?mt%c.dur:Math.min(mt,c.dur);rg.value=Math.round(tc/c.dur*1000);},100);
+ // カメラ: キャラのまわりを回る。画面の上半分をドラッグで回す
+ let yaw=.9,pit=.22,dragX=null;const cv=document.getElementById('c');
+ cv.addEventListener('pointerdown',e=>{dragX=[e.clientX,e.clientY,yaw,pit];});addEventListener('pointerup',()=>{dragX=null;});
+ addEventListener('pointermove',e=>{if(!dragX)return;yaw=dragX[2]-(e.clientX-dragX[0])*.01;pit=Math.max(-.05,Math.min(.9,dragX[3]+(e.clientY-dragX[1])*.006));});
+ const ctr=new THREE.Vector3();let inited=false;
+ window.camRig=(dt)=>{TPS.pos.set(0,0,0);if(rot&&!dragX)yaw+=dt*.25;root.updateMatrixWorld(true);const pp=B.pelvis.getWorldPosition(new THREE.Vector3());pp.y=Math.max(.25,Math.min(.6,pp.y));
+  if(!inited){ctr.copy(pp);inited=true;}else ctr.lerp(pp,1-Math.exp(-dt*4));const a=(window.HEADING||0)+yaw,D=5.6;
+  const L=ctr.clone().add(new THREE.Vector3(0,.12,0));camera.position.set(L.x+Math.sin(a)*Math.cos(pit)*D,L.y+Math.sin(pit)*D,L.z+Math.cos(a)*Math.cos(pit)*D);controls.target.copy(L);camera.lookAt(L);
+  const W=innerWidth,H=innerHeight,oy=Math.round(H*.21);if(camera.fov!==34){camera.fov=34;camera.updateProjectionMatrix();}if(camera.view?.offsetY!==oy||camera.view?.fullWidth!==W){camera.setViewOffset(W,H,0,oy,W,H);camera.updateProjectionMatrix();}};
+ window.__mlPick=pick;render();setTimeout(()=>pick('idle'),200);}
+"""
+inj=inj.replace('__FIX__',json.dumps(FIX,ensure_ascii=False))
+a="__padTo();frame();"
+assert s.count(a)==1
+s=s.replace(a,inj+a)
+import re
+s=re.sub(r"<title>[^<]*</title>","<title>モーション一覧</title>",s,count=1)
+open('dist/review-motions.html','w').write(s);print('ok')
