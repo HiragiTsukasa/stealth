@@ -209,7 +209,7 @@ CLIPS.escape.upd=(t,P)=>poseDummy(P.d,KF(t,[[0,{...DS,pos:[0,.95,-.3],aL:[-1.4,-
 // drag a body backwards by the armpits
 C2('drag',{dur:WALK.T*1.6,props:withDummy2(),upd:(t,P,s)=>{root.updateMatrixWorld(true);const m=B.handL.localToWorld(new V3()).add(B.handR.localToWorld(new V3())).multiplyScalar(.5);P.sg.updateMatrixWorld(true);const v=P.sg.worldToLocal(m);
   poseDummy(P.d,{...DLB,pos:[v.x,Math.max(.12,v.y-.5),v.z+.45],rot:[-1.05,0,0],aL:[-2.7,0,.35],aR:[-2.7,0,-.35],eL:-.1,eR:-.1,tL:.25,tR:.25,kL:.15,kR:.1,hd:[-.35,0,0]});},k:[[0,{}]]});
-CLIPS.drag.pose=(t,s)=>{walkLike(s,-t,{...WALK,T:WALK.T*1.6,SL:legLen()*.5,h:.8,lean:.45,chestX:.15,arm:0,gaze:-.2,sw:.08});s.scroll=-s.scroll;for(const k of['L','R']){const r=arm3(s,k,new V3(k==='L'?.1:-.1,.3,.3),new V3(k==='L'?.6:-.6,-.5,-.3),1);s['arm'+k]=r.arm;s['fore'+k]=r.fore;s['grip'+k]=.9;s['hand'+k]=[.4,0,0];}};
+CLIPS.drag.pose=(t,s)=>{walkLike(s,-t,{...WALK,T:WALK.T*1.6,SL:legLen()*.5,h:.8,lean:.45,chestX:.15,arm:0,gaze:-.2,sw:.08});s.scroll=-s.scroll;for(const k of['L','R']){const r=arm3(s,k,new V3(k==='L'?.12:-.12,.3,.34),new V3(k==='L'?.6:-.6,-.5,-.3),1);s['arm'+k]=r.arm;s['fore'+k]=r.fore;s['grip'+k]=.9;s['hand'+k]=[.4,0,0];}};
 // --- 銃: keep the tuned upper body, rebuild the legs with IK so knees/toes never sink into the floor ---
 function toFinal(s){if(!s.fin){s.py=ANKs+(s.py-ANK)*KL;s.scroll=(s.scroll||0)*KL;s.fin=1;}}
 function kneelLegs(s,o={}){toFinal(s);const fqL=footQ(.12,0,0),fqR=footQ(-.15,1.25,0);const AL=ankleFor(new V3(.075,0,o.fz??.17),fqL,'mid'),AR=ankleFor(new V3(-.07,0,o.bz??-.2),fqR,'toe');

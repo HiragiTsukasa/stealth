@@ -13,12 +13,16 @@ R("bw=Math.min(1,bw+dt/.4);","bw=Math.min(1,bw+dt/(window.MBLEND||.4));")
 R("if(c&&!c.loop&&mt>c.dur+.25)selectMotion('pad');","if(c&&!c.loop&&mt>c.dur+(window.MLIST?.8:.25)){if(window.MLIST)selectMotion(curM);else selectMotion('pad');}")
 # 直したモーションと、その中身（2026-11-28 の見直し）
 FIX={
- 'choke':'腕が 1 コマで回って肘が 24cm 飛んでいた（2 か所）',
+ 'choke':'相手を自分と同じ 3 頭身にして作り直した（腕を首に回し、左手で右手首を握って締める → 力が抜けたら座らせて寝かせる）',
  'fall':'手の向きが 1 コマで変わっていた・倒れ込む途中で脚が飛んでいた',
  'getup':'脚が 1 コマで 14〜18cm 飛んでいた',
  'stance':'しゃがみ→伏せ→戻る途中で脚が 1 コマで 10〜17cm 飛んでいた',
  'vault':'乗り越える瞬間に骨盤が 1 コマで傾き、全身が 8〜13cm 飛んでいた',
- 'throw_d':'頭が 1 コマで横を向いていた',
+ 'throw_d':'相手を 3 頭身にして、上手投げで作り直した（左手で相手の右腕の上から帯を取り、体を開いて投げる）',
+ 'drag':'相手を 3 頭身に（脇の下に手を入れて引きずる）',
+ 'disarm':'相手を 3 頭身に（相手の拳銃の手首をとらえて奪う）',
+ 'escape':'相手を 3 頭身に（背後から抱きつかれて振りほどく）',
+ 'carry_A':'担ぎ方の案（相手は背中に横向きにかかる）','carry_B':'担ぎ方の案（右肩に二つ折り）','carry_C':'担ぎ方の案（おんぶ）',
  'stash':'頭が 1 コマで横を向いていた・箱を閉める腕が一瞬ねじれていた',
    'prone_shoot_hg':'胸を反りすぎていた（胸を低く、頭だけ起こし、腕を前へ伸ばす形に）。ゲームの伏せ×拳銃の構えも同じ',
  'door':'ドアを開けても体が隙間から離れていて、覗いていなかった',
@@ -104,3 +108,9 @@ s=s.replace(a,inj+a)
 import re
 s=re.sub(r"<title>[^<]*</title>","<title>モーション一覧</title>",s,count=1)
 open('dist/review-motions.html','w').write(s);print('ok')
+# 担ぎ方の案の比較ページ（同じ作りで、一覧を担ぎ方の案だけに）
+c=s.replace("const list=MOTIONS.filter(m=>m.id!=='pad')","const list=MOTIONS.filter(m=>/^carry_|^carry$/.test(m.id))",1).replace("setTimeout(()=>pick('idle'),200);}","setTimeout(()=>pick('carry_A'),200);}",1)
+c=c.replace("<div class=\"k\">モーション一覧</div>","<div class=\"k\">担ぎ方の案（今のもの＋A〜C）</div>",1)
+c=re.sub(r"<title>[^<]*</title>","<title>担ぎ方の案</title>",c,count=1)
+c=c.replace("'<span class=\"tag fix\">今回直した</span>'","'<span class=\"tag fix\">案</span>'",1).replace("'直したこと: '+FIX[id]","FIX[id]",1)
+open('dist/review-carry.html','w').write(c);print('ok carry')

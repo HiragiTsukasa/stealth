@@ -1279,21 +1279,21 @@ const DSC=.75,DW=v=>v*GS*DSC;
 const withDummy2=(col,extra)=>P=>{P.sg=new THREE.Group();P.sg.scale.setScalar(DSC);P.g.add(P.sg);P.d=makeDummy(col);P.sg.add(P.d.g);if(extra)extra(P);};
 const STEP=(k,x,z,yaw,lift)=>[x,z,yaw,0,'mid',lift||0];
 // rear naked choke: creep up, wrap the neck, pull him back off balance, lower him down
-C2('choke',{dur:5.4,props:withDummy2(),k:[[0,{...SNEAKP(),pz:-.38,fL:STEP('L',.075,-.3,.2),fR:STEP('R',-.075,-.42,-.2)}],
+/* 古い背後から制圧（2026-11-28 subdue.js で 3 頭身の相手役で作り直し） */clip('choke_old','-','-',{dur:5.4});C2('choke_old',{dur:5.4,props:withDummy2(),k:[[0,{...SNEAKP(),pz:-.38,fL:STEP('L',.075,-.3,.2),fR:STEP('R',-.075,-.42,-.2)}],
   [.45,{pz:-.3,fR:STEP('R',-.075,-.25,-.2,.04)}],[.7,{pz:-.22,fR:STEP('R',-.075,-.16,-.2)}],[1.0,{pz:-.14,fL:STEP('L',.075,-.08,.2,.04)}],[1.2,{pz:-.1,fL:STEP('L',.075,-.04,.2)}],
   [1.45,{...DEF_POSE,pz:-.06,fL:STEP('L',.075,-.04,.2),fR:STEP('R',-.075,-.16,-.2),wL:1,wR:1,tR:[.05,.72,.2],pR:[-.6,-.3,-.2],tL:[-.02,.8,.1],pL:[.5,-.6,-.4],hR:[0,0,-.6],gR:.8,gL:.3,lv:1}],/* 左肘は外・下へ（2026-11-28: 以前の [.6,.2,-.6] は、手を下ろす途中で肩から手への線と真反対になり、3.4 秒で肘が飛んだ） */
   [1.7,{lean:-.06,tR:[.04,.7,.17],tL:[-.03,.78,.08]}],[2.8,{lean:-.14,pz:-.1,fR:STEP('R',-.075,-.22,-.2),ch:[-.05,0,0]}],[3.15,{lean:-.08}],
   [4.0,{...CRCH,pz:-.1,fL:[.07,.03,.12,.3,'toe'],fR:[-.07,-.08,-.12,.3,'toe'],pry:-.5,wL:1,wR:1,tR:[-.25,.15,.08],tL:[-.15,.18,.12],pR:[-.6,-.3,-.4],pL:[.6,-.3,-.4]}],
   [4.6,{...DEF_POSE,pz:-.1,pry:-.3,fL:STEP('L',.075,-.04,.2),fR:STEP('R',-.075,-.16,-.2)}],[5.4,{}]]});
 function SNEAKP(){return{h:.72,lean:.42,ch:[.12,0,0],aL:[-.3,-.1,.22],aR:[-.3,.1,-.22],eL:-.75,eR:-.75,gL:.45,gR:.45,lv:1,hd:[-.05,0,0]};}
-CLIPS.choke.upd=(t,P)=>poseDummy(P.d,KF(t,[[0,{...DS,pos:[0,.95,.32]}],[1.4,{...DS,pos:[0,.95,.32]}],[1.7,{...DS,pos:[0,.93,.3],rot:[-.12,0,0],aL:[-1.6,0,.3],eL:-1.8,aR:[-1.6,0,-.3],eR:-1.8,hd:[-.3,0,0]}],[2.6,{...DS,pos:[0,.9,.28],rot:[-.22,0,.08],aL:[-1.2,0,.5],eL:-2.0,aR:[-1.8,0,-.4],eR:-1.5,tL:-.3,kL:.4,hd:[-.4,0,0]}],[3.1,{...DS,pos:[0,.86,.27],rot:[-.25,0,0],aL:[.1,0,.2],eL:-.1,aR:[.1,0,-.2],eR:-.1,kL:.3,kR:.3,hd:[.5,0,0]}],[4.0,{...DLB,pos:[-.75,.18,.15],rot:[-1.5,-PI/2,0]}],[5.4,{...DLB,pos:[-.75,.18,.15],rot:[-1.5,-PI/2,0]}]]));
+CLIPS.choke_old.upd=(t,P)=>poseDummy(P.d,KF(t,[[0,{...DS,pos:[0,.95,.32]}],[1.4,{...DS,pos:[0,.95,.32]}],[1.7,{...DS,pos:[0,.93,.3],rot:[-.12,0,0],aL:[-1.6,0,.3],eL:-1.8,aR:[-1.6,0,-.3],eR:-1.8,hd:[-.3,0,0]}],[2.6,{...DS,pos:[0,.9,.28],rot:[-.22,0,.08],aL:[-1.2,0,.5],eL:-2.0,aR:[-1.8,0,-.4],eR:-1.5,tL:-.3,kL:.4,hd:[-.4,0,0]}],[3.1,{...DS,pos:[0,.86,.27],rot:[-.25,0,0],aL:[.1,0,.2],eL:-.1,aR:[.1,0,-.2],eR:-.1,kL:.3,kR:.3,hd:[.5,0,0]}],[4.0,{...DLB,pos:[-.75,.18,.15],rot:[-1.5,-PI/2,0]}],[5.4,{...DLB,pos:[-.75,.18,.15],rot:[-1.5,-PI/2,0]}]]));
 // hip throw: grab, step in and turn, load him over the hip, throw down, kneel to pin
-C2('throw_d',{dur:4.4,props:withDummy2(),k:[[0,{aL:[-.4,0,.25],aR:[-.4,0,-.25],eL:-1.1,eR:-1.1,lean:.08,gL:.6,gR:.6}],
+/* 古い正面から投げる（2026-11-28 subdue.js で作り直し） */clip('throw_d_old','-','-',{dur:4.4});C2('throw_d_old',{dur:4.4,props:withDummy2(),k:[[0,{aL:[-.4,0,.25],aR:[-.4,0,-.25],eL:-1.1,eR:-1.1,lean:.08,gL:.6,gR:.6}],
   [.8,{wL:1,wR:1,tL:[.13,.6,.24],tR:[-.12,.62,.24],pL:[.7,-.5,-.3],pR:[-.7,-.5,-.3],gL:.9,gR:.9}],
   [1.15,{fR:ftAt('R',.5),pry:.3}],[1.4,{fL:ftAt('L',1.1),pry:.8,h:.9,lean:.2,tL:[.16,.6,.22],tR:[-.02,.64,.24]}],[1.6,{fR:ftAt('R',1.2),pry:1.15,h:.82,lean:.35,tL:[.2,.58,.16],tR:[.05,.66,.2]}],
   [1.9,{h:.78,lean:.7,tL:[.22,.32,.2],tR:[.24,.4,.32]}],[2.4,{...KNEEL,free:0,h:.62,pry:1.2,fL:[.02,.1,1.3,0,'mid'],fR:[-.12,.0,1.1,1.2,'toe'],wL:1,wR:1,tL:[.2,.13,.26],tR:[.3,.12,.4],pL:[.6,-.4,.4],pR:[-.6,-.4,.4]}],
   [3.6,{}],[4.0,{...DEF_POSE,pry:1.2,fL:[.02,.1,1.3,0,'mid'],fR:[-.06,-.02,1.1,0,'mid']}],[4.4,{}]]});
-CLIPS.throw_d.upd=(t,P)=>poseDummy(P.d,KF(t,[[0,{...DS,pos:[0,.95,.6],rot:[0,PI,0],aL:[-.3,0,.3],aR:[-.3,0,-.3],eL:-.8,eR:-.8}],[.9,{...DS,pos:[0,.95,.5],rot:[.1,PI,0],aL:[-1.3,0,.2],aR:[-1.3,0,-.2],eL:-.3,eR:-.3}],[1.5,{...DS,pos:[.05,1.0,.4],rot:[.6,PI+.6,0],aL:[-1.3,0,.4],aR:[-1.6,0,-.2],eL:-.3,eR:-.2,tL:-.4,tR:-.2}],[1.85,{...DS,pos:[.25,1.25,.4],rot:[2.2,PI+1.2,-.3],aL:[-1.8,0,.8],aR:[-1.6,0,-.6],tL:-.6,tR:-.3,kL:.5,kR:.6}],[2.2,{...DLB,pos:[.55,.17,.75],rot:[-1.5,PI/2,0],tL:-.2,kL:.6}],[4.4,{...DLB,pos:[.55,.17,.75],rot:[-1.5,PI/2,0],tL:-.2,kL:.6}]]));
+CLIPS.throw_d_old.upd=(t,P)=>poseDummy(P.d,KF(t,[[0,{...DS,pos:[0,.95,.6],rot:[0,PI,0],aL:[-.3,0,.3],aR:[-.3,0,-.3],eL:-.8,eR:-.8}],[.9,{...DS,pos:[0,.95,.5],rot:[.1,PI,0],aL:[-1.3,0,.2],aR:[-1.3,0,-.2],eL:-.3,eR:-.3}],[1.5,{...DS,pos:[.05,1.0,.4],rot:[.6,PI+.6,0],aL:[-1.3,0,.4],aR:[-1.6,0,-.2],eL:-.3,eR:-.2,tL:-.4,tR:-.2}],[1.85,{...DS,pos:[.25,1.25,.4],rot:[2.2,PI+1.2,-.3],aL:[-1.8,0,.8],aR:[-1.6,0,-.6],tL:-.6,tR:-.3,kL:.5,kR:.6}],[2.2,{...DLB,pos:[.55,.17,.75],rot:[-1.5,PI/2,0],tL:-.2,kL:.6}],[4.4,{...DLB,pos:[.55,.17,.75],rot:[-1.5,PI/2,0],tL:-.2,kL:.6}]]));
 // fireman's lift: squat with a straight back, roll him onto the shoulders, drive up with the legs
 const CARRY_D2={...DS,pos:[-.02,1.5,.06],rot:[-1.57,PI/2,0],sp:.2,aL:[.6,0,.2],aR:[.6,0,-.2],eL:-.2,eR:-.2,tL:.25,tR:.25,kL:.5,kR:.5,hd:[.3,0,0]};
 const CARRY_P={lean:.12,wR:1,tR:[-.16,.74,.1],pR:[-.6,-.6,-.2],gR:.9,hR:[.3,0,0],aL:[.03,0,.1],eL:-.3};
@@ -1324,7 +1324,7 @@ CLIPS.escape.upd=(t,P)=>poseDummy(P.d,KF(t,[[0,{...DS,pos:[0,.95,-.3],aL:[-1.4,-
 // drag a body backwards by the armpits
 C2('drag',{dur:WALK.T*1.6,props:withDummy2(),upd:(t,P,s)=>{root.updateMatrixWorld(true);const m=B.handL.localToWorld(new V3()).add(B.handR.localToWorld(new V3())).multiplyScalar(.5);P.sg.updateMatrixWorld(true);const v=P.sg.worldToLocal(m);
   poseDummy(P.d,{...DLB,pos:[v.x,Math.max(.12,v.y-.5),v.z+.45],rot:[-1.05,0,0],aL:[-2.7,0,.35],aR:[-2.7,0,-.35],eL:-.1,eR:-.1,tL:.25,tR:.25,kL:.15,kR:.1,hd:[-.35,0,0]});},k:[[0,{}]]});
-CLIPS.drag.pose=(t,s)=>{walkLike(s,-t,{...WALK,T:WALK.T*1.6,SL:legLen()*.5,h:.8,lean:.45,chestX:.15,arm:0,gaze:-.2,sw:.08});s.scroll=-s.scroll;for(const k of['L','R']){const r=arm3(s,k,new V3(k==='L'?.1:-.1,.3,.3),new V3(k==='L'?.6:-.6,-.5,-.3),1);s['arm'+k]=r.arm;s['fore'+k]=r.fore;s['grip'+k]=.9;s['hand'+k]=[.4,0,0];}};
+CLIPS.drag.pose=(t,s)=>{walkLike(s,-t,{...WALK,T:WALK.T*1.6,SL:legLen()*.5,h:.8,lean:.45,chestX:.15,arm:0,gaze:-.2,sw:.08});s.scroll=-s.scroll;for(const k of['L','R']){const r=arm3(s,k,new V3(k==='L'?.12:-.12,.3,.34),new V3(k==='L'?.6:-.6,-.5,-.3),1);s['arm'+k]=r.arm;s['fore'+k]=r.fore;s['grip'+k]=.9;s['hand'+k]=[.4,0,0];}};
 // --- 銃: keep the tuned upper body, rebuild the legs with IK so knees/toes never sink into the floor ---
 function toFinal(s){if(!s.fin){s.py=ANKs+(s.py-ANK)*KL;s.scroll=(s.scroll||0)*KL;s.fin=1;}}
 function kneelLegs(s,o={}){toFinal(s);const fqL=footQ(.12,0,0),fqR=footQ(-.15,1.25,0);const AL=ankleFor(new V3(.075,0,o.fz??.17),fqL,'mid'),AR=ankleFor(new V3(-.07,0,o.bz??-.2),fqR,'toe');
@@ -1678,6 +1678,206 @@ function crouchWallEndSolve(s,t,side,ahead,eh,ep){const P=lowWalkPose(LOWSTEP.TS
     post:(t,s,P)=>{palmWall(s,new V3(0,.05,1),.05+.45*(P.eh||0));s.scrollX=s.scroll;s.scroll=0;s.yaw=(s.yaw||0)+Math.PI/2;}});}
 }
 }
+// ===================== 相手役（3 頭身、プレイヤーと同じ寸法）（2026-11-28 Shuji「相手も自分と同じスケールの3頭身でやるべき」） =====================
+// 寸法はプレイヤーの立ち姿から測った値（体の座標、プレイヤーの足もとが原点、前が +z、左が +x）。
+// 姿勢は キー（腰の位置と向き・胸・頭）＋ 手と足首の目標位置（IK）で決める。肘・膝の向きは pole で指定
+const D3={hip:.506,pelY:.536,chY:.11,nkY:.13,hdY:.2,shX:.134,shY:.096,LU:.139,LF:.122,hipX:.066,hipY:-.03,LT:.216,LS:.196,ank:.095};
+function makeD3(col=0x34465f){const g=new THREE.Group(),m=pmat(col,.7),m2=pmat(0x1f2633,.75),sk=pmat(0xe9b896,.6),hr=pmat(0x2a1d16,.8),bk=pmat(0x111111,.5);
+ const mk=(geo,mat,par,p,s)=>{const o=new THREE.Mesh(geo,mat);o.castShadow=true;if(p)o.position.set(...p);if(s)o.scale.set(...s);par.add(o);return o;},gp=(par,p)=>{const o=new THREE.Group();o.position.set(...p);par.add(o);return o;};
+ const d={g};d.pel=gp(g,[0,D3.pelY,0]);d.pel.rotation.order='YXZ';mk(new THREE.CapsuleGeometry(.095,.04,6,12),m2,d.pel,[0,0,0],[1,1,.85]);
+ d.ch=gp(d.pel,[0,D3.chY*.3,0]);d.ch.rotation.order='YXZ';mk(new THREE.CapsuleGeometry(.105,.07,6,12),m,d.ch,[0,.085,0],[1,1,.8]);mk(new THREE.CylinderGeometry(.045,.05,.05,12),sk,d.ch,[0,.17,0]);
+ d.nk=gp(d.ch,[0,D3.chY*.7+D3.nkY,0]);d.nk.rotation.order='YXZ';
+ // 頭: プレイヤーと同じくらいの大きな頭（横 .36・高さ .32・奥行き .33）に、髪・目・鼻
+ const hd=gp(d.nk,[0,D3.hdY,.005]);mk(new THREE.SphereGeometry(.17,24,18),sk,hd,[0,0,0],[1.06,.95,.98]);mk(new THREE.SphereGeometry(.175,24,18,0,Math.PI*2,0,Math.PI*.55),hr,hd,[0,.012,-.012],[1.07,.98,1.0]);
+ for(const sg of[1,-1])mk(new THREE.SphereGeometry(.017,10,8),bk,hd,[sg*.062,-.005,.158],[1,1.35,.6]);mk(new THREE.SphereGeometry(.016,10,8),sk,hd,[0,-.04,.168]);
+ d.head=hd;
+ for(const[k,sg]of[['L',1],['R',-1]]){const a=gp(d.ch,[sg*D3.shX,D3.shY+D3.chY*.7-D3.chY*.3+.002,0]);mk(new THREE.CapsuleGeometry(.04,D3.LU-.05,4,8),m,a,[0,-D3.LU/2,0]);
+  const e=gp(a,[0,-D3.LU,0]);mk(new THREE.CapsuleGeometry(.036,D3.LF-.05,4,8),m,e,[0,-D3.LF/2,0]);const h=gp(e,[0,-D3.LF,0]);mk(new THREE.SphereGeometry(.042,10,8),sk,h,[0,-.02,0],[.9,1.1,1]);
+  const t=gp(d.pel,[sg*D3.hipX,D3.hipY,0]);mk(new THREE.CapsuleGeometry(.055,D3.LT-.07,4,8),m2,t,[0,-D3.LT/2,0]);const kn=gp(t,[0,-D3.LT,0]);mk(new THREE.CapsuleGeometry(.048,D3.LS-.06,4,8),m2,kn,[0,-D3.LS/2,0]);
+  const f=gp(kn,[0,-D3.LS,0]);mk(new THREE.BoxGeometry(.085,.06,.17),bk,f,[0,-.06,.035]);
+  d['a'+k]=a;d['e'+k]=e;d['h'+k]=h;d['t'+k]=t;d['k'+k]=kn;d['f'+k]=f;}
+ return d;}
+// 2 本の骨の IK（体の座標の目標 T、肘・膝を向ける向き pole（体の座標）、長さ l1 l2）。上の骨・下の骨のローカルの回転を決める（骨は -Y 方向へ伸びる）
+const _v1=new THREE.Vector3(),_v2=new THREE.Vector3(),_qa=new THREE.Quaternion(),_qb=new THREE.Quaternion(),_m3=new THREE.Matrix4();
+function ik2D3(d,up,lo,T,pole,l1,l2){const S=up.getWorldPosition(new THREE.Vector3());const gq=d.g.getWorldQuaternion(new THREE.Quaternion());const gs=d.g.getWorldScale(new THREE.Vector3()).x;
+ const Tw=d.g.localToWorld(new THREE.Vector3(...T));const D=Tw.clone().sub(S);const L1=l1*gs,L2=l2*gs;let dd=Math.min(D.length(),L1+L2-1e-5);dd=Math.max(dd,Math.abs(L1-L2)+1e-4);const dir=D.normalize();
+ const a=(L1*L1+dd*dd-L2*L2)/(2*dd),h=Math.sqrt(Math.max(0,L1*L1-a*a));const pp=new THREE.Vector3(...pole).applyQuaternion(gq);pp.sub(dir.clone().multiplyScalar(pp.dot(dir)));if(pp.lengthSq()<1e-8)pp.set(0,0,1).applyQuaternion(gq);pp.normalize();
+ const E=S.clone().addScaledVector(dir,a).addScaledVector(pp,h),W=S.clone().addScaledVector(dir,dd);
+ const Y1=S.clone().sub(E).normalize(),X=new THREE.Vector3().crossVectors(Y1,pp).normalize(),Z1=new THREE.Vector3().crossVectors(X,Y1);
+ const Q1=new THREE.Quaternion().setFromRotationMatrix(_m3.makeBasis(X,Y1,Z1));const pq=up.parent.getWorldQuaternion(new THREE.Quaternion());up.quaternion.copy(pq.invert().multiply(Q1));
+ const Y2=E.clone().sub(W).normalize(),Z2=new THREE.Vector3().crossVectors(X,Y2).normalize(),X2=new THREE.Vector3().crossVectors(Y2,Z2);
+ const Q2=new THREE.Quaternion().setFromRotationMatrix(_m3.makeBasis(X2,Y2,Z2));lo.quaternion.copy(Q1.clone().invert().multiply(Q2));up.updateMatrixWorld(true);}
+// 姿勢: P 腰の位置、R 腰の向き（オイラー YXZ: [前後, 左右の向き, 横倒し]）、C 胸（腰に対して）、H 頭（胸に対して）
+// LH/RH 手の目標、LP/RP 肘を向ける向き、LF/RF 足首の目標、LK/RK 膝を向ける向き（どれも体の座標）。手を指定しないときは LA/RA（肩の回転）と LE/RE（肘の曲げ）
+const D3DEF={P:[0,D3.pelY,0],R:[0,0,0],C:[0,0,0],H:[0,0,0],LA:[.05,0,.12],RA:[.05,0,-.12],LE:.15,RE:.15,LK:null,RK:null,flat:1};
+function poseD3(d,K){K={...D3DEF,...K};d.pel.position.set(...K.P);d.pel.rotation.set(K.R[0],K.R[1],K.R[2],'YXZ');d.ch.rotation.set(K.C[0],K.C[1],K.C[2],'YXZ');d.nk.rotation.set(K.H[0],K.H[1],K.H[2],'YXZ');
+ d.g.updateMatrixWorld(true);const yq=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,K.R[1],0,'YXZ'));const pq=d.pel.quaternion;
+ for(const[k,sg]of[['L',1],['R',-1]]){
+  if(K[k+'H']){const pole=K[k+'P']||new THREE.Vector3(sg*.5,-.4,-.7).applyQuaternion(d.ch.getWorldQuaternion(new THREE.Quaternion()).premultiply(d.g.getWorldQuaternion(new THREE.Quaternion()).invert())).toArray();ik2D3(d,d['a'+k],d['e'+k],K[k+'H'],pole,D3.LU,D3.LF);d['h'+k].quaternion.identity();}
+  else{d['a'+k].rotation.set(...K[k+'A']);d['a'+k].quaternion.setFromEuler(new THREE.Euler(...K[k+'A'],'XYZ'));d['e'+k].quaternion.setFromAxisAngle(new THREE.Vector3(1,0,0),-(K[k+'E']||0));d['h'+k].quaternion.identity();}
+  if(K[k+'F']){const pole=K[k+'K']||new THREE.Vector3(sg*.1,0,1).applyQuaternion(K.fk?pq:yq).toArray();ik2D3(d,d['t'+k],d['k'+k],K[k+'F'],pole,D3.LT,D3.LS);
+   // 足の裏を床に平らに（体の向きだけ）。flat=0 なら すねに沿わせる
+   const f=d['f'+k];if(K.flat){const want=d.g.getWorldQuaternion(new THREE.Quaternion()).multiply(yq.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(K[k+'T']||0,0,0))));f.quaternion.copy(d['k'+k].getWorldQuaternion(new THREE.Quaternion()).invert().multiply(want));}else f.quaternion.setFromAxisAngle(new THREE.Vector3(1,0,0),K[k+'T']??1.4);/* 寝ているときは足首を伸ばす（つま先が脚の先へ） */}
+  else{d['t'+k].quaternion.identity();d['k'+k].quaternion.identity();d['f'+k].quaternion.identity();}}
+ d.g.updateMatrixWorld(true);}
+// 立っている相手（体の座標の x z に、向き yaw で）。腰の高さ dh だけ下げると膝が曲がる
+function d3Stand(x,z,yaw=0,o={}){const c=Math.cos(yaw),s=Math.sin(yaw),dh=o.dh||0;const R=(lx,lz)=>[x+lx*c+lz*s,0,z-lx*s+lz*c];const fL=R(.07,.0),fR=R(-.07,.0);
+ return{P:[x,D3.pelY-dh,z],R:[o.lean||0,yaw,0],C:o.C||[0,0,0],H:o.H||[0,0,0],LF:[fL[0],D3.ank,fL[2]],RF:[fR[0],D3.ank,fR[2]],...o.k};}
+// 小道具: 相手役（P.d）を体の座標で置く
+const withD3=(col,extra)=>P=>{P.n=new THREE.Group();P.n.scale.setScalar(1/GS);P.g.add(P.n);P.d=makeD3(col);P.n.add(P.d.g);if(extra)extra(P);};
+// キーの補間（相手役用）。KP と同じなめらかな曲線で、配列を混ぜる
+function KD(t,keys){let acc={};const full=keys.map(([k,p])=>{acc={...acc,...p};return[k,acc];});if(t<=full[0][0])return full[0][1];
+ for(let i=0;i<full.length-1;i++){const[a,pa]=full[i],[b,pb]=full[i+1];if(t<=b){const u=ss((t-a)/(b-a));const o={};for(const k of new Set([...Object.keys(pa),...Object.keys(pb)])){const va=pa[k],vb=pb[k];
+   if(Array.isArray(va)&&Array.isArray(vb))o[k]=va.map((x,j)=>x+(vb[j]-x)*u);else if(typeof va==='number'&&typeof vb==='number')o[k]=va+(vb-va)*u;else o[k]=u<.5?(va??vb):(vb??va);}return o;}}
+ return full[full.length-1][1];}
+// ===================== 制圧モーション（相手役は 3 頭身、2026-11-28 作り直し） =====================
+// 相手役の姿勢は KD（キー）→ poseD3。プレイヤーの手を相手の体の一点に合わせるときは、見えない相手役 D3X を同じ時刻の姿勢にして位置を読む
+const D3X=makeD3();
+const d3At=(K,fn)=>{poseD3(D3X,K);return fn(D3X);};
+const wp3=(o,p=[0,0,0])=>o.localToWorld(new THREE.Vector3(...p)).toArray();
+// ---------- 背後からチョークスリーパー ----------
+// 忍び寄る → 右腕を首に回し、左手で右手首を握って締める → 後ろへ引いて重心を崩す → 相手がもがく → 力が抜ける → 抱えたまま座らせ、仰向けに寝かせる → 離れる
+const CK={T:6.4};
+const CKD=[[0,d3Stand(0,.2,0,{H:[0,.25,0]})],[.9,d3Stand(0,.2,0,{H:[0,-.2,0]})],[1.35,d3Stand(0,.2,0,{H:[.05,-.1,0]})],
+ // 首に腕が回る: 後ろへ引かれ、のけぞる。頭はプレイヤーの頭の左へ。両手はプレイヤーの腕をつかむ
+ [1.7,{P:[.06,.47,.16],R:[-.3,0,-.05],C:[-.12,0,-.2],H:[-.1,0,-.35],LF:[.12,D3.ank,.3],RF:[-.02,D3.ank,.24],LK:[.2,0,1],RK:[-.1,0,1],grab:1}],
+ [2.3,{P:[.07,.45,.15],R:[-.34,.05,-.08],C:[-.14,.05,-.22],H:[-.05,.1,-.4],LF:[.15,D3.ank+.05,.36],RF:[0,D3.ank,.3]}],
+ [2.9,{P:[.06,.44,.15],R:[-.36,-.05,-.04],C:[-.12,-.05,-.2],H:[-.08,-.1,-.38],LF:[.1,D3.ank,.32],RF:[-.04,D3.ank+.05,.38]}],
+ // 力が抜ける: 腕が落ち、頭が前へ
+ [3.5,{P:[.06,.43,.15],R:[-.28,0,-.06],C:[.05,0,-.15],H:[.4,0,-.3],LF:[.12,D3.ank,.34],RF:[-.02,D3.ank,.33],grab:0}],
+ // 座らせる
+ [4.4,{P:[.05,.13,.27],R:[-.45,0,0],C:[.2,0,-.05],H:[.45,0,-.15],LF:[.12,.06,.53],RF:[-.04,.06,.54],LK:[0,1,.6],RK:[0,1,.6],sit:1}],
+ // 仰向けに寝かせる（頭はプレイヤーの方）
+ [5.1,{P:[.05,.1,.56],R:[-1.52,0,0],C:[0,0,0],H:[0,.5,0],LF:[.12,.06,.9],RF:[-.03,.06,.91],LK:[0,1,0],RK:[0,1,0],sit:1,lie:1}],[6.4,{}]];
+// 相手役の手: grab の間はプレイヤーの右の前腕（肘と手首の間）をつかむ。ほかは体の横へ垂らす／床へ
+function ckDummy(t,P){const K=KD(t,CKD);const g=K.grab||0;
+ if(g>0){root.updateMatrixWorld(true);P.n.updateMatrixWorld(true);const e=B.foreR.getWorldPosition(new THREE.Vector3()),h=B.handR.getWorldPosition(new THREE.Vector3());
+  const a=P.n.worldToLocal(e.clone().lerp(h,.35)).toArray(),b=P.n.worldToLocal(e.clone().lerp(h,.85)).toArray();
+  const hang=(sg)=>[K.P[0]+sg*.16,K.P[1]+.02,K.P[2]+.06];const mix=(x,y)=>x.map((v,i)=>v+(y[i]-v)*g);
+  K.LH=mix(hang(1),b);K.RH=mix(hang(-1),a);K.LP=[.6,-.6,.3];K.RP=[-.6,-.6,.3];}
+ else if(K.lie){K.LH=[K.P[0]+.2,.05,K.P[2]-.02];K.RH=[K.P[0]-.2,.05,K.P[2]-.02];K.LP=[.3,1,0];K.RP=[-.3,1,0];}
+ else if(K.sit){K.LH=[K.P[0]+.17,.05,K.P[2]+.04];K.RH=[K.P[0]-.17,.05,K.P[2]+.04];}
+ poseD3(P.d,K);return K;}
+clip('choke','制圧','背後からチョークスリーパー',{dur:CK.T,props:withD3()});
+C2('choke',{dur:CK.T,props:withD3(),
+ // 締めている間（1.45〜3.6 秒）、右手は相手ののどを横切って相手の左の首すじへ、左手は右手首へ。相手の首の位置は見えない相手役から読む
+ mod:(t,P)=>{const w=t<1.3?0:t<1.6?ss((t-1.3)/.3):t<3.8?1:t<4.6?1-ss((t-3.8)/.8):0;if(w<=0)return;
+  const K=KD(t,CKD);const q=d3At(K,d=>{const nk=d.nk;return{th:wp3(nk,[.0,.03,.075]),side:wp3(nk,[.085,.04,.04]),sh:wp3(d.ch,[0,.12,.02])};});
+  const lo=t>3.8?1-w:0;const tR=q.side,tL=[(q.side[0]+q.th[0])/2,q.th[1]-.01,q.th[2]-.02];
+  P.wR=w;P.wL=w;P.tR=tR;P.tL=tL;P.pR=[-.5,-.3,-.8];P.pL=[.6,-.5,-.4];P.gR=.9;P.gL=.9;P.hR=[0,0,-.4];},
+ k:[[0,{...SNEAKP(),pz:-.36,fL:STEP('L',.075,-.3,.2),fR:STEP('R',-.075,-.42,-.2)}],
+  [.4,{pz:-.3,fR:STEP('R',-.075,-.25,-.2,.04)}],[.7,{pz:-.22,fR:STEP('R',-.075,-.16,-.2)}],[1.0,{pz:-.14,fL:STEP('L',.075,-.08,.2,.04)}],[1.25,{pz:-.1,fL:STEP('L',.075,-.04,.2)}],
+  // 立ち上がって腕を回す。頭は相手の頭の右へ（左右に並ぶ）、胸は相手の背中へ
+  [1.6,{...DEF_POSE,pz:-.06,px:-.02,lean:.0,prz:.04,ch:[.02,0,.1],hd:[0,-.15,.12],fL:STEP('L',.075,-.04,.2),fR:STEP('R',-.075,-.18,-.2),lv:1}],
+  // 後ろへ引いて重心を崩す（体を少し反らし、右足を引く）
+  [2.2,{lean:-.08,pz:-.09,fR:STEP('R',-.075,-.26,-.2,.03)}],[2.9,{lean:-.12,ch:[0,.06,.12]}],[3.5,{lean:-.06,ch:[.02,0,.1]}],
+  // 抱えたまましゃがみ、座らせる → 寝かせる
+  [4.4,{...CRCH,pz:-.12,px:0,prz:0,fL:[.08,-.04,.15,.3,'toe'],fR:[-.08,-.14,-.15,.3,'toe'],hd:[.15,0,0],ch:[.06,0,0]}],
+  [5.0,{lean:.55,h:.6}],
+  [5.7,{...DEF_POSE,pz:-.24,fL:STEP('L',.075,-.22,.2),fR:STEP('R',-.075,-.32,-.2)}],[6.4,{pz:-.34,fR:STEP('R',-.075,-.44,-.2,.03)}]]});
+CLIPS.choke.upd=(t,P)=>ckDummy(t,P);
+const renameM=(id,name)=>{const m=MOTIONS.find(x=>x.id===id);if(m)m.name=name;if(CLIPS[id])CLIPS[id].name=name;};
+renameM('choke','背後からチョークスリーパー');
+// ---------- 正面から上手投げ ----------
+// 組む（左手で相手の右腕の上から帯を取る＝上手、右手は相手の左腕）→ 左へ体を開いて回り込みながら上手で引く → 相手は前のめりに崩れてプレイヤーの左へ倒れる → 構え直す
+const UT={T:4.6};
+const utFeet=(x,z,yaw,o={})=>{const c=Math.cos(yaw),s=Math.sin(yaw);const R=(lx,lz)=>[x+lx*c+lz*s,lz*0,z-lx*s+lz*c];const a=R(.08,o.lz||0),b=R(-.08,o.rz||0);return{LF:[a[0],D3.ank+(o.ly||0),a[2]],RF:[b[0],D3.ank+(o.ry||0),b[2]]};};
+const UTD=[[0,{P:[-.04,D3.pelY,.46],R:[0,Math.PI,0],...utFeet(-.04,.46,Math.PI)}],
+ // 組む: 前かがみ、頭はプレイヤーの頭の右（相手から見て左）
+ [.8,{P:[-.1,.5,.31],R:[.22,Math.PI,0],C:[.1,0,-.2],H:[-.05,0,-.42],...utFeet(-.1,.34,Math.PI,{lz:.05,rz:-.06}),grab:1}],
+ [1.15,{P:[-.08,.49,.29],R:[.3,Math.PI-.15,0],C:[.12,0,-.2],H:[-.05,0,-.42],...utFeet(-.08,.33,Math.PI,{lz:.05,rz:-.06})}],
+ // 引かれて前のめり、右足が浮く
+ [1.5,{P:[.08,.45,.22],R:[.75,Math.PI-.7,.15],C:[.15,0,0],H:[.1,0,-.1],...utFeet(.0,.3,Math.PI-.4,{lz:.08,rz:-.1,ry:.12})}],
+ // 宙を回って倒れる
+ [1.8,{P:[.3,.3,.2],R:[1.25,Math.PI-1.3,.45],C:[.1,0,.1],H:[.2,0,0],LF:[.05,.25,.34],RF:[-.02,.35,.25],grab:0,flat:0}],
+ // うつ伏せから横向きに倒れて止まる（頭は左奥へ）
+ [2.1,{P:[.6,.11,.3],R:[1.5,Math.PI-1.75,.4],C:[0,0,.05],H:[.1,-.3,0],LF:[.22,.06,.38],RF:[.2,.06,.22],LK:[0,-1,0],RK:[0,-1,0],lie:1}],
+ [3.4,{H:[.05,-.4,0]}],[4.6,{}]];
+function utDummy(t,P){const K=KD(t,UTD);const g=K.grab||0;
+ if(g>0){root.updateMatrixWorld(true);P.n.updateMatrixWorld(true);const w=(b,o)=>P.n.worldToLocal(B[b].localToWorld(new THREE.Vector3(...o))).toArray();
+  // 相手の左手はプレイヤーの右の二の腕、右手はプレイヤーの左わきの下から背中へ（差し手）
+  const a=w('armR',[0,-.08,0]),b=w('pelvis',[.12,.12,-.02]);const hang=sg=>{const c=Math.cos(K.R[1]),s=Math.sin(K.R[1]);return[K.P[0]+sg*.15*c,K.P[1]+.05,K.P[2]-sg*.15*s+.04];};
+  const mix=(x,y)=>x.map((v,i)=>v+(y[i]-v)*g);K.LH=mix(hang(1),a);K.RH=mix(hang(-1),b);K.LP=[-.5,-.6,.4];K.RP=[.6,-.6,.4];}
+ else{const c=Math.cos(K.R[1]),s=Math.sin(K.R[1]);const L=K.lie?.07:K.P[1]-.15;K.LH=[K.P[0]+.18*c+.05*s,L,K.P[2]-.18*s+.05*c];K.RH=[K.P[0]-.18*c+.05*s,L,K.P[2]+.18*s+.05*c];}
+ poseD3(P.d,K);return K;}
+clip('throw_d','制圧','正面から上手投げ',{dur:UT.T,props:withD3()});
+C2('throw_d',{dur:UT.T,props:withD3(),
+ // 組んでいる間: 左手は相手の右腰（帯）、右手は相手の左腕のひじの上。投げ終わりまで持ったまま
+ mod:(t,P)=>{const w=t<.35?0:t<.75?ss((t-.35)/.4):t<1.7?1:t<2.1?1-ss((t-1.7)/.4):0;if(w<=0)return;
+  const K=KD(t,UTD);const q=d3At(K,d=>({belt:wp3(d.pel,[-.1,.02,.0]),arm:wp3(d.aL,[0,-.1,.0])}));
+  P.wL=w;P.wR=w;P.tL=q.belt;P.tR=q.arm;P.pL=[.7,.2,-.4];P.pR=[-.7,-.5,-.3];P.gL=.95;P.gR=.9;},
+ k:[[0,{lean:.04,aL:[-.25,0,.2],aR:[-.25,0,-.2],eL:-.6,eR:-.6}],
+  // 前へ出て組む（左足を出す）。頭は相手の頭の左
+  [.8,{pz:.03,lean:.22,h:.94,ch:[.06,0,.14],hd:[0,.15,.22],fL:STEP('L',.075,.12,.15,.03),lv:1}],
+  [1.15,{lean:.26,pry:.15,fR:STEP('R',-.075,-.02,-.1)}],
+  // 左へ体を開く: 左足を引いて回り、上手で引きつける
+  [1.5,{pry:.75,lean:.4,h:.88,px:.02,fL:[.13,-.08,.9,0,'mid',.02],ch:[.1,.15,0]}],
+  // 振り切る: 前へかがんで相手を地面へ
+  [1.9,{pry:1.05,lean:.62,h:.8,ch:[.15,.2,0],fR:[-.04,.05,.6,.4,'toe']}],
+  [2.4,{lean:.4,h:.86,ch:[.08,.1,0]}],
+  // 構え直す（相手の方を向いたまま）
+  [3.2,{...DEF_POSE,pry:1.0,fL:[.13,-.08,.9,0,'mid'],fR:[-.04,.05,.6,0,'mid'],hd:[.25,0,0],lv:1}],[3.9,{}],
+  [4.6,{...DEF_POSE,fL:STEP('L',.075,.0,.15),fR:STEP('R',-.075,-.02,-.1)}]]});
+CLIPS.throw_d.upd=(t,P)=>utDummy(t,P);
+renameM('throw_d','正面から上手投げ');
+// ---------- 相手役を 3 頭身にした、引きずる・武器を奪う・振りほどく（プレイヤーの動きはそのまま、相手役の動きを作り直し） ----------
+const pW=(P,b,o=[0,0,0])=>{root.updateMatrixWorld(true);P.n.updateMatrixWorld(true);return P.n.worldToLocal(B[b].localToWorld(new THREE.Vector3(...o))).toArray();};
+const mixA=(x,y,g)=>x.map((v,i)=>v+(y[i]-v)*g);
+// 引きずる: 気を失った相手の脇の下に手を入れ、上体を起こして後ろ向きに引く。相手の頭はプレイヤー側、脚は床の上を引きずられる
+CLIPS.drag.props=withD3();
+CLIPS.drag.upd=(t,P)=>{const hL=pW(P,'handL'),hR=pW(P,'handR');const m=[(hL[0]+hR[0])/2,(hL[1]+hR[1])/2,(hL[2]+hR[2])/2];
+ const z=m[2]+.24;const K={P:[m[0],.12,z],R:[-.85,0,0],C:[.1,0,0],H:[.25,.35,.55+.05*Math.sin(t*3)],LF:[m[0]+.08,.06,z+.4],RF:[m[0]-.06,.06,z+.41],LK:[0,1,.2],RK:[0,1,.2],flat:0,
+  LH:[m[0]+.2,.1,z-.05],RH:[m[0]-.2,.1,z-.05],LP:[.5,1,0],RP:[-.5,1,0]};poseD3(P.d,K);};
+// 武器を奪う: 拳銃を向けてくる相手の手首を両手でとらえ、外へひねって奪う。相手は手を押さえて下がり、両手を上げる
+const DAK=[[0,{...d3Stand(0,.46,Math.PI),gun:1,aim:1}],[1.15,{...d3Stand(0,.44,Math.PI,{lean:.05}),aim:1}],
+ [1.6,{...d3Stand(.02,.43,Math.PI-.25,{lean:-.12,H:[-.25,0,.1]}),aim:1}],[2.0,{...d3Stand(.02,.44,Math.PI-.15,{lean:-.18,H:[-.2,0,0]}),aim:0}],
+ [2.5,{...d3Stand(0,.62,Math.PI,{lean:-.08,dh:.02}),up:0}],[3.0,{...d3Stand(0,.64,Math.PI,{lean:-.03}),up:1}],[4.6,{up:1}]];
+CLIPS.disarm.props=withD3(0x5a3434,P=>{P.dg=bx(P.d.hR,.03/1,.1,.17,0,-.05,.06,0x151617);P.dg.scale.setScalar(.7);});
+CLIPS.disarm.upd=(t,P)=>{const K=KD(t,DAK);const c=Math.cos(K.R[1]),s=Math.sin(K.R[1]);const loc=(lx,ly,lz)=>[K.P[0]+lx*c+lz*s,K.P[1]+ly,K.P[2]-lx*s+lz*c];
+ // 構えた右手（体の右前、胸の高さ）。プレイヤーにつかまれている間（1.15〜2.0 秒）はプレイヤーの両手の間へ
+ const aimH=loc(-.05,.13,.25);const g=t<1.0?0:t<1.2?ss((t-1)/.2):t<1.95?1:t<2.2?1-ss((t-1.95)/.25):0;let rh=aimH;
+ if(g>0){const a=pW(P,'handL'),b=pW(P,'handR');rh=mixA(aimH,[(a[0]+b[0])/2,(a[1]+b[1])/2-.01,(a[2]+b[2])/2+.03],g);}
+ const up=K.up||0,ai=K.aim||0;const rest=loc(-.15,-.12,.05),hold=loc(-.08,.0,.12);
+ K.RH=ai>0?mixA(hold,rh,Math.min(1,ai*1.0)):mixA(hold,loc(-.13,.36,.06),up);K.RP=[0,-1,0];
+ K.LH=ai>0?mixA(loc(.15,-.1,.03),loc(.02,.05,.14),Math.max(0,1-ai)):mixA(loc(.03,.0,.12),loc(.13,.36,.06),up);K.LP=[0,-1,0];
+ poseD3(P.d,K);P.dg.visible=t<1.95;};
+// 振りほどく: 背後から抱きつかれる → 腰を落とし、右ひじを後ろへ → 相手はのけぞって離れる → プレイヤーは振り向いて構える
+const ESK=[[0,{P:[.06,D3.pelY,-.17],R:[.12,0,0],C:[.06,0,-.1],H:[.1,-.5,-.35],LF:[.09,D3.ank,-.2],RF:[-.05,D3.ank,-.22],hug:1}],[1.2,{P:[.06,.5,-.16],R:[.18,0,0],H:[.12,-.5,-.35]}],
+ [1.45,{P:[.02,.52,-.24],R:[-.25,0,.05],C:[-.1,0,0],H:[-.45,-.1,0],hug:0}],[1.9,{P:[.04,.5,-.38],R:[-.2,0,.12],C:[.0,0,0],H:[.35,0,0],LF:[.11,D3.ank,-.34],RF:[-.04,D3.ank,-.46]}],
+ [2.6,{P:[.04,.48,-.44],R:[.15,0,.05],C:[.15,0,0],H:[.15,0,0],LF:[.1,D3.ank,-.42],RF:[-.04,D3.ank,-.5]}],[4.4,{P:[.03,D3.pelY-.02,-.46],R:[.05,0,0],C:[0,0,0],H:[0,0,0],LF:[.1,D3.ank,-.44],RF:[-.04,D3.ank,-.48]}]];
+CLIPS.escape.props=withD3(0x5a3434);
+CLIPS.escape.upd=(t,P)=>{const K=KD(t,ESK);const g=K.hug||0;
+ const hugL=pW(P,'pelvis',[.075,.1,.1]),hugR=pW(P,'pelvis',[-.075,.1,.1]);
+ const loc=(lx,ly,lz)=>[K.P[0]+lx,K.P[1]+ly,K.P[2]+lz];const face=t>1.6&&t<2.7;
+ K.LH=mixA(face?loc(.06,.32,.12):loc(.16,.02,.08),hugL,g);K.RH=mixA(face?loc(-.06,.33,.12):loc(-.16,.02,.08),hugR,g);K.LP=[.6,-.3,-.4];K.RP=[-.6,-.3,-.4];
+ poseD3(P.d,K);};
+// ---------- 担ぎ方の案（2026-11-28 Shuji「人の担ぎ方が変、担ぎ方の案出して」） ----------
+// 相手役はプレイヤーの胸の骨に対して置く（歩いて胸が揺れても一緒に動く）。o: 腰の位置、r: 腰の向き（オイラー YXZ）、手足の目標も胸に対して
+function d3OnChest(P,sp){root.updateMatrixWorld(true);P.n.updateMatrixWorld(true);const Q=B.chest.getWorldQuaternion(new THREE.Quaternion()),gq=P.n.getWorldQuaternion(new THREE.Quaternion()).invert();
+ const ql=gq.clone().multiply(Q);const L=v=>P.n.worldToLocal(B.chest.localToWorld(new THREE.Vector3(...v).divideScalar(B.chest.getWorldScale(new THREE.Vector3()).x).multiplyScalar(1))).toArray();
+ const qp=ql.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...sp.r,'YXZ')));const e=new THREE.Euler().setFromQuaternion(qp,'YXZ');
+ const dir=v=>new THREE.Vector3(...v).applyQuaternion(ql).toArray();
+ const K={P:L(sp.o),R:[e.x,e.y,e.z],C:sp.C||[0,0,0],H:sp.H||[0,0,0],flat:0,fk:1};
+ for(const k of['LH','RH','LF','RF'])if(sp[k])K[k]=L(sp[k]);for(const k of['LP','RP','LK','RK'])if(sp[k])K[k]=dir(sp[k]);for(const k of['LT','RT'])if(sp[k]!=null)K[k]=sp[k];
+ poseD3(P.d,K);}
+const CARRIES={
+ A:{name:'担いで歩く 案A 両肩に担ぐ（消防士搬送）',
+  // 相手は背中の上に横向きにうつ伏せでかかる。頭と腕はプレイヤーの左、脚は右。右腕を相手の脚の間に通して、相手の右手首を握る
+  sp:{o:[-.14,.15,-.17],r:[Math.PI/2,0,-Math.PI/2],C:[0,.1,-.15],H:[.5,0,.2],LH:[.26,-.18,-.05],RH:[.18,-.16,.06],LP:[0,0,1],RP:[0,0,1],LF:[-.3,-.25,-.02],RF:[-.27,-.27,.1],LK:[0,0,1],RK:[0,0,1]},
+  hR:[-.2,.55,.1],pR:[-.6,-.5,-.2],hL:[.17,.56,.11],pL:[.6,-.5,-.2]},
+ B:{name:'担いで歩く 案B 片方の肩に担ぐ',
+  // 相手は右肩に「く」の字に二つ折り。上体と頭はプレイヤーの背中側に垂れ、脚は胸の前。右腕で相手の太ももを抱える
+  sp:{o:[-.13,.17,.07],r:[2.2,Math.PI,0],C:[.25,0,0],H:[.3,0,0],LH:[-.02,-.38,-.24],RH:[-.24,-.36,-.22],LP:[0,0,-1],RP:[0,0,-1],LF:[-.06,-.22,.21],RF:[-.2,-.2,.25],LK:[0,0,1],RK:[0,0,1]},
+  hR:[-.1,.64,.17],pR:[-.6,-.6,-.2],hL:null},
+ C:{name:'担いで歩く 案C 背負う（おんぶ）',
+  // 相手は背中におぶさる。頭はプレイヤーの左肩の上、腕は肩から前へ垂れる。プレイヤーは両手で相手のひざの裏を支える
+  sp:{o:[.03,-.14,-.22],r:[.02,0,0],C:[.0,0,-.3],H:[-.1,.2,-.45],LH:[.17,-.03,.13],RH:[-.06,0,.14],LP:[.2,1,0],RP:[-.2,1,0],LF:[.19,-.42,.02],RF:[-.17,-.42,.02],LK:[1,0,.5],RK:[-1,0,.5]},
+  hR:[-.19,.44,.02],pR:[-.5,-.8,-.4],hL:[.19,.44,.02],pL:[.5,-.8,-.4]}};
+for(const[key,C]of Object.entries(CARRIES)){const id='carry_'+key;clip(id,'制圧',C.name,{dur:WALK.T*1.15});addMotionAfter(key==='A'?'carry':'carry_'+String.fromCharCode(key.charCodeAt(0)-1),id,'制圧',C.name);
+ C2(id,{dur:WALK.T*1.15,props:withD3(),k:[[0,{}]]});
+ CLIPS[id].pose=(t,s)=>{walkLike(s,t,{...WALK,T:WALK.T*1.15,SL:legLen()*.8,lean:key==='C'?.3:.14,arm:C.hL?0:.2,h:.95});const dy=s.py-standPy(1);
+  for(const k of['L','R']){const h=C['h'+k];if(!h)continue;const r=arm3(s,k,new V3(h[0],h[1]+dy,h[2]+(key==='C'?-.0:0)),new V3(...C['p'+k]),1);s['arm'+k]=r.arm;s['fore'+k]=r.fore;s['grip'+k]=.85;}};
+ CLIPS[id].upd=(t,P)=>d3OnChest(P,C.sp);}
 
 // natural arm length; clips whose hands touch something were posed for the longer arm:
 // lengthen only while doing them (blends in/out with the motion transition)

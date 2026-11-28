@@ -88,3 +88,61 @@ C2('throw_d',{dur:UT.T,props:withD3(),
   [4.6,{...DEF_POSE,fL:STEP('L',.075,.0,.15),fR:STEP('R',-.075,-.02,-.1)}]]});
 CLIPS.throw_d.upd=(t,P)=>utDummy(t,P);
 renameM('throw_d','正面から上手投げ');
+// ---------- 相手役を 3 頭身にした、引きずる・武器を奪う・振りほどく（プレイヤーの動きはそのまま、相手役の動きを作り直し） ----------
+const pW=(P,b,o=[0,0,0])=>{root.updateMatrixWorld(true);P.n.updateMatrixWorld(true);return P.n.worldToLocal(B[b].localToWorld(new THREE.Vector3(...o))).toArray();};
+const mixA=(x,y,g)=>x.map((v,i)=>v+(y[i]-v)*g);
+// 引きずる: 気を失った相手の脇の下に手を入れ、上体を起こして後ろ向きに引く。相手の頭はプレイヤー側、脚は床の上を引きずられる
+CLIPS.drag.props=withD3();
+CLIPS.drag.upd=(t,P)=>{const hL=pW(P,'handL'),hR=pW(P,'handR');const m=[(hL[0]+hR[0])/2,(hL[1]+hR[1])/2,(hL[2]+hR[2])/2];
+ const z=m[2]+.24;const K={P:[m[0],.12,z],R:[-.85,0,0],C:[.1,0,0],H:[.25,.35,.55+.05*Math.sin(t*3)],LF:[m[0]+.08,.06,z+.4],RF:[m[0]-.06,.06,z+.41],LK:[0,1,.2],RK:[0,1,.2],flat:0,
+  LH:[m[0]+.2,.1,z-.05],RH:[m[0]-.2,.1,z-.05],LP:[.5,1,0],RP:[-.5,1,0]};poseD3(P.d,K);};
+// 武器を奪う: 拳銃を向けてくる相手の手首を両手でとらえ、外へひねって奪う。相手は手を押さえて下がり、両手を上げる
+const DAK=[[0,{...d3Stand(0,.46,Math.PI),gun:1,aim:1}],[1.15,{...d3Stand(0,.44,Math.PI,{lean:.05}),aim:1}],
+ [1.6,{...d3Stand(.02,.43,Math.PI-.25,{lean:-.12,H:[-.25,0,.1]}),aim:1}],[2.0,{...d3Stand(.02,.44,Math.PI-.15,{lean:-.18,H:[-.2,0,0]}),aim:0}],
+ [2.5,{...d3Stand(0,.62,Math.PI,{lean:-.08,dh:.02}),up:0}],[3.0,{...d3Stand(0,.64,Math.PI,{lean:-.03}),up:1}],[4.6,{up:1}]];
+CLIPS.disarm.props=withD3(0x5a3434,P=>{P.dg=bx(P.d.hR,.03/1,.1,.17,0,-.05,.06,0x151617);P.dg.scale.setScalar(.7);});
+CLIPS.disarm.upd=(t,P)=>{const K=KD(t,DAK);const c=Math.cos(K.R[1]),s=Math.sin(K.R[1]);const loc=(lx,ly,lz)=>[K.P[0]+lx*c+lz*s,K.P[1]+ly,K.P[2]-lx*s+lz*c];
+ // 構えた右手（体の右前、胸の高さ）。プレイヤーにつかまれている間（1.15〜2.0 秒）はプレイヤーの両手の間へ
+ const aimH=loc(-.05,.13,.25);const g=t<1.0?0:t<1.2?ss((t-1)/.2):t<1.95?1:t<2.2?1-ss((t-1.95)/.25):0;let rh=aimH;
+ if(g>0){const a=pW(P,'handL'),b=pW(P,'handR');rh=mixA(aimH,[(a[0]+b[0])/2,(a[1]+b[1])/2-.01,(a[2]+b[2])/2+.03],g);}
+ const up=K.up||0,ai=K.aim||0;const rest=loc(-.15,-.12,.05),hold=loc(-.08,.0,.12);
+ K.RH=ai>0?mixA(hold,rh,Math.min(1,ai*1.0)):mixA(hold,loc(-.13,.36,.06),up);K.RP=[0,-1,0];
+ K.LH=ai>0?mixA(loc(.15,-.1,.03),loc(.02,.05,.14),Math.max(0,1-ai)):mixA(loc(.03,.0,.12),loc(.13,.36,.06),up);K.LP=[0,-1,0];
+ poseD3(P.d,K);P.dg.visible=t<1.95;};
+// 振りほどく: 背後から抱きつかれる → 腰を落とし、右ひじを後ろへ → 相手はのけぞって離れる → プレイヤーは振り向いて構える
+const ESK=[[0,{P:[.06,D3.pelY,-.17],R:[.12,0,0],C:[.06,0,-.1],H:[.1,-.5,-.35],LF:[.09,D3.ank,-.2],RF:[-.05,D3.ank,-.22],hug:1}],[1.2,{P:[.06,.5,-.16],R:[.18,0,0],H:[.12,-.5,-.35]}],
+ [1.45,{P:[.02,.52,-.24],R:[-.25,0,.05],C:[-.1,0,0],H:[-.45,-.1,0],hug:0}],[1.9,{P:[.04,.5,-.38],R:[-.2,0,.12],C:[.0,0,0],H:[.35,0,0],LF:[.11,D3.ank,-.34],RF:[-.04,D3.ank,-.46]}],
+ [2.6,{P:[.04,.48,-.44],R:[.15,0,.05],C:[.15,0,0],H:[.15,0,0],LF:[.1,D3.ank,-.42],RF:[-.04,D3.ank,-.5]}],[4.4,{P:[.03,D3.pelY-.02,-.46],R:[.05,0,0],C:[0,0,0],H:[0,0,0],LF:[.1,D3.ank,-.44],RF:[-.04,D3.ank,-.48]}]];
+CLIPS.escape.props=withD3(0x5a3434);
+CLIPS.escape.upd=(t,P)=>{const K=KD(t,ESK);const g=K.hug||0;
+ const hugL=pW(P,'pelvis',[.075,.1,.1]),hugR=pW(P,'pelvis',[-.075,.1,.1]);
+ const loc=(lx,ly,lz)=>[K.P[0]+lx,K.P[1]+ly,K.P[2]+lz];const face=t>1.6&&t<2.7;
+ K.LH=mixA(face?loc(.06,.32,.12):loc(.16,.02,.08),hugL,g);K.RH=mixA(face?loc(-.06,.33,.12):loc(-.16,.02,.08),hugR,g);K.LP=[.6,-.3,-.4];K.RP=[-.6,-.3,-.4];
+ poseD3(P.d,K);};
+// ---------- 担ぎ方の案（2026-11-28 Shuji「人の担ぎ方が変、担ぎ方の案出して」） ----------
+// 相手役はプレイヤーの胸の骨に対して置く（歩いて胸が揺れても一緒に動く）。o: 腰の位置、r: 腰の向き（オイラー YXZ）、手足の目標も胸に対して
+function d3OnChest(P,sp){root.updateMatrixWorld(true);P.n.updateMatrixWorld(true);const Q=B.chest.getWorldQuaternion(new THREE.Quaternion()),gq=P.n.getWorldQuaternion(new THREE.Quaternion()).invert();
+ const ql=gq.clone().multiply(Q);const L=v=>P.n.worldToLocal(B.chest.localToWorld(new THREE.Vector3(...v).divideScalar(B.chest.getWorldScale(new THREE.Vector3()).x).multiplyScalar(1))).toArray();
+ const qp=ql.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...sp.r,'YXZ')));const e=new THREE.Euler().setFromQuaternion(qp,'YXZ');
+ const dir=v=>new THREE.Vector3(...v).applyQuaternion(ql).toArray();
+ const K={P:L(sp.o),R:[e.x,e.y,e.z],C:sp.C||[0,0,0],H:sp.H||[0,0,0],flat:0,fk:1};
+ for(const k of['LH','RH','LF','RF'])if(sp[k])K[k]=L(sp[k]);for(const k of['LP','RP','LK','RK'])if(sp[k])K[k]=dir(sp[k]);for(const k of['LT','RT'])if(sp[k]!=null)K[k]=sp[k];
+ poseD3(P.d,K);}
+const CARRIES={
+ A:{name:'担いで歩く 案A 両肩に担ぐ（消防士搬送）',
+  // 相手は背中の上に横向きにうつ伏せでかかる。頭と腕はプレイヤーの左、脚は右。右腕を相手の脚の間に通して、相手の右手首を握る
+  sp:{o:[-.14,.15,-.17],r:[Math.PI/2,0,-Math.PI/2],C:[0,.1,-.15],H:[.5,0,.2],LH:[.26,-.18,-.05],RH:[.18,-.16,.06],LP:[0,0,1],RP:[0,0,1],LF:[-.3,-.25,-.02],RF:[-.27,-.27,.1],LK:[0,0,1],RK:[0,0,1]},
+  hR:[-.2,.55,.1],pR:[-.6,-.5,-.2],hL:[.17,.56,.11],pL:[.6,-.5,-.2]},
+ B:{name:'担いで歩く 案B 片方の肩に担ぐ',
+  // 相手は右肩に「く」の字に二つ折り。上体と頭はプレイヤーの背中側に垂れ、脚は胸の前。右腕で相手の太ももを抱える
+  sp:{o:[-.13,.17,.07],r:[2.2,Math.PI,0],C:[.25,0,0],H:[.3,0,0],LH:[-.02,-.38,-.24],RH:[-.24,-.36,-.22],LP:[0,0,-1],RP:[0,0,-1],LF:[-.06,-.22,.21],RF:[-.2,-.2,.25],LK:[0,0,1],RK:[0,0,1]},
+  hR:[-.1,.64,.17],pR:[-.6,-.6,-.2],hL:null},
+ C:{name:'担いで歩く 案C 背負う（おんぶ）',
+  // 相手は背中におぶさる。頭はプレイヤーの左肩の上、腕は肩から前へ垂れる。プレイヤーは両手で相手のひざの裏を支える
+  sp:{o:[.03,-.14,-.22],r:[.02,0,0],C:[.0,0,-.3],H:[-.1,.2,-.45],LH:[.17,-.03,.13],RH:[-.06,0,.14],LP:[.2,1,0],RP:[-.2,1,0],LF:[.19,-.42,.02],RF:[-.17,-.42,.02],LK:[1,0,.5],RK:[-1,0,.5]},
+  hR:[-.19,.44,.02],pR:[-.5,-.8,-.4],hL:[.19,.44,.02],pL:[.5,-.8,-.4]}};
+for(const[key,C]of Object.entries(CARRIES)){const id='carry_'+key;clip(id,'制圧',C.name,{dur:WALK.T*1.15});addMotionAfter(key==='A'?'carry':'carry_'+String.fromCharCode(key.charCodeAt(0)-1),id,'制圧',C.name);
+ C2(id,{dur:WALK.T*1.15,props:withD3(),k:[[0,{}]]});
+ CLIPS[id].pose=(t,s)=>{walkLike(s,t,{...WALK,T:WALK.T*1.15,SL:legLen()*.8,lean:key==='C'?.3:.14,arm:C.hL?0:.2,h:.95});const dy=s.py-standPy(1);
+  for(const k of['L','R']){const h=C['h'+k];if(!h)continue;const r=arm3(s,k,new V3(h[0],h[1]+dy,h[2]+(key==='C'?-.0:0)),new V3(...C['p'+k]),1);s['arm'+k]=r.arm;s['fore'+k]=r.fore;s['grip'+k]=.85;}};
+ CLIPS[id].upd=(t,P)=>d3OnChest(P,C.sp);}
