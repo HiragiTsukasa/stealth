@@ -61,10 +61,10 @@ const mv=(x,y)=>{const d=Math.hypot(x,y),k=d>RS?RS/d:1;x*=k;y*=k;kn.style.transf
  const cr=!ACT.carry&&PAD.st==='crouch';const m=r<.1?r*2:cr?.5+.34*Math.min(1,(r-.1)/.4):.5+.5*Math.min(1,Math.max(0,(r-.45)/.4));
  const u=r>1e-6?m/r:0;PAD.sx=x/RS*u;PAD.sy=y/RS*u;PAD.m=m;};
 const isUI=t=>t&&t.closest&&t.closest('#tt,#pop');
-addEventListener('pointerdown',e=>{TL&&TL.push(['down',e.pointerId,!!F,!!ACT.on]);if(isUI(e.target)||F)return;if(ACT.on)return;/* 行動の間は触っても動かない（覗く間の見回しは actions.js が受ける） */
+addEventListener('pointerdown',e=>{if(isUI(e.target)||F)return;if(ACT.on)return;/* 行動の間は触っても動かない（覗く間の見回しは actions.js が受ける） */
  e.stopPropagation();F={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),mx:0};fst.style.left=e.clientX+'px';fst.style.top=e.clientY+'px';fst.classList.add('on');kn.style.transform='';__padTo();},true);
 addEventListener('pointermove',e=>{if(!F||e.pointerId!==F.id)return;e.stopPropagation();const dx=e.clientX-F.x,dy=e.clientY-F.y;F.mx=Math.max(F.mx,Math.hypot(dx,dy));if(!ACT.on)mv(dx,dy);},true);
-const up=e=>{TL&&TL.push(['up',e.pointerId,F&&F.id,F&&F.mx,F&&performance.now()-F.t]);if(!F||e.pointerId!==F.id)return;e.stopPropagation();const tap=F.mx<14&&performance.now()-F.t<1000;/* ちょんと叩く: 14px 以内・1 秒以内 */F=null;needUp=false;fst.classList.remove('on');PAD.sx=PAD.sy=PAD.m=0;hold.t=0;if(tap)onTap();};
+const up=e=>{if(!F||e.pointerId!==F.id)return;e.stopPropagation();const tap=F.mx<14&&performance.now()-F.t<1000;/* ちょんと叩く: 14px 以内・1 秒以内 */F=null;needUp=false;fst.classList.remove('on');PAD.sx=PAD.sy=PAD.m=0;hold.t=0;if(tap)onTap();};
 addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);
 // ---------- 銃はこの試作では使わない（姿勢は上の mv で倒し方から決める） ----------
 const pu0=PAD.update;PAD.update=(dt,c,t)=>{if(!ACT.on&&!ACT.carry){PAD.wp=null;PAD.md='low';}pu0(dt,c,t);tick(dt);};
@@ -88,7 +88,7 @@ const tagL=tag.querySelector('span'),tagS=tag.querySelector('small'),bar=tag.que
 let needUp=false;
 const go=c=>{if(!c||ACT.on)return;const op=(ACT.opts||[]).find(o=>o[0]===c.lb);const A=op&&op[1]();
  if(A){hold.t=0;push.t=0;cur=null;tag.classList.remove('on');if(F)needUp=true;ACT.start(A);}};
-const TL=[];const onTap=()=>{TL.push(['tap',MODE,ACT.on&&ACT.on.clip,(pick()||{}).lb]);if(ACT.on)return;const c=pick();if(!c)return;if(MODE==='B'||(MODE==='A'&&c.lb==='降ろす'))go(c);};
+const onTap=()=>{if(ACT.on)return;const c=pick();if(!c)return;if(MODE==='B'||(MODE==='A'&&c.lb==='降ろす'))go(c);};
 const tick=dt=>{if(ACT.on){tag.classList.remove('on');cur=null;return;}
  curT-=dt;if(curT<=0||!cur||!(ACT.opts||[]).some(o=>o[0]===cur.lb)){cur=pick();curT=.2;}
  if(!cur){tag.classList.remove('on');hold.t=push.t=0;return;}
@@ -100,7 +100,7 @@ const tick=dt=>{if(ACT.on){tag.classList.remove('on');cur=null;return;}
  if(tagL.textContent!==cur.lb)tagL.textContent=cur.lb;if(tagS.textContent!==sub)tagS.textContent=sub;bar.style.width=(MODE==='C'?Math.min(1,hold.t/.5)*100:0)+'%';
  const p=cur.an().project(camera);if(p.z>1){tag.classList.remove('on');return;}tag.style.left=((p.x*.5+.5)*innerWidth)+'px';tag.style.top=((-p.y*.5+.5)*innerHeight)+'px';tag.classList.add('on');};
 setTimeout(()=>setMode('A'),50);
-window.__thumb={get mode(){return MODE},setMode,get cur(){return cur&&cur.lb},get F(){return F},get needUp(){return needUp},get log(){return TL}};
+window.__thumb={get mode(){return MODE},setMode,get cur(){return cur&&cur.lb}};
 }
 """
 R(a,inj+a)
