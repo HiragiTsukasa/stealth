@@ -60,17 +60,17 @@ tt.querySelector('.q').addEventListener('pointerdown',e=>{e.stopPropagation();po
 pop.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target===pop||e.target.classList.contains('x'))pop.classList.remove('on');});
 // ---------- 触った所がスティック（少し倒す＝歩く、大きく倒す＝走る。ゲームでは倒す量 .46 未満は向きを変えるだけなので付け替える） ----------
 const fst=document.createElement('div');fst.id='fst';fst.innerHTML='<i></i>';document.body.appendChild(fst);const kn=fst.querySelector('i');
-const RS=50;let F=null;const push={t:0};
+const RS=50;let F=null,SR=0;/* SR: いま倒している量（自動エイムが歩きを止めている間も、指の量で動き出しを見る） */const push={t:0};
 const mv=(x,y)=>{const d=Math.hypot(x,y),k=d>RS?RS/d:1;x*=k;y*=k;kn.style.transform=`translate(${x}px,${y}px)`;const r=Math.hypot(x,y)/RS;
- if(G.hold){PAD.sx=PAD.sy=PAD.m=0;return;}/* 長押しで構えている間は歩かない（指のずれは狙いの切り替えに使う） */
- const m=r<.1?r*2:.5+.5*Math.min(1,(r-.1)/.75);const u=r>1e-6?m/r:0;PAD.sx=x/RS*u;PAD.sy=y/RS*u;PAD.m=m;};
+ if(G.hold){SR=0;PAD.sx=PAD.sy=PAD.m=0;return;}/* 長押しで構えている間は歩かない（指のずれは狙いの切り替えに使う） */
+ SR=r;const m=r<.1?r*2:.5+.5*Math.min(1,(r-.1)/.75);const u=r>1e-6?m/r:0;PAD.sx=x/RS*u;PAD.sy=y/RS*u;PAD.m=m;};
 const isUI=t=>t&&t.closest&&t.closest('#tt,#pop,#me');
 addEventListener('pointerdown',e=>{if(isUI(e.target)||F)return;if(ACT.on)return;/* 行動の間は触っても動かない（覗く間の見回しは actions.js が受ける） */
  e.stopPropagation();F={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),mx:0,still:0};fst.style.left=e.clientX+'px';fst.style.top=e.clientY+'px';fst.classList.add('on');kn.style.transform='';if(!aimed())__padTo();},true);
 addEventListener('pointermove',e=>{if(!F||e.pointerId!==F.id)return;e.stopPropagation();const dx=e.clientX-F.x,dy=e.clientY-F.y;F.mx=Math.max(F.mx,Math.hypot(dx,dy));F.lx=e.clientX;F.ly=e.clientY;if(!ACT.on)mv(dx,dy);
  if(G.hold){const sx=e.clientX-G.hold.x;if(Math.abs(sx)>45){switchT(sx>0?1:-1);G.hold.x=e.clientX;}if(e.clientY-F.y>60){G.hold=null;G.cancel=1;lower();fst.classList.remove('aim');}}},true);
 const up=e=>{if(!F||e.pointerId!==F.id)return;e.stopPropagation();const dt=performance.now()-F.t,dx=(F.lx??F.x)-F.x;const tap=F.mx<14&&dt<1000;/* ちょんと叩く: 14px 以内・1 秒以内 */
- const dy=(F.ly??F.y)-F.y;const flick=!tap&&Math.abs(dx)>40&&Math.abs(dx)>1.5*Math.abs(dy);/* はらう: 横へ 40px 以上。構えたまま（歩き出して 0.45 秒たつと下げるので、横へ歩いただけでは切り替わらない） */const x=F.x,y=F.y;const wasHold=G.hold;F=null;needUp=false;fst.classList.remove('on','aim');PAD.sx=PAD.sy=PAD.m=0;
+ const dy=(F.ly??F.y)-F.y;const flick=!tap&&Math.abs(dx)>40&&Math.abs(dx)>1.5*Math.abs(dy);/* はらう: 横へ 40px 以上。構えたまま（歩き出して 0.45 秒たつと下げるので、横へ歩いただけでは切り替わらない） */const x=F.x,y=F.y;const wasHold=G.hold;F=null;SR=0;needUp=false;fst.classList.remove('on','aim');PAD.sx=PAD.sy=PAD.m=0;
  if(wasHold){G.hold=null;shot();lowerIn(1.2);return;}if(G.cancel){G.cancel=0;return;}
  if(flick&&MODE==='2'&&aimed()){switchT(dx>0?1:-1);return;}
  if(tap)onTap(x,y);};
@@ -112,7 +112,7 @@ const enemyAt=(x,y)=>{let best=null,bd=64;for(const e of standE()){e.g.updateMat
 // ---------- タップ ----------
 const onTap=(x,y)=>{if(ACT.on)return;if(meOn){meClose();return;}
  const sd=selfD(x,y),en=MODE==='1'?enemyAt(x,y):null;
- if(en&&en[1]<sd&&PAD.wp&&!ACT.carry){const e=en[0];if(!inRange(e,Math.PI))return;if(aimed()&&AA.lock===e){shot();}else{raise(e);setTimeout(shot,700);}lowerIn(2.5);return;}
+ if(en&&en[1]<sd&&PAD.wp&&!ACT.carry){const e=en[0];if(!inRange(e,Math.PI))return;if(aimed()&&AA.lock===e){shot();}else{raise(e);setTimeout(shot,900);/* 狙いを決めて誤差の円が縮むのを待ってから */}lowerIn(2.5);return;}
  if(sd<70){lower();meOpen();return;}
  if(MODE==='2'&&aimed()&&AA.lock){shot();lowerIn(4);}};
 // ---------- 押し込みで行動（札でできることを見せる） ----------
@@ -132,7 +132,7 @@ const tagL=tag.querySelector('span'),tagS=tag.querySelector('small');
 const go=c=>{if(!c||ACT.on)return;const op=(ACT.opts||[]).find(o=>o[0]===c.lb);const A=op&&op[1]();if(A){push.t=0;cur=null;tag.classList.remove('on');if(F)needUp=true;ACT.start(A);}};
 const tick=dt=>{if(meOn){if(ACT.on)meClose();else placeMe();}
  // 2: 銃を持って止まると、前の近くの敵へ自動で構える。歩き出すと下げる
- if(MODE==='2'&&PAD.wp&&!ACT.on&&!ACT.carry){const stop=!F||PAD.m<.12;G.still=stop?G.still+dt:0;G.mov=PAD.m>.3?G.mov+dt:0;
+ if(MODE==='2'&&PAD.wp&&!ACT.on&&!ACT.carry){const sr=F?SR:0;const stop=sr<.1;G.still=stop?G.still+dt:0;G.mov=sr>.3?G.mov+dt:0;
   if(!aimed()&&G.still>.3&&!(cur&&(cur.lb==='絞める'||cur.lb==='投げる'))){const e=nearest();if(e){raise(e);G.auto=1;}}if(aimed()&&G.auto&&G.mov>.45)lower();}
  // 3: 指を置いたまま止まると構える
  if(MODE==='3'&&PAD.wp&&!ACT.on&&!ACT.carry&&F&&!G.hold&&!G.cancel&&!meOn&&!(cur&&(cur.lb==='絞める'||cur.lb==='投げる'))){/* 絞める・投げるの届く所では構えない */if(F.mx<14&&performance.now()-F.t>350){const e=nearest();if(e){G.hold={x:F.lx??F.x};raise(e);fst.classList.add('aim');}}}
