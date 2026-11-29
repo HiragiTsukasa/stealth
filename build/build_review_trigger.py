@@ -147,7 +147,7 @@ const tick=dt=>{if(meOn){if(ACT.on)meClose();else placeMe();}
  const p=cur.an().project(camera);if(p.z>1){tag.classList.remove('on');return;}tag.style.left=((p.x*.5+.5)*innerWidth)+'px';tag.style.top=((-p.y*.5+.5)*innerHeight)+'px';tag.classList.add('on');};
 const pu0=PAD.update;PAD.update=(dt,c,t)=>{pu0(dt,c,t);tick(dt);};
 setTimeout(()=>{setMode('1');const b=document.querySelector('[data-wp=hg]');b&&b.onpointerdown();},60);
-window.__trig={scr:i=>sp(TPS.enemies[i].ch.getWorldPosition(new V())),self:()=>sp(B.chest.getWorldPosition(new V())),get mode(){return MODE},setMode,get cur(){return cur&&cur.lb},get me(){return meOn},get hold(){return !!G.hold},get lock(){return AA.lock?TPS.enemies.indexOf(AA.lock):-1}};
+window.__trig={get cam(){return camera},scr:i=>sp(TPS.enemies[i].ch.getWorldPosition(new V())),self:()=>sp(B.chest.getWorldPosition(new V())),get mode(){return MODE},setMode,get cur(){return cur&&cur.lb},get me(){return meOn},get hold(){return !!G.hold},get lock(){return AA.lock?TPS.enemies.indexOf(AA.lock):-1}};
 }
 """
 R(a,inj+a)

@@ -47,7 +47,14 @@ window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back
   // 構えのカメラへの寄り: 進み具合 awl を一定の速さで動かし、なめらかな曲線（動き出しと止まりがゆっくり）で重みにする
   C.awl=Math.max(0,Math.min(1,(C.awl||0)+(aiming?1:-1)*dt/.4));C.aw=C.awl*C.awl*(3-2*C.awl);let look=tgt;
   if(C.aw>.001&&window.lastS&&lastS.gunType){root.updateMatrixWorld(true);const G=GUN[lastS.gunType];const mz=G.g.localToWorld(new THREE.Vector3(...G.muz)),bk=G.g.localToWorld(new THREE.Vector3(G.muz[0],G.muz[1],G.muz[2]-.3));
-   const dir=mz.clone().sub(bk).normalize();const AIMD=15;const ap=mz.clone().addScaledVector(dir,AIMD);
+   const dir=mz.clone().sub(bk).normalize();
+   // 構え始め・下げる間は、銃口がまだ下を向いているので、そのまま銃口の向きを使うとカメラが上へ振れて見下ろしていた（2026-11-29 Shuji「タップした瞬間にカメラが上振れする」）。
+   // 構えてから 0.15〜0.5 秒は「狙うつもりの向き」（左右は体の向き、上下は吸い付いた敵の胸へ、いなければ水平）から銃口の向きへなめらかに移す。下げ始めたら狙うつもりの向きへ戻す
+   C.ar=aiming?(C.ar||0)+dt:0;{const w=C.ar<.15?0:C.ar>.5?1:(u=>u*u*(3-2*u))((C.ar-.15)/.35);if(w<1){const hy=Math.hypot(dir.x,dir.z);const yw=hy>.5?Math.atan2(dir.x,dir.z):(window.HEADING||0);
+    let pt=0;const L=window.AA&&AA.lock;if(L&&aiming){const tp=L.ch.localToWorld(new THREE.Vector3(0,.08,0));pt=Math.atan2(tp.y-mz.y,Math.hypot(tp.x-mz.x,tp.z-mz.z));}else if(!aiming&&C.ip!=null)pt=C.ip;
+    const it=new THREE.Vector3(Math.sin(yw)*Math.cos(pt),Math.sin(pt),Math.cos(yw)*Math.cos(pt));dir.multiplyScalar(w).addScaledVector(it,1-w).normalize();}
+    if(aiming)C.ip=Math.asin(Math.max(-1,Math.min(1,dir.y)));}
+   const AIMD=15;const ap=mz.clone().addScaledVector(dir,AIMD);
    const rt=new THREE.Vector3().crossVectors(dir,new THREE.Vector3(0,1,0)).normalize();
    // 構えのカメラの位置（案は AIMCAM、選んでいるのは AIMCAMSEL）。角で構えて逆側（壁が右）のときは左肩越し
    // 後ろが壁などでふさがるときは、体の方へまっすぐ寄せる前に、ほかの位置（少し上・中寄り → 頭の真上寄り → 近め高め → 反対の肩）を順に試し、
