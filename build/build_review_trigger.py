@@ -1,4 +1,5 @@
-# 親指 1 本で銃を撃つ案の試作ページ（2026-11-29 Shuji「プレイヤーをタップしたら姿勢を変更」「壁張り付きや飛び越しは通常の壁押し込みで解決できそう」
+# 親指 1 本の操作の試作ページ（2026-11-29 Shuji「敵をタップが無難」「1はループで」「2は一旦全て排除」「余計なuiテキストはできるだけ省きたい」→ 撃ち方は 1 敵をタップ、自分をタップで姿勢を順に、文字の表示（タブ・一言・札・ボタン）は出さない。2・3 の撃ち方のコードは残してある（MODE）
+# もとは 親指 1 本で銃を撃つ案の試作ページ（2026-11-29 Shuji「プレイヤーをタップしたら姿勢を変更」「壁張り付きや飛び越しは通常の壁押し込みで解決できそう」
 #   「背後から近づいたらテイクダウン、前から近づいたら投げ」「問題は銃火器類のトリガーなんだよな…」）
 # dist/posture-proto.html を読むので、build3.py → build_pp.py のあとに実行する。ゲームのソースは変えず、このページの中だけで操作を差し替える → dist/review-trigger.html
 # 共通（Shuji が決めたこと）:
@@ -39,6 +40,7 @@ const st=document.createElement('style');st.textContent=`
  #me .stem{width:2px;height:12px;background:#f0b23a}
  #pop{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;font-family:-apple-system,"Hiragino Sans",sans-serif}
  #pop.on{display:flex}#pop .c{width:min(360px,92vw);max-height:84vh;overflow:auto;background:#1b1e25;border:1px solid #3a3f4b;border-radius:14px;padding:14px 16px;color:#e6e8ec;font-size:13px;line-height:1.6}
+ #tt,#tline,#pop,#tag,#me{display:none!important}/* 2026-11-29 Shuji「余計なuiテキストはできるだけ省きたい」: タブ・一言・くわしく・札・自分のボタンは出さない（撃ち方は 1 敵をタップ） */
  #pop h3{margin:0 0 6px;font-size:15px}#pop ol{margin:4px 0 8px;padding-left:20px}#pop .x{margin-top:8px;text-align:center;padding:8px;border-radius:10px;background:#f0b23a;color:#1a1300;font-weight:700}`;document.head.appendChild(st);
 const V=THREE.Vector3,D=__ACTdbg;
 // ---------- 上のタブと一言・くわしく ----------
@@ -111,11 +113,14 @@ const placeMe=()=>{const p=sp(B.head.getWorldPosition(new V()).add(new V(0,.32,0
 const dpt=(pts,x,y)=>{let m=1e9;for(const w of pts){const q=sp(w);if(q)m=Math.min(m,Math.hypot(q[0]-x,q[1]-y));}return m;};
 const selfD=(x,y)=>dpt([B.head.getWorldPosition(new V()),B.chest.getWorldPosition(new V()),B.pelvis.getWorldPosition(new V())],x,y);
 const enemyAt=(x,y)=>{let best=null,bd=64;for(const e of standE()){e.g.updateMatrixWorld(true);const d=dpt([e.head,e.ch,e.pel,e.kL,e.kR].map(o=>o.getWorldPosition(new V())),x,y);if(d<bd){bd=d;best=e;}}return best?[best,bd]:null;};
+// 自分をタップ: 姿勢を 立ち → しゃがみ → 伏せ → 立ち… と順に（2026-11-29 Shuji「1はループで」）。担いでいるときは降ろす。武器は拳銃のまま
+const selfTap=()=>{lower();if(ACT.carry){const op=(ACT.opts||[]).find(o=>o[0]==='降ろす');if(op)ACT.start(op[1]());return;}
+ const i=ST.findIndex(([k])=>k===PAD.st);const n=ST[(i+1)%ST.length][0];document.querySelector(`[data-st=${n}]`).onpointerdown();};
 // ---------- タップ ----------
 const onTap=(x,y)=>{if(ACT.on)return;if(meOn){meClose();return;}
  const sd=selfD(x,y),en=MODE==='1'?enemyAt(x,y):null;
  if(en&&en[1]<sd&&PAD.wp&&!ACT.carry){const e=en[0];if(!inRange(e,Math.PI))return;if(aimed()&&AA.lock===e){shot();}else{raise(e);shotWhenReady(e);}lowerIn(2.5);return;}
- if(sd<70){lower();meOpen();return;}
+ if(sd<70){selfTap();return;}
  if(MODE==='2'&&aimed()&&AA.lock){shot();lowerIn(4);}};
 // ---------- 押し込みで行動（札でできることを見せる） ----------
 const fw=()=>[Math.sin(PAD.Y),Math.cos(PAD.Y)];
@@ -151,5 +156,5 @@ window.__trig={get cam(){return camera},scr:i=>sp(TPS.enemies[i].ch.getWorldPosi
 }
 """
 R(a,inj+a)
-s=re.sub(r"<title>[^<]*</title>","<title>親指 1 本で撃つ</title>",s,count=1)
+s=re.sub(r"<title>[^<]*</title>","<title>親指 1 本の操作</title>",s,count=1)
 open('dist/review-trigger.html','w').write(s);print('ok')
