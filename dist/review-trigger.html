@@ -3647,7 +3647,7 @@ addEventListener('pointerdown',e=>{if(isUI(e.target)||F)return;if(ACT.on)return;
 addEventListener('pointermove',e=>{if(!F||e.pointerId!==F.id)return;e.stopPropagation();const dx=e.clientX-F.x,dy=e.clientY-F.y;F.mx=Math.max(F.mx,Math.hypot(dx,dy));F.lx=e.clientX;F.ly=e.clientY;if(!ACT.on)mv(dx,dy);
  if(G.hold){const sx=e.clientX-G.hold.x;if(Math.abs(sx)>45){switchT(sx>0?1:-1);G.hold.x=e.clientX;}if(e.clientY-F.y>60){G.hold=null;G.cancel=1;lower();fst.classList.remove('aim');}}},true);
 const up=e=>{if(!F||e.pointerId!==F.id)return;e.stopPropagation();const dt=performance.now()-F.t,dx=(F.lx??F.x)-F.x;const tap=F.mx<14&&dt<1000;/* ちょんと叩く: 14px 以内・1 秒以内 */
- const flick=!tap&&dt<800&&Math.abs(dx)>40;const x=F.x,y=F.y;const wasHold=G.hold;F=null;needUp=false;fst.classList.remove('on','aim');PAD.sx=PAD.sy=PAD.m=0;
+ const dy=(F.ly??F.y)-F.y;const flick=!tap&&Math.abs(dx)>40&&Math.abs(dx)>1.5*Math.abs(dy);/* はらう: 横へ 40px 以上。構えたまま（歩き出して 0.45 秒たつと下げるので、横へ歩いただけでは切り替わらない） */const x=F.x,y=F.y;const wasHold=G.hold;F=null;needUp=false;fst.classList.remove('on','aim');PAD.sx=PAD.sy=PAD.m=0;
  if(wasHold){G.hold=null;shot();lowerIn(1.2);return;}if(G.cancel){G.cancel=0;return;}
  if(flick&&MODE==='2'&&aimed()){switchT(dx>0?1:-1);return;}
  if(tap)onTap(x,y);};
