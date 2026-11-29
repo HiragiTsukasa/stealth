@@ -3585,30 +3585,37 @@ window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back
 const st=document.createElement('style');st.textContent=`
  #stG,#wpG,#fireB,#aimB,#lowB,#actB,#ctx,#stk b,#pstate{display:none!important}
  #tphint{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top));z-index:30;padding:6px 14px;border-radius:16px;background:rgba(0,0,0,.55);color:#e9ebef;font:12.5px -apple-system,"Hiragino Sans",sans-serif;text-align:center;line-height:1.5;max-width:92vw;pointer-events:none;transition:opacity .4s}
- #bub{position:fixed;z-index:25;left:0;top:0;transform:translate(-50%,-100%) scale(.85);transform-origin:50% 100%;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;font-family:-apple-system,"Hiragino Sans",sans-serif}
- #bub.on{opacity:1;transform:translate(-50%,-100%) scale(1);pointer-events:auto}
- #bub .in{background:rgba(250,250,252,.96);color:#1b1d22;border-radius:16px;padding:8px;box-shadow:0 6px 18px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:6px;min-width:120px}
- #bub .tl{font-size:11px;color:#6a7180;text-align:center;font-weight:600}
- #bub .row{display:flex;gap:6px;justify-content:center;flex-wrap:nowrap}
- #bub .o{padding:8px 12px;border-radius:12px;background:#f0b23a;color:#1a1300;font-weight:700;font-size:14px;white-space:nowrap;text-align:center;line-height:1.2}
- #bub .o.cur{background:#2a2e36;color:#fff}
- #bub .o.off{background:#e3e5ea;color:#9aa0ab;font-weight:600}
- #bub .o small{display:block;font-size:10px;font-weight:500}
- #bub:after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top-color:rgba(250,250,252,.96)}
+ /* 吹き出しは使わず、ものの上の点から線を伸ばし、その先に小さなボタンを並べるだけ（2026-11-29 Shuji「吹き出しがデカすぎる。線とボタンで伸ばすだけにして」） */
+ #bub{position:fixed;z-index:25;left:0;top:0;opacity:0;pointer-events:none;transition:opacity .16s;font-family:-apple-system,"Hiragino Sans",sans-serif}
+ #bub.on{opacity:1;pointer-events:auto}
+ #bub .in{display:flex;flex-direction:column;gap:5px}
+ #bub .row{display:flex;gap:5px;flex-wrap:nowrap}
+ #bub .o{padding:5px 10px;border-radius:13px;background:rgba(16,18,23,.82);border:1.5px solid #f0b23a;color:#fff;font-weight:700;font-size:13px;white-space:nowrap;line-height:1.15;text-align:center}
+ #bub .o.cur{border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.22)}
+ #bub .o.off{border-color:rgba(255,255,255,.25);color:rgba(255,255,255,.5);font-weight:500}
+ #bub .o small{display:block;font-size:9.5px;font-weight:500;opacity:.8}
+ #lead{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:24;pointer-events:none;opacity:0;transition:opacity .16s}#lead.on{opacity:1}
  #tapfx{position:fixed;z-index:24;width:36px;height:36px;margin:-18px;border-radius:50%;border:2px solid rgba(255,255,255,.85);opacity:0;pointer-events:none}
  #tapfx.go{animation:tp .45s ease-out}@keyframes tp{from{opacity:1;transform:scale(.4)}to{opacity:0;transform:scale(1.4)}}`;document.head.appendChild(st);
 const V=THREE.Vector3,D=__ACTdbg;
-const hint=document.createElement('div');hint.id='tphint';hint.innerHTML='人・ドア・木箱・段・自分をタップすると吹き出し<br>ほかは スティックで移動・ドラッグでカメラ';document.body.appendChild(hint);
-const bub=document.createElement('div');bub.id='bub';bub.innerHTML='<div class="in"></div>';document.body.appendChild(bub);const fx=document.createElement('div');fx.id='tapfx';document.body.appendChild(fx);
+const hint=document.createElement('div');hint.id='tphint';hint.innerHTML='人・ドア・段・自分をタップ<br>移動はスティック・カメラはドラッグ';document.body.appendChild(hint);
+const bub=document.createElement('div');bub.id='bub';bub.innerHTML='<div class="in"></div>';document.body.appendChild(bub);
+const lead=document.createElementNS('http://www.w3.org/2000/svg','svg');lead.id='lead';lead.innerHTML='<circle r="4" fill="#f0b23a" stroke="#000" stroke-opacity=".4"/><polyline fill="none" stroke="#f0b23a" stroke-width="2"/>';document.body.appendChild(lead);const fx=document.createElement('div');fx.id='tapfx';document.body.appendChild(fx);
 let B0=null;// いま出ている吹き出し {anchor:()=>Vector3, build:()=>[[行の項目]], title}
 const P=()=>[TPS.pos.x,TPS.pos.z],dist=(x,z)=>Math.hypot(x-TPS.pos.x,z-TPS.pos.z);
-const close=()=>{bub.classList.remove('on');B0=null;};
-const open=(o)=>{B0=o;draw();bub.classList.add('on');place();};
-const draw=()=>{if(!B0)return;const rows=B0.build();const el=bub.querySelector('.in');el.innerHTML='';const t=document.createElement('div');t.className='tl';t.textContent=B0.title;el.appendChild(t);
+const close=()=>{bub.classList.remove('on');lead.classList.remove('on');B0=null;};
+const open=(o)=>{B0=o;draw();bub.classList.add('on');lead.classList.add('on');place();};
+const draw=()=>{if(!B0)return;const rows=B0.build();const el=bub.querySelector('.in');el.innerHTML='';
  for(const r of rows){const row=document.createElement('div');row.className='row';for(const it of r){const b=document.createElement('div');b.className='o'+(it.cur?' cur':'')+(it.off?' off':'');b.innerHTML=it.t+(it.sub?'<small>'+it.sub+'</small>':'');
-  b.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();if(it.off||it.cur)return;close();it.go();});row.appendChild(b);}el.appendChild(row);}};
-const place=()=>{if(!B0)return;const p=B0.anchor().project(camera);if(p.z>1){bub.style.opacity=0;return;}bub.style.opacity='';const x=(p.x*.5+.5)*innerWidth,y=(-p.y*.5+.5)*innerHeight;
- const w=bub.offsetWidth;bub.style.left=Math.max(w/2+8,Math.min(innerWidth-w/2-8,x))+'px';bub.style.top=Math.max(bub.offsetHeight+16,y-8)+'px';};
+  const go=e=>{e.stopPropagation();e.preventDefault();if(it.off||it.cur)return;close();it.go();};b.addEventListener('pointerdown',go);row.appendChild(b);}el.appendChild(row);}};
+// 線: ものの上の点 → 斜め上へ 34px → 横へ 18px。ボタンは線の先（ものが画面の右半分なら左へ伸ばす）
+const place=()=>{if(!B0)return;const p=B0.anchor().project(camera);if(p.z>1){bub.style.opacity=0;lead.style.opacity=0;return;}bub.style.opacity='';lead.style.opacity='';
+ const x=(p.x*.5+.5)*innerWidth,y=(-p.y*.5+.5)*innerHeight;const w=bub.offsetWidth,h=bub.offsetHeight;
+ // 伸ばす向き: 右に入れば右、だめなら左、どちらも入らなければ真上
+ const sg=x+42+w<=innerWidth-8?1:x-42-w>=8?-1:0;const C1=lead.querySelector('circle'),PL=lead.querySelector('polyline');C1.setAttribute('cx',x);C1.setAttribute('cy',y);
+ let left,top;if(sg){const ex=x+sg*26,ey=y-34;left=sg>0?ex+16:ex-16-w;top=Math.max(8,ey-h/2);PL.setAttribute('points',`${x},${y} ${ex},${ey} ${sg>0?left:left+w},${ey}`);}
+ else{left=Math.max(8,Math.min(innerWidth-w-8,x-w/2));top=Math.max(8,y-40-h);PL.setAttribute('points',`${x},${y} ${x},${top+h}`);}
+ bub.style.left=left+'px';bub.style.top=top+'px';};
 (function loop(){requestAnimationFrame(loop);if(B0){if(ACT.on)close();else place();}})();
 // ---------- 撃つ: 吹き出しから選ぶと、その敵へ構えて 3 発撃ち、少しして下げる ----------
 const RANGE={hg:12,rf:20};let lowT=null;
@@ -3637,13 +3644,22 @@ const stepB=b=>({title:b.crate?'木箱':'段',anchor:()=>new V((b.x0+b.x1)/2,b.h
    if(cr){const{O}=D.stashO(cr,D.crSide(cr,P()));const d=dist(O[0],O[1]);const ok=ACT.carry&&!cr.used&&d<1.6;r.push({t:'隠す',sub:cr.used?'もう入っている':!ACT.carry?'担いでいると':ok?'':'近づくと',off:!ok,go:()=>ACT.start(D.stash(cr,ACT.carry))});}}
   const v=stepV(b);const ok=v&&v.dc<=2&&!ACT.carry;r.push({t:'乗り越える',sub:!v?'ここからは無理':ACT.carry?'担いでいると無理':ok?'':'近づくと',off:!ok,go:()=>{PAD.Y=PAD.C=PAD.H=PAD.tgt=Math.atan2(v.n[0],v.n[1]);ACT.start(D.vault(v));}});return[r];}});
 const ST=[['stand','立ち'],['crouch','しゃがみ'],['prone','伏せ']],WP=[['','素手'],['hg','拳銃'],['rf','ライフル']];
-const selfB=()=>({title:'自分',anchor:()=>__dbg.B.head.getWorldPosition(new V()).add(new V(0,.3,0)),build:()=>{
+const selfB=()=>({title:'自分',anchor:()=>B.head.getWorldPosition(new V()).add(new V(0,.3,0)),build:()=>{
   if(ACT.carry)return[[{t:'降ろす',go:()=>ACT.start(D.drop(ACT.carry))}]];
   return[ST.map(([k,n])=>({t:n,cur:PAD.st===k,go:()=>document.querySelector(`[data-st=${k}]`).onpointerdown()})),WP.map(([k,n])=>({t:n,cur:(PAD.wp||'')===k,go:()=>document.querySelector(`[data-wp="${k}"]`).onpointerdown()}))];}});
 // ---------- タップ（ドラッグでないもの）で、指の先のものを探す ----------
-const rc=new THREE.Raycaster();let td=null;
-canvas.addEventListener('pointerdown',e=>{td={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId};});
-addEventListener('pointerup',e=>{if(!td||e.pointerId!==td.id)return;const mv=Math.hypot(e.clientX-td.x,e.clientY-td.y),dt=performance.now()-td.t;td=null;if(mv>10||dt>400||ACT.on)return;
+let td=null;const ui=t=>t&&t.closest&&t.closest('#stk,#bub,.pb,#tphint');
+const down=(x,y,id,t)=>{if(ui(t))return;td={x,y,t:performance.now(),id};};
+const up=(x,y,id)=>{if(!td||(id!=null&&td.id!=null&&id!==td.id))return;const mv=Math.hypot(x-td.x,y-td.y),dt=performance.now()-td.t;td=null;if(mv>16||dt>1200||ACT.on)return;tapAt(x,y);};
+addEventListener('pointerdown',e=>down(e.clientX,e.clientY,'p'+e.pointerId,e.target),true);
+addEventListener('pointerup',e=>up(e.clientX,e.clientY,'p'+e.pointerId),true);
+addEventListener('pointercancel',e=>up(e.clientX,e.clientY,'p'+e.pointerId),true);
+// iPhone で指の操作が pointer に来ないときのため、touch でも拾う（同じタップを 2 回数えない）
+let lastTap=0;const tapAt0=(x,y)=>{const n=performance.now();if(n-lastTap<350)return;lastTap=n;tapAt1(x,y);};
+addEventListener('touchstart',e=>{const t=e.changedTouches[0];if(!td)down(t.clientX,t.clientY,null,e.target);},{capture:true,passive:true});
+addEventListener('touchend',e=>{const t=e.changedTouches[0];if(td)up(t.clientX,t.clientY,null);},{capture:true,passive:true});
+const tapAt=(x,y)=>tapAt0(x,y);
+const tapAt1=(cx,cy)=>{const e={clientX:cx,clientY:cy};
  fx.style.left=e.clientX+'px';fx.style.top=e.clientY+'px';fx.classList.remove('go');void fx.offsetWidth;fx.classList.add('go');
  // 画面の上で指にいちばん近いものを選ぶ（小さな 3 頭身でも押しやすいように、各部の点との距離で）。自分は、ほかに近いものがないときだけ
  const sp=w=>{const v=w.clone().project(camera);return v.z>1?null:[(v.x*.5+.5)*innerWidth,(-v.y*.5+.5)*innerHeight];};
@@ -3652,10 +3668,10 @@ addEventListener('pointerup',e=>{if(!td||e.pointerId!==td.id)return;const mv=Mat
  for(const en of TPS.enemies){const st=en.st||(en.down?'down':'stand');if(st!=='stand'&&st!=='down')continue;en.g.updateMatrixWorld(true);C.push([dpt([wp(en.head),wp(en.ch,[0,.08,0]),wp(en.pel),wp(en.kL),wp(en.kR)]),()=>enemyB(en)]);}
  for(const dr of TPS.doors){const pts=[];for(const y of[.3,.7,1.1])for(const x of[-.2,0,.2])pts.push(new V(dr.x+x*Math.cos(dr.ry),y,dr.z-x*Math.sin(dr.ry)));C.push([dpt(pts),()=>doorB(dr)]);}
  for(const b of TPS.boxes){if(b.enemy||b.door||b.h<.25||b.h>.6)continue;const pts=[];for(const fx of[.15,.5,.85])for(const fz of[.15,.5,.85])pts.push(new V(b.x0+(b.x1-b.x0)*fx,b.h,b.z0+(b.z1-b.z0)*fz));C.push([dpt(pts),()=>stepB(b)]);}
- const B=__dbg.B;const selfD=dpt([B.head.getWorldPosition(new V()),B.chest.getWorldPosition(new V()),B.pelvis.getWorldPosition(new V())]);
- C.sort((a,b)=>a[0]-b[0]);let o=null;if(C.length&&C[0][0]<48)o=C[0][1]();if(!o&&selfD<55)o=selfB();
- if(o)open(o);else close();});
-setTimeout(()=>{hint.style.opacity=.85;},100);
+ const selfD=dpt([B.head.getWorldPosition(new V()),B.chest.getWorldPosition(new V()),B.pelvis.getWorldPosition(new V())]);
+ C.sort((a,b)=>a[0]-b[0]);let o=null;if(C.length&&C[0][0]<64)o=C[0][1]();if(!o&&selfD<70)o=selfB();
+ if(o)open(o);else close();};
+setTimeout(()=>{hint.style.opacity=.85;},100);setTimeout(()=>{hint.style.opacity=0;},7000);/* 説明は 7 秒で消える */
 }
 __padTo();frame();
 }
