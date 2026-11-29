@@ -3647,7 +3647,7 @@ addEventListener('pointerdown',e=>{if(isUI(e.target)||F)return;if(ACT.on)return;
 addEventListener('pointermove',e=>{if(!F||e.pointerId!==F.id)return;e.stopPropagation();const dx=e.clientX-F.x,dy=e.clientY-F.y;F.mx=Math.max(F.mx,Math.hypot(dx,dy));F.lx=e.clientX;F.ly=e.clientY;if(!ACT.on)mv(dx,dy);
  if(G.hold){const sx=e.clientX-G.hold.x;if(Math.abs(sx)>45){switchT(sx>0?1:-1);G.hold.x=e.clientX;}if(e.clientY-F.y>60){G.hold=null;G.cancel=1;lower();fst.classList.remove('aim');}}},true);
 const up=e=>{if(!F||e.pointerId!==F.id)return;e.stopPropagation();const dt=performance.now()-F.t,dx=(F.lx??F.x)-F.x;const tap=F.mx<14&&dt<1000;/* ちょんと叩く: 14px 以内・1 秒以内 */
- const flick=!tap&&dt<450&&Math.abs(dx)>40;const x=F.x,y=F.y;const wasHold=G.hold;F=null;needUp=false;fst.classList.remove('on','aim');PAD.sx=PAD.sy=PAD.m=0;
+ const flick=!tap&&dt<800&&Math.abs(dx)>40;const x=F.x,y=F.y;const wasHold=G.hold;F=null;needUp=false;fst.classList.remove('on','aim');PAD.sx=PAD.sy=PAD.m=0;
  if(wasHold){G.hold=null;shot();lowerIn(1.2);return;}if(G.cancel){G.cancel=0;return;}
  if(flick&&MODE==='2'&&aimed()){switchT(dx>0?1:-1);return;}
  if(tap)onTap(x,y);};
@@ -3658,7 +3658,11 @@ const aimed=()=>PAD.md==='aim'||PAD.firing;
 const standE=()=>TPS.enemies.filter(e=>(e.st||(e.down?'down':'stand'))==='stand');
 const yawTo=e=>Math.atan2(e.g.position.x-TPS.pos.x,e.g.position.z-TPS.pos.z);
 const wr=a=>Math.atan2(Math.sin(a),Math.cos(a));
-const inRange=(e,ang=1.25)=>PAD.wp&&Math.hypot(e.g.position.x-TPS.pos.x,e.g.position.z-TPS.pos.z)<=RANGE[PAD.wp]&&Math.abs(wr(yawTo(e)-PAD.Y))<=ang;
+// 壁・箱に隠れている敵は狙わない（自動エイムと同じ: 目の高さから敵の胸までの線が箱を通るか）
+const blocked=e=>{const p0=new V(TPS.pos.x,1.0,TPS.pos.z),p1=e.ch.getWorldPosition(new V()),d=p1.clone().sub(p0);for(const b of TPS.boxes){if(b.h<.2||b.enemy)continue;let t0=0,t1=1,ok=true;
+ for(const[a0,a1,o,dd]of[[b.x0,b.x1,p0.x,d.x],[0,b.h,p0.y,d.y],[b.z0,b.z1,p0.z,d.z]]){if(Math.abs(dd)<1e-9){if(o<a0||o>a1){ok=false;break;}continue;}let u0=(a0-o)/dd,u1=(a1-o)/dd;if(u0>u1)[u0,u1]=[u1,u0];t0=Math.max(t0,u0);t1=Math.min(t1,u1);if(t0>t1){ok=false;break;}}
+ if(ok&&t1>.02&&t0<.98)return true;}return false;};
+const inRange=(e,ang=1.25)=>PAD.wp&&Math.hypot(e.g.position.x-TPS.pos.x,e.g.position.z-TPS.pos.z)<=RANGE[PAD.wp]&&Math.abs(wr(yawTo(e)-PAD.Y))<=ang&&!blocked(e);
 const nearest=()=>{const c=standE().filter(e=>inRange(e));c.sort((a,b)=>Math.abs(wr(yawTo(a)-PAD.Y))-Math.abs(wr(yawTo(b)-PAD.Y)));return c[0]||null;};
 // 狙う敵を決める: 構え始めのフレームで自動エイムが選び直すので、少しおいて 2 回決め直す
 const lockOn=e=>{const lk=()=>{if(!aimed()||!e)return;AA.base=yawTo(e);if(AA.lock!==e){AA.lock=e;AA.t=0;}AA.lost=0;};lk();setTimeout(lk,200);setTimeout(lk,450);};
@@ -3706,9 +3710,9 @@ const go=c=>{if(!c||ACT.on)return;const op=(ACT.opts||[]).find(o=>o[0]===c.lb);c
 const tick=dt=>{if(meOn){if(ACT.on)meClose();else placeMe();}
  // 2: 銃を持って止まると、前の近くの敵へ自動で構える。歩き出すと下げる
  if(MODE==='2'&&PAD.wp&&!ACT.on&&!ACT.carry){const stop=!F||PAD.m<.12;G.still=stop?G.still+dt:0;G.mov=PAD.m>.3?G.mov+dt:0;
-  if(!aimed()&&G.still>.3){const e=nearest();if(e){raise(e);G.auto=1;}}if(aimed()&&G.auto&&G.mov>.45)lower();}
+  if(!aimed()&&G.still>.3&&!(cur&&(cur.lb==='絞める'||cur.lb==='投げる'))){const e=nearest();if(e){raise(e);G.auto=1;}}if(aimed()&&G.auto&&G.mov>.45)lower();}
  // 3: 指を置いたまま止まると構える
- if(MODE==='3'&&PAD.wp&&!ACT.on&&!ACT.carry&&F&&!G.hold&&!G.cancel&&!meOn){if(F.mx<14&&performance.now()-F.t>350){const e=nearest();if(e){G.hold={x:F.lx??F.x};raise(e);fst.classList.add('aim');}}}
+ if(MODE==='3'&&PAD.wp&&!ACT.on&&!ACT.carry&&F&&!G.hold&&!G.cancel&&!meOn&&!(cur&&(cur.lb==='絞める'||cur.lb==='投げる'))){/* 絞める・投げるの届く所では構えない */if(F.mx<14&&performance.now()-F.t>350){const e=nearest();if(e){G.hold={x:F.lx??F.x};raise(e);fst.classList.add('aim');}}}
  if(ACT.on){tag.classList.remove('on');cur=null;return;}
  curT-=dt;if(curT<=0||!cur||!(ACT.opts||[]).some(o=>o[0]===cur.lb)){cur=pick();curT=.2;}
  if(!cur){tag.classList.remove('on');push.t=0;return;}
