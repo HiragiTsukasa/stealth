@@ -1,0 +1,92 @@
+# タップで吹き出し 操作の試作ページ（2026-11-29 Shuji「各種インタラクト可能なオブジェクトをタップしたら吹き出し的なのが出てくるようにしてみせてみて。それ以外は移動とカメラだけ、みたいな」）
+# dist/posture-proto.html を読むので、build3.py → build_pp.py のあとに実行する。ゲームのソースは変えず、このページの中だけで操作を差し替える
+# - 画面に出すのはスティックだけ。画面のドラッグはカメラ
+# - 人・倒れた人・ドア・木箱・段・自分をタップすると、その上に吹き出しが出て、できることを選べる（近くないとできないものは薄く「近づくと」）
+import re
+s=open('dist/posture-proto.html').read()
+def R(a,b):
+    global s;assert s.count(a)==1,a;s=s.replace(a,b)
+# 行動の中身をこのページから呼べるように（このページだけ）
+R(" window.__ACTdbg={ctxOpts,vaultFind,SUP,LIEF,PK,"," window.__ACTdbg={ctxOpts,vaultFind,SUP,LIEF,PK,subdue,lift,drop,stash,peek,openD,vault,doorL,crSide,stashO,")
+a="__padTo();frame();"
+inj=r"""
+{
+const st=document.createElement('style');st.textContent=`
+ #stG,#wpG,#fireB,#aimB,#lowB,#actB,#ctx,#stk b,#pstate{display:none!important}
+ #tphint{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top));z-index:30;padding:6px 14px;border-radius:16px;background:rgba(0,0,0,.55);color:#e9ebef;font:12.5px -apple-system,"Hiragino Sans",sans-serif;text-align:center;line-height:1.5;max-width:92vw;pointer-events:none;transition:opacity .4s}
+ #bub{position:fixed;z-index:25;left:0;top:0;transform:translate(-50%,-100%) scale(.85);transform-origin:50% 100%;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;font-family:-apple-system,"Hiragino Sans",sans-serif}
+ #bub.on{opacity:1;transform:translate(-50%,-100%) scale(1);pointer-events:auto}
+ #bub .in{background:rgba(250,250,252,.96);color:#1b1d22;border-radius:16px;padding:8px;box-shadow:0 6px 18px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:6px;min-width:120px}
+ #bub .tl{font-size:11px;color:#6a7180;text-align:center;font-weight:600}
+ #bub .row{display:flex;gap:6px;justify-content:center;flex-wrap:nowrap}
+ #bub .o{padding:8px 12px;border-radius:12px;background:#f0b23a;color:#1a1300;font-weight:700;font-size:14px;white-space:nowrap;text-align:center;line-height:1.2}
+ #bub .o.cur{background:#2a2e36;color:#fff}
+ #bub .o.off{background:#e3e5ea;color:#9aa0ab;font-weight:600}
+ #bub .o small{display:block;font-size:10px;font-weight:500}
+ #bub:after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top-color:rgba(250,250,252,.96)}
+ #tapfx{position:fixed;z-index:24;width:36px;height:36px;margin:-18px;border-radius:50%;border:2px solid rgba(255,255,255,.85);opacity:0;pointer-events:none}
+ #tapfx.go{animation:tp .45s ease-out}@keyframes tp{from{opacity:1;transform:scale(.4)}to{opacity:0;transform:scale(1.4)}}`;document.head.appendChild(st);
+const V=THREE.Vector3,D=__ACTdbg;
+const hint=document.createElement('div');hint.id='tphint';hint.innerHTML='人・ドア・木箱・段・自分をタップすると吹き出し<br>ほかは スティックで移動・ドラッグでカメラ';document.body.appendChild(hint);
+const bub=document.createElement('div');bub.id='bub';bub.innerHTML='<div class="in"></div>';document.body.appendChild(bub);const fx=document.createElement('div');fx.id='tapfx';document.body.appendChild(fx);
+let B0=null;// いま出ている吹き出し {anchor:()=>Vector3, build:()=>[[行の項目]], title}
+const P=()=>[TPS.pos.x,TPS.pos.z],dist=(x,z)=>Math.hypot(x-TPS.pos.x,z-TPS.pos.z);
+const close=()=>{bub.classList.remove('on');B0=null;};
+const open=(o)=>{B0=o;draw();bub.classList.add('on');place();};
+const draw=()=>{if(!B0)return;const rows=B0.build();const el=bub.querySelector('.in');el.innerHTML='';const t=document.createElement('div');t.className='tl';t.textContent=B0.title;el.appendChild(t);
+ for(const r of rows){const row=document.createElement('div');row.className='row';for(const it of r){const b=document.createElement('div');b.className='o'+(it.cur?' cur':'')+(it.off?' off':'');b.innerHTML=it.t+(it.sub?'<small>'+it.sub+'</small>':'');
+  b.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();if(it.off||it.cur)return;close();it.go();});row.appendChild(b);}el.appendChild(row);}};
+const place=()=>{if(!B0)return;const p=B0.anchor().project(camera);if(p.z>1){bub.style.opacity=0;return;}bub.style.opacity='';const x=(p.x*.5+.5)*innerWidth,y=(-p.y*.5+.5)*innerHeight;
+ const w=bub.offsetWidth;bub.style.left=Math.max(w/2+8,Math.min(innerWidth-w/2-8,x))+'px';bub.style.top=Math.max(bub.offsetHeight+16,y-8)+'px';};
+(function loop(){requestAnimationFrame(loop);if(B0){if(ACT.on)close();else place();}})();
+// ---------- 撃つ: 吹き出しから選ぶと、その敵へ構えて 3 発撃ち、少しして下げる ----------
+const RANGE={hg:12,rf:20};let lowT=null;
+const shoot=e=>{const yaw=Math.atan2(e.g.position.x-TPS.pos.x,e.g.position.z-TPS.pos.z);document.querySelector('#aimB').onpointerdown();
+ /* 構え始めのフレームで自動エイムが狙いを選び直すので、少し待ってから この敵に決める。狙いが定まって誤差の円が縮んでから撃つ */
+ const lk=()=>{AA.base=yaw;if(AA.lock!==e){AA.lock=e;AA.t=0;}AA.lost=0;};setTimeout(lk,200);setTimeout(lk,450);setTimeout(()=>{lk();PAD.startFire();padRefresh();},800);setTimeout(()=>{PAD.stopFire();padRefresh();},1300);
+ clearTimeout(lowT);lowT=setTimeout(()=>{if(!PAD.firing){document.querySelector('#lowB').onpointerdown();}},2800);};
+// ---------- 対象ごとの吹き出し ----------
+const near=(d,r)=>d<=r;
+const enemyB=e=>{const st=e.st||(e.down?'down':'stand');
+ if(st==='stand')return{title:'敵',anchor:()=>e.head.getWorldPosition(new V()).add(new V(0,.26,0)),build:()=>{const d=dist(e.g.position.x,e.g.position.z),ry=e.g.rotation.y;
+   const back=(TPS.pos.x-e.g.position.x)*Math.sin(ry)+(TPS.pos.z-e.g.position.z)*Math.cos(ry)<0;const ok=near(d,1.3)&&!ACT.carry;const r=[];
+   r.push({t:back?'絞める':'投げる',sub:ok?(back?'背後から':'正面から'):'近づくと',off:!ok,go:()=>ACT.start(D.subdue(e,back))});
+   const wp=PAD.wp;if(!ACT.carry)r.push(wp?{t:'撃つ',sub:d<=RANGE[wp]?(wp==='hg'?'拳銃':'ライフル'):'遠すぎる',off:d>RANGE[wp],go:()=>shoot(e)}:{t:'撃つ',sub:'武器を持つと',off:1});return[r];}};
+ if(st==='down')return{title:'倒れた敵',anchor:()=>e.pel.getWorldPosition(new V()).add(new V(0,.35,0)),build:()=>{const p=e.pel.getWorldPosition(new V()),d=dist(p.x,p.z),ok=near(d,1.3)&&!ACT.carry;
+   return[[{t:'担ぐ',sub:ok?'':'近づくと',off:!ok,go:()=>ACT.start(D.lift(e))}]];}};
+ return null;};
+const doorB=dr=>({title:'ドア',anchor:()=>new V(dr.x,1.25,dr.z),build:()=>{const l=D.doorL(dr,P()),d=Math.hypot(l[0],l[1]),ok=near(d,1.4)&&!ACT.carry&&!dr.ang&&!dr.busy;const r=[];
+  if(l[1]<0)r.push({t:'覗く',sub:ok?'':'近づくと',off:!ok,go:()=>ACT.start(D.peek(dr))});r.push({t:'開ける',sub:dr.ang?'開いている':ok?'':'近づくと',off:!ok,go:()=>ACT.start(D.openD(dr))});return[r];}});
+// 段（低い遮蔽物・木箱）: 向いている向きに関係なく、プレイヤーから見た面で乗り越える
+const stepV=b=>{const cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2,wx=b.x1-b.x0,wz=b.z1-b.z0;let best=null;
+ for(const ax of[0,1]){const th=ax?wz:wx,len=ax?wx:wz;if(th>.62)continue;const n=ax?[0,Math.sign(cz-TPS.pos.z)||1]:[Math.sign(cx-TPS.pos.x)||1,0];const dc=ax?Math.abs(cz-TPS.pos.z):Math.abs(cx-TPS.pos.x),lat=ax?TPS.pos.x-cx:TPS.pos.z-cz;
+  if(Math.abs(lat)>len/2-.12)continue;if(!best||dc<best.dc)best={b,n,dc,lat,ax,cx,cz,th};}return best;};
+const stepB=b=>({title:b.crate?'木箱':'段',anchor:()=>new V((b.x0+b.x1)/2,b.h+.3,(b.z0+b.z1)/2),build:()=>{const r=[];
+  if(b.crate){const cr=TPS.crates.find(c=>Math.abs(c.g.position.x-(b.x0+b.x1)/2)<.01&&Math.abs(c.g.position.z-(b.z0+b.z1)/2)<.01);
+   if(cr){const{O}=D.stashO(cr,D.crSide(cr,P()));const d=dist(O[0],O[1]);const ok=ACT.carry&&!cr.used&&d<1.6;r.push({t:'隠す',sub:cr.used?'もう入っている':!ACT.carry?'担いでいると':ok?'':'近づくと',off:!ok,go:()=>ACT.start(D.stash(cr,ACT.carry))});}}
+  const v=stepV(b);const ok=v&&v.dc<=2&&!ACT.carry;r.push({t:'乗り越える',sub:!v?'ここからは無理':ACT.carry?'担いでいると無理':ok?'':'近づくと',off:!ok,go:()=>{PAD.Y=PAD.C=PAD.H=PAD.tgt=Math.atan2(v.n[0],v.n[1]);ACT.start(D.vault(v));}});return[r];}});
+const ST=[['stand','立ち'],['crouch','しゃがみ'],['prone','伏せ']],WP=[['','素手'],['hg','拳銃'],['rf','ライフル']];
+const selfB=()=>({title:'自分',anchor:()=>__dbg.B.head.getWorldPosition(new V()).add(new V(0,.3,0)),build:()=>{
+  if(ACT.carry)return[[{t:'降ろす',go:()=>ACT.start(D.drop(ACT.carry))}]];
+  return[ST.map(([k,n])=>({t:n,cur:PAD.st===k,go:()=>document.querySelector(`[data-st=${k}]`).onpointerdown()})),WP.map(([k,n])=>({t:n,cur:(PAD.wp||'')===k,go:()=>document.querySelector(`[data-wp="${k}"]`).onpointerdown()}))];}});
+// ---------- タップ（ドラッグでないもの）で、指の先のものを探す ----------
+const rc=new THREE.Raycaster();let td=null;
+canvas.addEventListener('pointerdown',e=>{td={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId};});
+addEventListener('pointerup',e=>{if(!td||e.pointerId!==td.id)return;const mv=Math.hypot(e.clientX-td.x,e.clientY-td.y),dt=performance.now()-td.t;td=null;if(mv>10||dt>400||ACT.on)return;
+ fx.style.left=e.clientX+'px';fx.style.top=e.clientY+'px';fx.classList.remove('go');void fx.offsetWidth;fx.classList.add('go');
+ // 画面の上で指にいちばん近いものを選ぶ（小さな 3 頭身でも押しやすいように、各部の点との距離で）。自分は、ほかに近いものがないときだけ
+ const sp=w=>{const v=w.clone().project(camera);return v.z>1?null:[(v.x*.5+.5)*innerWidth,(-v.y*.5+.5)*innerHeight];};
+ const dpt=(pts)=>{let m=1e9;for(const w of pts){const q=sp(w);if(q)m=Math.min(m,Math.hypot(q[0]-e.clientX,q[1]-e.clientY));}return m;};
+ const C=[];const wp=(o,p=[0,0,0])=>o.localToWorld(new V(...p));
+ for(const en of TPS.enemies){const st=en.st||(en.down?'down':'stand');if(st!=='stand'&&st!=='down')continue;en.g.updateMatrixWorld(true);C.push([dpt([wp(en.head),wp(en.ch,[0,.08,0]),wp(en.pel),wp(en.kL),wp(en.kR)]),()=>enemyB(en)]);}
+ for(const dr of TPS.doors){const pts=[];for(const y of[.3,.7,1.1])for(const x of[-.2,0,.2])pts.push(new V(dr.x+x*Math.cos(dr.ry),y,dr.z-x*Math.sin(dr.ry)));C.push([dpt(pts),()=>doorB(dr)]);}
+ for(const b of TPS.boxes){if(b.enemy||b.door||b.h<.25||b.h>.6)continue;const pts=[];for(const fx of[.15,.5,.85])for(const fz of[.15,.5,.85])pts.push(new V(b.x0+(b.x1-b.x0)*fx,b.h,b.z0+(b.z1-b.z0)*fz));C.push([dpt(pts),()=>stepB(b)]);}
+ const B=__dbg.B;const selfD=dpt([B.head.getWorldPosition(new V()),B.chest.getWorldPosition(new V()),B.pelvis.getWorldPosition(new V())]);
+ C.sort((a,b)=>a[0]-b[0]);let o=null;if(C.length&&C[0][0]<48)o=C[0][1]();if(!o&&selfD<55)o=selfB();
+ if(o)open(o);else close();});
+setTimeout(()=>{hint.style.opacity=.85;},100);
+}
+"""
+R(a,inj+a)
+s=re.sub(r"<title>[^<]*</title>","<title>タップで吹き出し</title>",s,count=1)
+open('dist/review-tap.html','w').write(s);print('ok')
