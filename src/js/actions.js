@@ -42,7 +42,7 @@
   // 転がす間の手は、奥の肩・腰から 背中のつかむ所へ、上を通る弧でなめらかに動かす（相手の点にぴったり付けると、点が肩の近くを通るときに肘が急に曲がり伸びした）
   const K0=rollK(.7);const gr=ss((t-.75)/.85);
   for(const[k,sg]of[['L',1],['R',-1]]){const far=new V(...d3At(K0,d=>k==='L'?wp3(d.ch,[.12,.1,0]):wp3(d.pel,[.1,-.02,0])));const grab=new V(...d3At(LIEF,d=>wp3(d.ch,[sg*.09,.06,-.09])));
-   const rest=c2r(s,[sg*.15,.2,.18]);const tgt=rest.lerp(far.lerp(grab,gr).add(new V(0,.07*Math.sin(Math.PI*gr),0)),g);const pole=new V(sg*.6,-.3,-.4);const r=arm3(s,k,tgt,pole,1);
+   const rest=c2r(s,[sg*.15,.2,.18]);const tgt=rest.lerp(far.lerp(grab,gr).add(new V(0,.07*Math.sin(Math.PI*gr),0)),g);const pole=new V(sg*1,-.25,-.1);/* 担ぐ（subdue.js の lift）の始まりと同じ肘の向き */const r=arm3(s,k,tgt,pole,1);
    s['arm'+k]=slerpE(s['arm'+k],r.arm,g);s['fore'+k]=lerpV2(s['fore'+k],r.fore,g);s['grip'+k]=.9*g;}};
  CLIPS.g_lift.upd=(t,P)=>{if(t>=ROLL){CLIPS.lift.upd(t-ROLL+1.0,P);return;}poseD3(P.d,rollK(t));};
  gclip('g_lift','g_lift');
@@ -224,12 +224,21 @@
   else if(ACT.carry){PAD.st='crouch';PAD.wp=null;PAD.md='low';PAD.firing=false;}
   up0(dt,cam,tgt);if(sv)[PAD.sx,PAD.sy,PAD.m]=sv;
   if(ACT.bake&&(ACT.bake.t+=dt)>.6)ACT.bake=null;
+  // 覗いている途中（ドアが開き切っている間）に指で見回している間は、覗いたまま待つ（指を離すと閉めて戻る）
+  if(A&&A.clip==='g_peek'&&PK.d&&mt>2.2&&mt<3.4)mt=Math.max(2.2,mt-dt);
   if(A)actStep(A,dt);else autoVault(dt);doorTick(dt);ctxUpd();};
  // 担いでいる相手は、毎フレーム プレイヤーの肩の上に置く（体の位置が決まったあと）
  const tp0=TPS.post;const WP={n:scene};TPS.post=(s,dt)=>{tp0(s,dt);const e=ACT.carry;if(e&&!ACT.on){WP.d=e;d3OnChest(WP,FMC);}};
  // ドアを覗いている間のカメラ（決定 2026-11-28 Shuji「bで入れて」: 目線）: ドアが開く 0.9〜1.7 秒でカメラが目の位置へ入り、隙間の向こうを見る。閉め始める 3.7〜4.5 秒で元のカメラへ戻る
- {const rig0=window.camRig;window.camRig=dt=>{rig0(dt);const A=ACT.on;if(!A||A.clip!=='g_peek')return;const t=mt;const w=ss((t-.9)/.8)*(1-ss((t-3.7)/.8));if(w<=0)return;
-  root.updateMatrixWorld(true);const eye=B.head.localToWorld(new V(0,.02,.12));const q=B.head.getWorldQuaternion(new THREE.Quaternion());const f=new V(0,0,1).applyQuaternion(q);f.y=0;f.normalize();
-  const pos=eye.clone().addScaledVector(f,.08),look=eye.clone().addScaledVector(f,3).add(new V(0,-.15,0));const L=controls.target.clone().lerp(look,w);camera.position.lerp(pos,w);camera.lookAt(L);};}
- window.__ACTdbg={ctxOpts,vaultFind,SUP,LIEF,get mt(){return mt;}};
+ // 覗いている間は、画面をドラッグして自分で見回せる（2026-11-29 Shuji「覗く時のカメラ移動は自分でさせて」）。左右 ±60°・上下 ±30°。覗いている間のドラッグはいつものカメラを回さない
+ const PK={yaw:0,pit:0,sy:0,sp:0,d:null};const peeking=()=>ACT.on&&ACT.on.clip==='g_peek';
+ addEventListener('pointerdown',e=>{if(!peeking()||e.target!==canvas)return;PK.d={id:e.pointerId,x:e.clientX,y:e.clientY};e.stopPropagation();},true);
+ addEventListener('pointermove',e=>{const D=PK.d;if(!D||e.pointerId!==D.id)return;if(!peeking()){PK.d=null;return;}PK.yaw=Math.max(-1.05,Math.min(1.05,PK.yaw-(e.clientX-D.x)*.006));PK.pit=Math.max(-.52,Math.min(.52,PK.pit-(e.clientY-D.y)*.006));D.x=e.clientX;D.y=e.clientY;e.stopPropagation();},true);
+ const pkUp=e=>{if(PK.d&&e.pointerId===PK.d.id){PK.d=null;e.stopPropagation();}};addEventListener('pointerup',pkUp,true);addEventListener('pointercancel',pkUp,true);
+ {const rig0=window.camRig;window.camRig=dt=>{rig0(dt);const A=ACT.on;if(!A||A.clip!=='g_peek'){PK.yaw=PK.pit=PK.sy=PK.sp=0;return;}const t=mt;const w=ss((t-.9)/.8)*(1-ss((t-3.7)/.8));
+  // 見回す向きは指に少し遅れて付いていく。閉め始めたら正面へ戻す
+  const back=ss((t-3.5)/.6);const k=1-Math.exp(-dt*14);PK.sy+=(PK.yaw*(1-back)-PK.sy)*k;PK.sp+=(PK.pit*(1-back)-PK.sp)*k;if(w<=0)return;
+  root.updateMatrixWorld(true);const eye=B.head.localToWorld(new V(0,.02,.12));const q=B.head.getWorldQuaternion(new THREE.Quaternion());const f=new V(0,0,1).applyQuaternion(q);f.y=0;f.normalize();f.applyAxisAngle(new V(0,1,0),PK.sy);
+  const pos=eye.clone().addScaledVector(f,.08),look=eye.clone().addScaledVector(f,3).add(new V(0,-.15+3*Math.tan(PK.sp),0));const L=controls.target.clone().lerp(look,w);camera.position.lerp(pos,w);camera.lookAt(L);};}
+ window.__ACTdbg={ctxOpts,vaultFind,SUP,LIEF,PK,get mt(){return mt;}};
 }

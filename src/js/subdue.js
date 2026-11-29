@@ -188,9 +188,11 @@ const bump=(t,a,b)=>{const u=(t-a)/(b-a);return u<=0||u>=1?0:Math.sin(Math.PI*u)
   [1.5,{...DEF_POSE,h:.92,lean:.22,fL:[.1,.06,.3,0,'mid'],fR:[-.1,-.06,-.3,0,'mid'],hd:[0,0,0]}],[1.72,{h:.82,lean:.14}],
   [2.0,{h:1.0,lean:-.08,hd:[-.25,0,0],fL:[.1,.06,.3,.55,'toe'],fR:[-.1,-.06,-.3,.55,'toe']}]];
  // 相手（体の座標）。宙の手足は腰に対しての位置
- const AIR=[[1.0,LIE_F],[1.5,utO(Math.PI/2,.02,.4,Math.PI/2,1.3,0,{lf:[.08,-.3,.16],rf:[-.08,-.3,.18],lh:[.2,.05,.2],rh:[-.2,.05,.22],grab:0})],
-  [1.72,utO(Math.PI/2,.02,.36,Math.PI/2,1.38,0,{lf:[.08,-.3,.17],rf:[-.08,-.3,.19],lh:[.2,.04,.21],rh:[-.2,.04,.22],grab:0})],
-  [2.05,utO(Math.PI,.05,1.25,Math.PI/2,1.5,0,{S:.15,lf:[.1,-.28,.12],rf:[-.1,-.3,.06],lh:[.26,.18,.12],rh:[-.26,.2,.1],grab:0})],
+ const AIR=[[1.0,LIE_F],[1.5,utO(0,.3,.42,Math.PI/2,1.3,0,{lf:[.08,-.3,.16],rf:[-.08,-.3,.18],lh:[.2,.05,.2],rh:[-.2,.05,.22],grab:0})],
+  [1.72,utO(0,.28,.38,Math.PI/2,1.38,0,{lf:[.08,-.3,.17],rf:[-.08,-.3,.19],lh:[.2,.04,.21],rh:[-.2,.04,.22],grab:0})],
+  // 顔の前を通って頭の上へ（2026-11-29 Shuji「手が背中まで貫通する瞬間がある」: 前は 1.5〜1.9 秒で相手の胴がプレイヤーの体の真ん中を通り、手が相手の背中側へ抜けていた → 体の前・腰の高さ → 顔の前 → 頭の上）
+  [1.9,utO(0,.3,.95,Math.PI/2,1.45,0,{S:.08,lf:[.09,-.29,.15],rf:[-.09,-.3,.13],lh:[.23,.1,.17],rh:[-.23,.12,.16],grab:0})],
+  [2.05,utO(Math.PI,.05,1.32,Math.PI/2,1.5,0,{S:.15,lf:[.1,-.28,.12],rf:[-.1,-.3,.06],lh:[.26,.18,.12],rh:[-.26,.2,.1],grab:0})],
   [2.22,utO(Math.PI,.12,1.1,Math.PI/2,1.55,-.05,{S:.05,lf:[.1,-.28,.16],rf:[-.1,-.3,.12],lh:[.26,.12,.16],rh:[-.26,.14,.14],grab:0})]];
  const KA=t=>{if(t<=1.0)return LIE_F;for(let i=0;i<AIR.length-1;i++){const[a,A]=AIR[i],[b,Bk]=AIR[i+1];if(t<=b){const u=ss((t-a)/(b-a));return d3Mix(A,Bk,u);}}return AIR[AIR.length-1][1];};
  const grab=(K,sg)=>d3At(K,d=>wp3(d.ch,[sg*.09,.06,-.09]));
@@ -200,10 +202,19 @@ const bump=(t,a,b)=>{const u=(t-a)/(b-a);return u<=0||u>=1?0:Math.sin(Math.PI*u)
   PB.h-=.09*bump(t,2.22,2.85);PB.lean+=.1*bump(t,2.22,2.85);
   const u=ss((t-2.05)/.25);const P=lerpP(PA,PB,u);P.wL=0;P.wR=0;solveP(s,P);
   // 手: つかむ → 相手の背中について引き起こし、放り上げる（2.0 秒で離す）→ 頭の上 → 落ちてくる相手を肩の上で受け止める持ち方へ
-  const g=t<.75?0:t<1.0?ss((t-.75)/.25):1;if(g<=0)return;const K=KA(t);const rel=ss((t-1.92)/.15),cat=ss((t-2.12)/.2);const ext=1+.35*bump(t,1.4,2.3);
-  for(const[k,sg]of[['L',1],['R',-1]]){const on=new V3(...grab(K,sg));const up=new V3(sg*.14,1.08,.12);const hold=c2r(s,FMP['h'+k]);
-   let tgt=on.clone().lerp(up,rel).lerp(hold,cat);const rest=c2r(s,[sg*.15,.2,.18]);tgt=rest.lerp(tgt,g);
-   const pole=new V3(sg*.6,-.3,-.4).lerp(new V3(sg*.8,-.2,.3),rel).lerp(new V3(...FMP['p'+k]),cat);const r=arm3(s,k,tgt,pole,ext);s['arm'+k]=slerpE(s['arm'+k],r.arm,g);s['fore'+k]=lerpV2(s['fore'+k],r.fore,g);s['grip'+k]=.95*g*(1-rel*(1-cat));}
+  const g=t<.75?0:t<1.0?ss((t-.75)/.25):1;if(g<=0)return;const K=KA(t);const rel=ss((t-1.92)/.15),cat=ss((t-2.06)/.38);/* 受け止める持ち方へは 0.38 秒で（手が相手を追って伸び切ったところから、肘を急に曲げない） */const ext=1+.35*bump(t,1.4,2.3);
+  for(const[k,sg]of[['L',1],['R',-1]]){const on=new V3(...grab(K,sg));const hold=c2r(s,FMP['h'+k]);
+   let tgt=on.clone().lerp(hold,cat);/* 放る間も手は相手の背中の服の所を追う（届かない高さでは腕を伸ばし切って下で待つ）。2026-11-29 Shuji「手が背中まで貫通する瞬間がある」: 手を頭の上の決まった点へ動かしていたので、上がってくる相手の胴の中を手が通り、背中側へ抜けていた */const rest=c2r(s,[sg*.15,.2,.18]);tgt=rest.lerp(tgt,g);
+   // 手が相手の胴・太ももの中に入るときは、面の外へ押し出す（2026-11-29 Shuji「手が背中まで貫通する瞬間がある」）。
+   // 届かない高さでは手は肩から目標への線の上で止まるので、その「実際に手が来る点」で調べる。押し出す量は入り込みの深さでなめらかに効かせる
+   if(cat<1){const sg2=d3At(K,d=>[[wp3(d.pel),wp3(d.ch,[0,.17,0]),.14],[wp3(d.tL),wp3(d.kL),.09],[wp3(d.tR),wp3(d.kR),.09]]);
+    const S=shoulderW(s,k),D=tgt.clone().sub(S),reach=(LU+LF)*ext*.98;let R=D.length()>reach?S.clone().addScaledVector(D.normalize(),reach):tgt.clone();let dep=0;
+    for(const[a0,b0,r]of sg2){const A=new V3(...a0),ab=new V3(...b0).sub(A),u=Math.max(0,Math.min(1,R.clone().sub(A).dot(ab)/ab.lengthSq()));const c=A.addScaledVector(ab,u),v=R.clone().sub(c),dd=v.length();
+     if(dd<r&&dd>1e-5){dep=Math.max(dep,r-dd);R=c.addScaledVector(v,r/dd);}}
+    if(dep>0)tgt=tgt.clone().lerp(R,ss(dep/.03)*(1-cat));}
+   // 届くぎりぎりでは肘の角度が急に変わる（腕が伸び切る手前はわずかな距離で肘が大きく曲がる）ので、目標の距離を伸び切りの手前でゆるやかに頭打ちにする
+   {const S=shoulderW(s,k),D=tgt.clone().sub(S),L=D.length(),mx=(LU+LF)*ext,a0=.85*mx,w0=.13*mx;if(L>a0)tgt=S.clone().addScaledVector(D.normalize(),a0+w0*Math.tanh((L-a0)/w0));}
+   const pole=new V3(sg*1,-.25,-.1).lerp(new V3(sg*.8,-.2,.3),rel)/* 肘は横へ張る（後ろ下向きだと、引き起こす間に肘が相手の胴に入っていた） */.lerp(new V3(...FMP['p'+k]),cat);const r=arm3(s,k,tgt,pole,ext);s['arm'+k]=slerpE(s['arm'+k],r.arm,g);s['fore'+k]=lerpV2(s['fore'+k],r.fore,g);s['grip'+k]=.95*g*(1-rel*(1-cat));}
   s.armExt=ext;};
  CLIPS.lift.upd=(t,P)=>{const c=ss((t-2.1)/.25);const K=KA(t);if(c<=0){poseD3(P.d,K);return;}const KB=d3OnChest(P,FMC,1);
   // 受け止めた瞬間、相手も少し弾む

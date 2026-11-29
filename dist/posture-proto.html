@@ -1944,9 +1944,11 @@ const bump=(t,a,b)=>{const u=(t-a)/(b-a);return u<=0||u>=1?0:Math.sin(Math.PI*u)
   [1.5,{...DEF_POSE,h:.92,lean:.22,fL:[.1,.06,.3,0,'mid'],fR:[-.1,-.06,-.3,0,'mid'],hd:[0,0,0]}],[1.72,{h:.82,lean:.14}],
   [2.0,{h:1.0,lean:-.08,hd:[-.25,0,0],fL:[.1,.06,.3,.55,'toe'],fR:[-.1,-.06,-.3,.55,'toe']}]];
  // 相手（体の座標）。宙の手足は腰に対しての位置
- const AIR=[[1.0,LIE_F],[1.5,utO(Math.PI/2,.02,.4,Math.PI/2,1.3,0,{lf:[.08,-.3,.16],rf:[-.08,-.3,.18],lh:[.2,.05,.2],rh:[-.2,.05,.22],grab:0})],
-  [1.72,utO(Math.PI/2,.02,.36,Math.PI/2,1.38,0,{lf:[.08,-.3,.17],rf:[-.08,-.3,.19],lh:[.2,.04,.21],rh:[-.2,.04,.22],grab:0})],
-  [2.05,utO(Math.PI,.05,1.25,Math.PI/2,1.5,0,{S:.15,lf:[.1,-.28,.12],rf:[-.1,-.3,.06],lh:[.26,.18,.12],rh:[-.26,.2,.1],grab:0})],
+ const AIR=[[1.0,LIE_F],[1.5,utO(0,.3,.42,Math.PI/2,1.3,0,{lf:[.08,-.3,.16],rf:[-.08,-.3,.18],lh:[.2,.05,.2],rh:[-.2,.05,.22],grab:0})],
+  [1.72,utO(0,.28,.38,Math.PI/2,1.38,0,{lf:[.08,-.3,.17],rf:[-.08,-.3,.19],lh:[.2,.04,.21],rh:[-.2,.04,.22],grab:0})],
+  // 顔の前を通って頭の上へ（2026-11-29 Shuji「手が背中まで貫通する瞬間がある」: 前は 1.5〜1.9 秒で相手の胴がプレイヤーの体の真ん中を通り、手が相手の背中側へ抜けていた → 体の前・腰の高さ → 顔の前 → 頭の上）
+  [1.9,utO(0,.3,.95,Math.PI/2,1.45,0,{S:.08,lf:[.09,-.29,.15],rf:[-.09,-.3,.13],lh:[.23,.1,.17],rh:[-.23,.12,.16],grab:0})],
+  [2.05,utO(Math.PI,.05,1.32,Math.PI/2,1.5,0,{S:.15,lf:[.1,-.28,.12],rf:[-.1,-.3,.06],lh:[.26,.18,.12],rh:[-.26,.2,.1],grab:0})],
   [2.22,utO(Math.PI,.12,1.1,Math.PI/2,1.55,-.05,{S:.05,lf:[.1,-.28,.16],rf:[-.1,-.3,.12],lh:[.26,.12,.16],rh:[-.26,.14,.14],grab:0})]];
  const KA=t=>{if(t<=1.0)return LIE_F;for(let i=0;i<AIR.length-1;i++){const[a,A]=AIR[i],[b,Bk]=AIR[i+1];if(t<=b){const u=ss((t-a)/(b-a));return d3Mix(A,Bk,u);}}return AIR[AIR.length-1][1];};
  const grab=(K,sg)=>d3At(K,d=>wp3(d.ch,[sg*.09,.06,-.09]));
@@ -1956,10 +1958,19 @@ const bump=(t,a,b)=>{const u=(t-a)/(b-a);return u<=0||u>=1?0:Math.sin(Math.PI*u)
   PB.h-=.09*bump(t,2.22,2.85);PB.lean+=.1*bump(t,2.22,2.85);
   const u=ss((t-2.05)/.25);const P=lerpP(PA,PB,u);P.wL=0;P.wR=0;solveP(s,P);
   // 手: つかむ → 相手の背中について引き起こし、放り上げる（2.0 秒で離す）→ 頭の上 → 落ちてくる相手を肩の上で受け止める持ち方へ
-  const g=t<.75?0:t<1.0?ss((t-.75)/.25):1;if(g<=0)return;const K=KA(t);const rel=ss((t-1.92)/.15),cat=ss((t-2.12)/.2);const ext=1+.35*bump(t,1.4,2.3);
-  for(const[k,sg]of[['L',1],['R',-1]]){const on=new V3(...grab(K,sg));const up=new V3(sg*.14,1.08,.12);const hold=c2r(s,FMP['h'+k]);
-   let tgt=on.clone().lerp(up,rel).lerp(hold,cat);const rest=c2r(s,[sg*.15,.2,.18]);tgt=rest.lerp(tgt,g);
-   const pole=new V3(sg*.6,-.3,-.4).lerp(new V3(sg*.8,-.2,.3),rel).lerp(new V3(...FMP['p'+k]),cat);const r=arm3(s,k,tgt,pole,ext);s['arm'+k]=slerpE(s['arm'+k],r.arm,g);s['fore'+k]=lerpV2(s['fore'+k],r.fore,g);s['grip'+k]=.95*g*(1-rel*(1-cat));}
+  const g=t<.75?0:t<1.0?ss((t-.75)/.25):1;if(g<=0)return;const K=KA(t);const rel=ss((t-1.92)/.15),cat=ss((t-2.06)/.38);/* 受け止める持ち方へは 0.38 秒で（手が相手を追って伸び切ったところから、肘を急に曲げない） */const ext=1+.35*bump(t,1.4,2.3);
+  for(const[k,sg]of[['L',1],['R',-1]]){const on=new V3(...grab(K,sg));const hold=c2r(s,FMP['h'+k]);
+   let tgt=on.clone().lerp(hold,cat);/* 放る間も手は相手の背中の服の所を追う（届かない高さでは腕を伸ばし切って下で待つ）。2026-11-29 Shuji「手が背中まで貫通する瞬間がある」: 手を頭の上の決まった点へ動かしていたので、上がってくる相手の胴の中を手が通り、背中側へ抜けていた */const rest=c2r(s,[sg*.15,.2,.18]);tgt=rest.lerp(tgt,g);
+   // 手が相手の胴・太ももの中に入るときは、面の外へ押し出す（2026-11-29 Shuji「手が背中まで貫通する瞬間がある」）。
+   // 届かない高さでは手は肩から目標への線の上で止まるので、その「実際に手が来る点」で調べる。押し出す量は入り込みの深さでなめらかに効かせる
+   if(cat<1){const sg2=d3At(K,d=>[[wp3(d.pel),wp3(d.ch,[0,.17,0]),.14],[wp3(d.tL),wp3(d.kL),.09],[wp3(d.tR),wp3(d.kR),.09]]);
+    const S=shoulderW(s,k),D=tgt.clone().sub(S),reach=(LU+LF)*ext*.98;let R=D.length()>reach?S.clone().addScaledVector(D.normalize(),reach):tgt.clone();let dep=0;
+    for(const[a0,b0,r]of sg2){const A=new V3(...a0),ab=new V3(...b0).sub(A),u=Math.max(0,Math.min(1,R.clone().sub(A).dot(ab)/ab.lengthSq()));const c=A.addScaledVector(ab,u),v=R.clone().sub(c),dd=v.length();
+     if(dd<r&&dd>1e-5){dep=Math.max(dep,r-dd);R=c.addScaledVector(v,r/dd);}}
+    if(dep>0)tgt=tgt.clone().lerp(R,ss(dep/.03)*(1-cat));}
+   // 届くぎりぎりでは肘の角度が急に変わる（腕が伸び切る手前はわずかな距離で肘が大きく曲がる）ので、目標の距離を伸び切りの手前でゆるやかに頭打ちにする
+   {const S=shoulderW(s,k),D=tgt.clone().sub(S),L=D.length(),mx=(LU+LF)*ext,a0=.85*mx,w0=.13*mx;if(L>a0)tgt=S.clone().addScaledVector(D.normalize(),a0+w0*Math.tanh((L-a0)/w0));}
+   const pole=new V3(sg*1,-.25,-.1).lerp(new V3(sg*.8,-.2,.3),rel)/* 肘は横へ張る（後ろ下向きだと、引き起こす間に肘が相手の胴に入っていた） */.lerp(new V3(...FMP['p'+k]),cat);const r=arm3(s,k,tgt,pole,ext);s['arm'+k]=slerpE(s['arm'+k],r.arm,g);s['fore'+k]=lerpV2(s['fore'+k],r.fore,g);s['grip'+k]=.95*g*(1-rel*(1-cat));}
   s.armExt=ext;};
  CLIPS.lift.upd=(t,P)=>{const c=ss((t-2.1)/.25);const K=KA(t);if(c<=0){poseD3(P.d,K);return;}const KB=d3OnChest(P,FMC,1);
   // 受け止めた瞬間、相手も少し弾む
@@ -3280,7 +3291,7 @@ window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back
   // 転がす間の手は、奥の肩・腰から 背中のつかむ所へ、上を通る弧でなめらかに動かす（相手の点にぴったり付けると、点が肩の近くを通るときに肘が急に曲がり伸びした）
   const K0=rollK(.7);const gr=ss((t-.75)/.85);
   for(const[k,sg]of[['L',1],['R',-1]]){const far=new V(...d3At(K0,d=>k==='L'?wp3(d.ch,[.12,.1,0]):wp3(d.pel,[.1,-.02,0])));const grab=new V(...d3At(LIEF,d=>wp3(d.ch,[sg*.09,.06,-.09])));
-   const rest=c2r(s,[sg*.15,.2,.18]);const tgt=rest.lerp(far.lerp(grab,gr).add(new V(0,.07*Math.sin(Math.PI*gr),0)),g);const pole=new V(sg*.6,-.3,-.4);const r=arm3(s,k,tgt,pole,1);
+   const rest=c2r(s,[sg*.15,.2,.18]);const tgt=rest.lerp(far.lerp(grab,gr).add(new V(0,.07*Math.sin(Math.PI*gr),0)),g);const pole=new V(sg*1,-.25,-.1);/* 担ぐ（subdue.js の lift）の始まりと同じ肘の向き */const r=arm3(s,k,tgt,pole,1);
    s['arm'+k]=slerpE(s['arm'+k],r.arm,g);s['fore'+k]=lerpV2(s['fore'+k],r.fore,g);s['grip'+k]=.9*g;}};
  CLIPS.g_lift.upd=(t,P)=>{if(t>=ROLL){CLIPS.lift.upd(t-ROLL+1.0,P);return;}poseD3(P.d,rollK(t));};
  gclip('g_lift','g_lift');
@@ -3462,14 +3473,23 @@ window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back
   else if(ACT.carry){PAD.st='crouch';PAD.wp=null;PAD.md='low';PAD.firing=false;}
   up0(dt,cam,tgt);if(sv)[PAD.sx,PAD.sy,PAD.m]=sv;
   if(ACT.bake&&(ACT.bake.t+=dt)>.6)ACT.bake=null;
+  // 覗いている途中（ドアが開き切っている間）に指で見回している間は、覗いたまま待つ（指を離すと閉めて戻る）
+  if(A&&A.clip==='g_peek'&&PK.d&&mt>2.2&&mt<3.4)mt=Math.max(2.2,mt-dt);
   if(A)actStep(A,dt);else autoVault(dt);doorTick(dt);ctxUpd();};
  // 担いでいる相手は、毎フレーム プレイヤーの肩の上に置く（体の位置が決まったあと）
  const tp0=TPS.post;const WP={n:scene};TPS.post=(s,dt)=>{tp0(s,dt);const e=ACT.carry;if(e&&!ACT.on){WP.d=e;d3OnChest(WP,FMC);}};
  // ドアを覗いている間のカメラ（決定 2026-11-28 Shuji「bで入れて」: 目線）: ドアが開く 0.9〜1.7 秒でカメラが目の位置へ入り、隙間の向こうを見る。閉め始める 3.7〜4.5 秒で元のカメラへ戻る
- {const rig0=window.camRig;window.camRig=dt=>{rig0(dt);const A=ACT.on;if(!A||A.clip!=='g_peek')return;const t=mt;const w=ss((t-.9)/.8)*(1-ss((t-3.7)/.8));if(w<=0)return;
-  root.updateMatrixWorld(true);const eye=B.head.localToWorld(new V(0,.02,.12));const q=B.head.getWorldQuaternion(new THREE.Quaternion());const f=new V(0,0,1).applyQuaternion(q);f.y=0;f.normalize();
-  const pos=eye.clone().addScaledVector(f,.08),look=eye.clone().addScaledVector(f,3).add(new V(0,-.15,0));const L=controls.target.clone().lerp(look,w);camera.position.lerp(pos,w);camera.lookAt(L);};}
- window.__ACTdbg={ctxOpts,vaultFind,SUP,LIEF,get mt(){return mt;}};
+ // 覗いている間は、画面をドラッグして自分で見回せる（2026-11-29 Shuji「覗く時のカメラ移動は自分でさせて」）。左右 ±60°・上下 ±30°。覗いている間のドラッグはいつものカメラを回さない
+ const PK={yaw:0,pit:0,sy:0,sp:0,d:null};const peeking=()=>ACT.on&&ACT.on.clip==='g_peek';
+ addEventListener('pointerdown',e=>{if(!peeking()||e.target!==canvas)return;PK.d={id:e.pointerId,x:e.clientX,y:e.clientY};e.stopPropagation();},true);
+ addEventListener('pointermove',e=>{const D=PK.d;if(!D||e.pointerId!==D.id)return;if(!peeking()){PK.d=null;return;}PK.yaw=Math.max(-1.05,Math.min(1.05,PK.yaw-(e.clientX-D.x)*.006));PK.pit=Math.max(-.52,Math.min(.52,PK.pit-(e.clientY-D.y)*.006));D.x=e.clientX;D.y=e.clientY;e.stopPropagation();},true);
+ const pkUp=e=>{if(PK.d&&e.pointerId===PK.d.id){PK.d=null;e.stopPropagation();}};addEventListener('pointerup',pkUp,true);addEventListener('pointercancel',pkUp,true);
+ {const rig0=window.camRig;window.camRig=dt=>{rig0(dt);const A=ACT.on;if(!A||A.clip!=='g_peek'){PK.yaw=PK.pit=PK.sy=PK.sp=0;return;}const t=mt;const w=ss((t-.9)/.8)*(1-ss((t-3.7)/.8));
+  // 見回す向きは指に少し遅れて付いていく。閉め始めたら正面へ戻す
+  const back=ss((t-3.5)/.6);const k=1-Math.exp(-dt*14);PK.sy+=(PK.yaw*(1-back)-PK.sy)*k;PK.sp+=(PK.pit*(1-back)-PK.sp)*k;if(w<=0)return;
+  root.updateMatrixWorld(true);const eye=B.head.localToWorld(new V(0,.02,.12));const q=B.head.getWorldQuaternion(new THREE.Quaternion());const f=new V(0,0,1).applyQuaternion(q);f.y=0;f.normalize();f.applyAxisAngle(new V(0,1,0),PK.sy);
+  const pos=eye.clone().addScaledVector(f,.08),look=eye.clone().addScaledVector(f,3).add(new V(0,-.15+3*Math.tan(PK.sp),0));const L=controls.target.clone().lerp(look,w);camera.position.lerp(pos,w);camera.lookAt(L);};}
+ window.__ACTdbg={ctxOpts,vaultFind,SUP,LIEF,PK,get mt(){return mt;}};
 }
 
 // ===================== 自動エイム（2026-11-28 Shuji「銃のエイム、壁際と同じ、オートエイムにして」） =====================
