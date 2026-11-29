@@ -1,0 +1,156 @@
+<title>操作画面の整理</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@400;500;700;800&display=swap">
+<style>
+/* レイアウト: 上に今の画面、その下に案ごとの「触れる画面」と説明を並べる（広い画面では 2 列）。ゲームと同じ暗い世界に合わせ、暗い色だけで作る */
+:root{
+ --bg:#15171c; --panel:#1d2027; --line:#2e333d; --fg:#e9ebef; --mute:#9aa2b0;
+ --accent:#f0b23a; --fire:#ff5a5a; --act:#6fd3a0;
+ --f:"M PLUS 1p","Hiragino Sans","Noto Sans JP",sans-serif;
+ color-scheme:dark;
+}
+body{background:var(--bg);color:var(--fg);font-family:var(--f);font-size:14px;line-height:1.6;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1{font-size:22px;font-weight:800;margin:0;text-wrap:balance}
+.lead{color:var(--mute);margin:4px 0 0;max-width:64ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.card h2{font-size:17px;margin:0;font-weight:800;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.count{font-size:12px;font-weight:500;color:var(--bg);background:var(--accent);border-radius:999px;padding:1px 9px}
+.card.now .count{background:var(--mute)}
+.phone{position:relative;width:300px;max-width:100%;aspect-ratio:390/760;margin:0 auto;border-radius:22px;overflow:hidden;border:1px solid var(--line);background:#000;touch-action:none;user-select:none;-webkit-user-select:none}
+.phone img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.sc{position:absolute;left:0;top:0;width:390px;height:760px;transform-origin:0 0}
+/* ゲームの中の部品（390×760 の座標） */
+.b{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(20,22,27,.74);border:1.5px solid #4a505c;color:#e8eaee;font-weight:700;font-size:15px;transition:background .2s,border-color .2s,opacity .25s,transform .12s;cursor:pointer}
+.b small{font-size:10.5px;font-weight:500;opacity:.75}
+.b.on{background:var(--accent);border-color:var(--accent);color:#1a1300}
+.b.red{background:var(--fire);border-color:var(--fire);color:#fff}
+.b.act{background:var(--act);border-color:var(--act);color:#06210f}
+.b.hide{opacity:0;pointer-events:none;transform:scale(.85)}
+.b:active{transform:scale(.94)}
+.round{border-radius:50%}
+.stk{position:absolute;left:18px;top:584px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.05);border:2px solid #4a505c}
+.stk i{position:absolute;left:45px;top:45px;width:60px;height:60px;border-radius:50%;background:rgba(60,66,78,.9);border:2px solid #9aa2b1}
+.dots{display:flex;gap:4px;margin-top:3px}.dots span{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.3}.dots span.on{opacity:1}
+.ring{position:absolute;inset:-6px;border-radius:50%;border:3px solid var(--accent);clip-path:inset(0 0 100% 0);pointer-events:none}
+.toast{position:absolute;left:50%;top:92px;transform:translateX(-50%);background:rgba(0,0,0,.62);border-radius:16px;padding:6px 14px;font-size:14px;white-space:nowrap;opacity:0;transition:opacity .25s}
+.toast.show{opacity:1}
+.pop{position:absolute;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .2s}
+.pop.on{opacity:1;pointer-events:auto}
+.pop .sheet{position:absolute;right:16px;top:206px;display:flex;flex-direction:column;gap:8px}
+.pop .sheet .b{position:relative;width:120px;height:50px;border-radius:14px}
+.fstick{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.06);opacity:0;transition:opacity .15s;pointer-events:none}
+.fstick i{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:rgba(200,205,215,.55)}
+.fstick.on{opacity:1}
+.half{position:absolute;top:0;bottom:0;width:50%}
+.hint{position:absolute;font-size:12px;color:rgba(255,255,255,.55);text-align:center;pointer-events:none;line-height:1.5}
+.tiny{position:absolute;font-size:12px;padding:4px 10px;border-radius:12px;background:rgba(0,0,0,.5);color:#dfe3ea;pointer-events:none}
+.demo{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.demo button{font:inherit;font-size:12.5px;color:var(--fg);background:#262a33;border:1px solid var(--line);border-radius:999px;padding:5px 12px;cursor:pointer}
+.demo button[aria-pressed="true"]{background:var(--act);border-color:var(--act);color:#06210f}
+.how{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:3px}
+.how b{color:var(--accent);font-weight:700}
+.pc{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13px}
+.pc dt{color:var(--act);font-weight:700}.pc dt.c{color:#ff9b7a}
+.pc dd{margin:0;color:var(--mute)}
+button:focus-visible,.b:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<div class="wrap">
+ <header><h1>操作画面の整理</h1><p class="lead">今は 11 個のボタンが並んでいます。ボタンを減らす案を 3 つ作りました。どの案も画面を触って試せます（試しに押した結果は画面の上に出ます）。</p></header>
+ <div class="grid">
+  <section class="card now"><h2>今の画面 <span class="count">ボタン 11</span></h2>
+   <div class="phone"><img class="bg" src="__NOW__" alt="今の操作画面"></div>
+   <ol class="how"><li>姿勢 3（立ち・しゃがみ・伏せ）、武器 3（素手・拳銃・ライフル）、構え・下げる・撃つ、行動 2</li><li>今の状態は、ボタンの色と画面上の文字の両方で出している</li></ol>
+  </section>
+  <section class="card" id="A"><h2>案A まとめる <span class="count">ボタン 4＋行動</span></h2>
+   <div class="phone"><img class="bg" src="__BG__" alt=""><div class="sc"></div></div>
+   <div class="demo"><button data-near aria-pressed="false">近くに敵がいる</button></div>
+   <ol class="how">
+    <li><b>姿勢は 1 つ</b>：タップで 立ち⇄しゃがみ、長押しで 伏せ（伏せからタップでしゃがみ）。点 3 つで今の姿勢</li>
+    <li><b>武器は 1 つ</b>：今の武器を表示。タップで武器を選ぶポップアップ</li>
+    <li><b>構えは 1 つ</b>：押すたびに 構える⇄下げる（「下げる」ボタンをなくす）</li>
+    <li><b>行動</b>：近くに何かあるときだけ、撃つの上に出る</li>
+   </ol>
+   <dl class="pc"><dt>良い点</dt><dd>今と同じ考え方のまま、数だけ減る。覚え直しが少ない</dd><dt class="c">気になる点</dt><dd>伏せは長押しなので、とっさに伏せるのが少し遅れる</dd></dl>
+  </section>
+  <section class="card" id="C"><h2>案B 大きなボタン 1 つ <span class="count">ボタン 3</span></h2>
+   <div class="phone"><img class="bg" src="__BG__" alt=""><div class="sc"></div></div>
+   <div class="demo"><button data-near aria-pressed="false">近くに敵がいる</button></div>
+   <ol class="how">
+    <li><b>右の大きなボタン 1 つ</b>：状況で中身が変わる。近くに敵やドアがあれば その行動（絞める・開ける…）、銃を持っていれば 構える → 構えている間は 撃つ</li>
+    <li><b>下げる</b>：構えている間だけ、大きなボタンの横に小さく出る（2 秒撃たないと自動でも下げる）</li>
+    <li><b>姿勢・武器</b>：案A と同じ（それぞれ 1 つ）</li>
+   </ol>
+   <dl class="pc"><dt>良い点</dt><dd>右手はほぼ 1 つのボタンだけ。画面がいちばんすっきりする</dd><dt class="c">気になる点</dt><dd>敵のそばで構えたいのに「絞める」になる、などの取り違えが起きうる（構えている間は撃つを優先させる）</dd></dl>
+  </section>
+  <section class="card" id="B"><h2>案C 画面を触って操作 <span class="count">ボタン 0〜2</span></h2>
+   <div class="phone"><img class="bg" src="__BG__" alt=""><div class="sc"></div></div>
+   <div class="demo"><button data-near aria-pressed="false">近くに敵がいる</button></div>
+   <ol class="how">
+    <li><b>左半分</b>：どこを触っても、そこがスティックの中心になる（スティックの絵は触っている間だけ）</li>
+    <li><b>右半分</b>：タップで 構える⇄下げる、下へはらうと しゃがむ（もう一度で伏せ）、上へはらうと 立つ、ドラッグでカメラ</li>
+    <li><b>出るボタン</b>：構えている間だけ 撃つ、近くに何かあるときだけ 行動。武器は右上の小さな表示をタップ</li>
+   </ol>
+   <dl class="pc"><dt>良い点</dt><dd>ふだんは画面にほとんど何もない。スマホゲームらしい操作</dd><dt class="c">気になる点</dt><dd>はらう操作を覚える必要がある。カメラのドラッグと はらう の区別に慣れがいる</dd></dl>
+  </section>
+ </div>
+</div>
+<script>
+(()=>{
+const ST=['立ち','しゃがみ','伏せ'],WP=['素手','拳銃','ライフル'];
+const fit=()=>document.querySelectorAll('.phone').forEach(p=>{const s=p.querySelector('.sc');if(s)s.style.transform=`scale(${p.clientWidth/390})`;});
+addEventListener('resize',fit);
+const mk=(par,cls,x,y,w,h,html)=>{const d=document.createElement('div');d.className=cls;Object.assign(d.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});if(html!=null)d.innerHTML=html;par.appendChild(d);return d;};
+const toast=(sc)=>{const t=mk(sc,'toast',0,0,'auto','auto','');t.style.left='50%';t.style.top='92px';t.style.width=t.style.height='';return m=>{t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),1100);};};
+const dots=i=>'<div class="dots">'+[0,1,2].map(k=>`<span class="${k===i?'on':''}"></span>`).join('')+'</div>';
+// 姿勢ボタン（タップ: 立ち⇄しゃがみ、長押し: 伏せ）
+const stanceBtn=(sc,S,say)=>{const b=mk(sc,'b round',30,486,72,72);const ring=document.createElement('div');ring.className='ring';const draw=()=>{b.innerHTML=`<span style="font-size:14px">${ST[S.st]}</span>${dots(S.st)}`;b.appendChild(ring);};draw();
+ let t0=0,timer=null,long=false;b.addEventListener('pointerdown',e=>{e.preventDefault();t0=performance.now();long=false;ring.style.transition='clip-path .45s linear';ring.style.clipPath='inset(0 0 0 0)';timer=setTimeout(()=>{long=true;S.st=2;draw();say('長押し → 伏せ');},450);});
+ const up=()=>{if(!timer)return;clearTimeout(timer);timer=null;ring.style.transition='none';ring.style.clipPath='inset(0 0 100% 0)';if(!long){S.st=S.st===0?1:S.st===1?0:1;draw();say('タップ → '+ST[S.st]);}};b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);b.addEventListener('pointercancel',up);return{draw};};
+// 武器ボタン（タップでポップアップ）
+const weaponBtn=(sc,S,say,onChange,small)=>{const b=small?mk(sc,'b',300,120,74,36,''):mk(sc,'b',282,150,92,46,'');b.style.borderRadius=small?'12px':'16px';if(small)b.style.fontSize='13px';const draw=()=>{b.innerHTML=WP[S.wp]+' <span style="font-size:10px;opacity:.7;margin-left:3px">▾</span>';b.style.flexDirection='row';};draw();
+ const pop=mk(sc,'pop',0,0,390,760,'<div class="sheet"></div>');pop.style.width=pop.style.height='';const sh=pop.querySelector('.sheet');
+ WP.forEach((w,i)=>{const o=document.createElement('div');o.className='b';o.textContent=w;o.onclick=e=>{e.stopPropagation();S.wp=i;draw();pop.classList.remove('on');say('武器 → '+w);onChange&&onChange();};sh.appendChild(o);});
+ b.onclick=()=>{sh.querySelectorAll('.b').forEach((o,i)=>o.classList.toggle('on',i===S.wp));pop.classList.add('on');};pop.onclick=()=>pop.classList.remove('on');return{draw};};
+const stick=sc=>{const s=mk(sc,'stk',18,584,150,150,'<i></i>');return s;};
+const nearBtn=(card,cb)=>{const bt=card.querySelector('[data-near]');bt.onclick=()=>{const v=bt.getAttribute('aria-pressed')!=='true';bt.setAttribute('aria-pressed',v);cb(v);};};
+// ---------- 案A ----------
+{const card=document.getElementById('A'),sc=card.querySelector('.sc'),say=toast(sc),S={st:0,wp:1,aim:false,near:false};stick(sc);stanceBtn(sc,S,say);
+ const aim=mk(sc,'b round',196,618,66,66,'構え'),fire=mk(sc,'b round',276,624,96,96,'撃つ<small>長押し</small>'),act=mk(sc,'b act hide',268,560,104,44,'絞める');act.style.borderRadius='22px';
+ const draw=()=>{const arm=S.wp>0;aim.classList.toggle('on',S.aim&&arm);aim.style.opacity=arm?1:.3;fire.style.opacity=arm?1:.3;aim.innerHTML=S.aim&&arm?'構え中<small>押すと下げる</small>':'構え';act.classList.toggle('hide',!S.near);};
+ weaponBtn(sc,S,say,()=>{if(!S.wp)S.aim=false;draw();});
+ aim.onclick=()=>{if(!S.wp)return;S.aim=!S.aim;draw();say(S.aim?'構えた':'下げた');};fire.onclick=()=>{if(!S.wp)return;S.aim=true;draw();say('撃った（構えていなければ構えて撃つ）');};act.onclick=()=>say('絞める');
+ nearBtn(card,v=>{S.near=v;draw();});draw();}
+// ---------- 案C ----------
+{const card=document.getElementById('C'),sc=card.querySelector('.sc'),say=toast(sc),S={st:0,wp:1,aim:false,near:false};stick(sc);stanceBtn(sc,S,say);
+ const big=mk(sc,'b round',262,600,108,108,''),low=mk(sc,'b round hide',196,636,56,56,'下げる');low.style.fontSize='12px';let idle=null;
+ const mode=()=>S.aim&&S.wp?'fire':S.near?'act':S.wp?'aim':'none';
+ const draw=()=>{const m=mode();big.className='b round'+(m==='fire'?' red':m==='act'?' act':'');big.style.opacity=m==='none'?.3:1;big.innerHTML=m==='fire'?'撃つ':m==='act'?'絞める':m==='aim'?'構える':'—';low.classList.toggle('hide',m!=='fire');};
+ const arm=()=>{clearTimeout(idle);idle=setTimeout(()=>{if(S.aim){S.aim=false;draw();say('2 秒撃たないので自動で下げた');}},2000);};
+ weaponBtn(sc,S,say,()=>{if(!S.wp)S.aim=false;draw();});
+ big.onclick=()=>{const m=mode();if(m==='fire'){say('撃った');arm();}else if(m==='act')say('絞める');else if(m==='aim'){S.aim=true;draw();say('構えた');arm();}};low.onclick=()=>{S.aim=false;draw();say('下げた');};
+ nearBtn(card,v=>{S.near=v;draw();});draw();}
+// ---------- 案B ----------
+{const card=document.getElementById('B'),sc=card.querySelector('.sc'),say=toast(sc),S={st:0,wp:1,aim:false,near:false};
+ const L=mk(sc,'half',0,0,195,760),R=mk(sc,'half',195,0,195,760);L.style.height=R.style.height='760px';
+ mk(sc,'hint',20,610,155,60,'左半分のどこでも<br>触ってスティック');mk(sc,'hint',215,560,160,80,'右半分: タップで構える<br>下へはらう＝しゃがむ<br>上へはらう＝立つ');
+ const stat=mk(sc,'tiny',16,120,'auto','auto','');const fs=mk(sc,'fstick',0,0,120,120,'<i></i>');const knob=fs.querySelector('i');
+ const fire=mk(sc,'b round red hide',270,600,100,100,'撃つ'),act=mk(sc,'b act hide',266,540,104,44,'絞める');act.style.borderRadius='22px';
+ const draw=()=>{stat.textContent=ST[S.st]+(S.wp?'・'+WP[S.wp]+(S.aim?'を構える':''):'');fire.classList.toggle('hide',!(S.aim&&S.wp));act.classList.toggle('hide',!S.near||S.aim);};
+ weaponBtn(sc,S,say,()=>{if(!S.wp)S.aim=false;draw();},true);
+ const k=()=>sc.getBoundingClientRect().width/390;
+ let lp=null;L.addEventListener('pointerdown',e=>{L.setPointerCapture(e.pointerId);const r=sc.getBoundingClientRect(),x=(e.clientX-r.left)/k(),y=(e.clientY-r.top)/k();lp={x,y};Object.assign(fs.style,{left:x+'px',top:y+'px'});fs.classList.add('on');knob.style.transform='';});
+ L.addEventListener('pointermove',e=>{if(!lp)return;const r=sc.getBoundingClientRect(),x=(e.clientX-r.left)/k()-lp.x,y=(e.clientY-r.top)/k()-lp.y,d=Math.hypot(x,y),m=Math.min(1,40/(d||1));knob.style.transform=`translate(${x*m}px,${y*m}px)`;});
+ const lup=()=>{if(lp){lp=null;fs.classList.remove('on');say('歩いた');}};L.addEventListener('pointerup',lup);L.addEventListener('pointercancel',lup);
+ let rp=null;R.addEventListener('pointerdown',e=>{R.setPointerCapture(e.pointerId);rp={x:e.clientX,y:e.clientY,t:performance.now()};});
+ R.addEventListener('pointerup',e=>{if(!rp)return;const dx=(e.clientX-rp.x)/k(),dy=(e.clientY-rp.y)/k(),dt=performance.now()-rp.t;rp=null;
+  if(Math.hypot(dx,dy)<12&&dt<350){if(!S.wp){say('素手なので構えない');return;}S.aim=!S.aim;draw();say(S.aim?'タップ → 構えた':'タップ → 下げた');}
+  else if(Math.abs(dy)>Math.abs(dx)&&Math.abs(dy)>40&&dt<500){if(dy>0){S.st=Math.min(2,S.st+1);say('下へはらう → '+ST[S.st]);}else{S.st=0;say('上へはらう → 立ち');}draw();}
+  else say('ドラッグ → カメラを回した');});
+ fire.onclick=()=>say('撃った');act.onclick=()=>say('絞める');
+ nearBtn(card,v=>{S.near=v;draw();});draw();}
+fit();
+})();
+</script>
