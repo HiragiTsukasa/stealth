@@ -54,15 +54,20 @@ pop.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target===pop||e.
 // ---------- 触った所がスティック ----------
 const fst=document.createElement('div');fst.id='fst';fst.innerHTML='<i></i>';document.body.appendChild(fst);const kn=fst.querySelector('i');
 const RS=50;let F=null;const hold={t:0},push={t:0};
-const mv=(x,y)=>{const d=Math.hypot(x,y),k=d>RS?RS/d:1;x*=k;y*=k;kn.style.transform=`translate(${x}px,${y}px)`;PAD.sx=x/RS;PAD.sy=y/RS;PAD.m=Math.hypot(x,y)/RS;};
+// 倒した量 r（0〜1）→ 姿勢と速さ。ゲームでは倒す量 .46 未満は「その場で向きを変える」だけなので、指の量を付け替える:
+//  軽く（r<.5）＝しゃがんで歩く（ゲームの .5〜.84）、強く（r>.62）＝立って歩く（.5）〜走る（r .85 で 1）。境目は行ったり来たりしないよう幅を持たせる。担いでいる間は立ちと同じ付け方（強く倒すと小走り）
+const mv=(x,y)=>{const d=Math.hypot(x,y),k=d>RS?RS/d:1;x*=k;y*=k;kn.style.transform=`translate(${x}px,${y}px)`;const r=Math.hypot(x,y)/RS;
+ if(!ACT.on&&!ACT.carry&&r>.1){if(PAD.st!=='crouch'&&r<(PAD.st==='stand'?.45:.5))PAD.st='crouch';else if(PAD.st!=='stand'&&r>(PAD.st==='crouch'?.68:.62))PAD.st='stand';}
+ const cr=!ACT.carry&&PAD.st==='crouch';const m=r<.1?r*2:cr?.5+.34*Math.min(1,(r-.1)/.4):.5+.5*Math.min(1,Math.max(0,(r-.45)/.4));
+ const u=r>1e-6?m/r:0;PAD.sx=x/RS*u;PAD.sy=y/RS*u;PAD.m=m;};
 const isUI=t=>t&&t.closest&&t.closest('#tt,#pop');
-addEventListener('pointerdown',e=>{if(isUI(e.target)||F)return;if(ACT.on)return;/* 行動の間は触っても動かない（覗く間の見回しは actions.js が受ける） */
+addEventListener('pointerdown',e=>{TL&&TL.push(['down',e.pointerId,!!F,!!ACT.on]);if(isUI(e.target)||F)return;if(ACT.on)return;/* 行動の間は触っても動かない（覗く間の見回しは actions.js が受ける） */
  e.stopPropagation();F={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),mx:0};fst.style.left=e.clientX+'px';fst.style.top=e.clientY+'px';fst.classList.add('on');kn.style.transform='';__padTo();},true);
 addEventListener('pointermove',e=>{if(!F||e.pointerId!==F.id)return;e.stopPropagation();const dx=e.clientX-F.x,dy=e.clientY-F.y;F.mx=Math.max(F.mx,Math.hypot(dx,dy));if(!ACT.on)mv(dx,dy);},true);
-const up=e=>{if(!F||e.pointerId!==F.id)return;e.stopPropagation();const tap=F.mx<14&&performance.now()-F.t<300;F=null;needUp=false;fst.classList.remove('on');PAD.sx=PAD.sy=PAD.m=0;hold.t=0;if(tap)onTap();};
+const up=e=>{TL&&TL.push(['up',e.pointerId,F&&F.id,F&&F.mx,F&&performance.now()-F.t]);if(!F||e.pointerId!==F.id)return;e.stopPropagation();const tap=F.mx<14&&performance.now()-F.t<1000;/* ちょんと叩く: 14px 以内・1 秒以内 */F=null;needUp=false;fst.classList.remove('on');PAD.sx=PAD.sy=PAD.m=0;hold.t=0;if(tap)onTap();};
 addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);
-// ---------- 姿勢は倒し方で（軽く＝しゃがみ、強く＝立ち。行ったり来たりしないよう境目に幅） ----------
-const pu0=PAD.update;PAD.update=(dt,c,t)=>{if(!ACT.on&&!ACT.carry){PAD.wp=null;PAD.md='low';if(F&&PAD.m>.12){if(PAD.st!=='crouch'&&PAD.m<.45)PAD.st='crouch';else if(PAD.st!=='stand'&&PAD.m>.68)PAD.st='stand';}}pu0(dt,c,t);tick(dt);};
+// ---------- 銃はこの試作では使わない（姿勢は上の mv で倒し方から決める） ----------
+const pu0=PAD.update;PAD.update=(dt,c,t)=>{if(!ACT.on&&!ACT.carry){PAD.wp=null;PAD.md='low';}pu0(dt,c,t);tick(dt);};
 // ---------- いまできる行動（1 つ）と、その札を出す場所 ----------
 const hd=()=>PAD.Y,fw=()=>[Math.sin(PAD.Y),Math.cos(PAD.Y)];
 const facing=(x,z,k=.3)=>{const dx=x-TPS.pos.x,dz=z-TPS.pos.z,d=Math.hypot(dx,dz)||1,f=fw();return(dx*f[0]+dz*f[1])/d>k;};
@@ -71,7 +76,7 @@ const pick=()=>{const O=ACT.opts||[];if(!O.length)return null;const L=O.map(o=>o
  if(L.includes('覗く'))op=O[L.indexOf(PAD.sst==='crouch'?'覗く':'開ける')];
  else op=O[0];
  if(!op)return null;const A=op[1]();if(!A)return null;const lb=op[0];let an,pushable=true;
- if(A.e&&(lb==='絞める'||lb==='投げる'))an=()=>A.e.head.getWorldPosition(new V()).add(new V(0,.32,0));
+ if(A.e&&(lb==='絞める'||lb==='投げる')){an=()=>A.e.head.getWorldPosition(new V()).add(new V(0,.32,0));pushable=Math.hypot(A.e.g.position.x-TPS.pos.x,A.e.g.position.z-TPS.pos.z)<.95;/* 押し込む: 体が触れるくらいまで寄ってから */}
  else if(lb==='担ぐ'){an=()=>A.e.pel.getWorldPosition(new V()).add(new V(0,.45,0));const p=A.e.pel.getWorldPosition(new V());pushable=facing(p.x,p.z)&&Math.hypot(p.x-TPS.pos.x,p.z-TPS.pos.z)<.95;}
  else if(lb==='降ろす'){an=()=>B.head.getWorldPosition(new V()).add(new V(0,.35,0));pushable=false;}
  else if(lb==='乗り越える'){const vf=D.vaultFind();if(!vf)return null;an=()=>new V(vf.cx,vf.b.h+.35,vf.cz);pushable=false;}
@@ -83,7 +88,7 @@ const tagL=tag.querySelector('span'),tagS=tag.querySelector('small'),bar=tag.que
 let needUp=false;
 const go=c=>{if(!c||ACT.on)return;const op=(ACT.opts||[]).find(o=>o[0]===c.lb);const A=op&&op[1]();
  if(A){hold.t=0;push.t=0;cur=null;tag.classList.remove('on');if(F)needUp=true;ACT.start(A);}};
-const onTap=()=>{if(ACT.on)return;const c=pick();if(!c)return;if(MODE==='B'||(MODE==='A'&&c.lb==='降ろす'))go(c);};
+const TL=[];const onTap=()=>{TL.push(['tap',MODE,ACT.on&&ACT.on.clip,(pick()||{}).lb]);if(ACT.on)return;const c=pick();if(!c)return;if(MODE==='B'||(MODE==='A'&&c.lb==='降ろす'))go(c);};
 const tick=dt=>{if(ACT.on){tag.classList.remove('on');cur=null;return;}
  curT-=dt;if(curT<=0||!cur||!(ACT.opts||[]).some(o=>o[0]===cur.lb)){cur=pick();curT=.2;}
  if(!cur){tag.classList.remove('on');hold.t=push.t=0;return;}
@@ -95,7 +100,7 @@ const tick=dt=>{if(ACT.on){tag.classList.remove('on');cur=null;return;}
  if(tagL.textContent!==cur.lb)tagL.textContent=cur.lb;if(tagS.textContent!==sub)tagS.textContent=sub;bar.style.width=(MODE==='C'?Math.min(1,hold.t/.5)*100:0)+'%';
  const p=cur.an().project(camera);if(p.z>1){tag.classList.remove('on');return;}tag.style.left=((p.x*.5+.5)*innerWidth)+'px';tag.style.top=((-p.y*.5+.5)*innerHeight)+'px';tag.classList.add('on');};
 setTimeout(()=>setMode('A'),50);
-window.__thumb={get mode(){return MODE},setMode,get cur(){return cur&&cur.lb}};
+window.__thumb={get mode(){return MODE},setMode,get cur(){return cur&&cur.lb},get F(){return F},get needUp(){return needUp},get log(){return TL}};
 }
 """
 R(a,inj+a)
