@@ -39,6 +39,7 @@ FIX={
  'lift':'放り上げて肩で受け止める形に。2026-11-28: 宙にいる間、相手の手が体の横の位置へ一瞬で飛んでいたのを直した',
  'choke':'相手を 3 頭身にして作り直した。2026-11-28: 相手の手が、腕をつかむ・離す・座る・寝る の切り替わりの瞬間に飛んでいたのを、なめらかにつなぐよう直した',
  'g_carryrun':'新しく作った（2026-11-28 案D）: 担いだまま、スティックをいっぱいに倒したときの重い小走り。しゃがみダッシュより歩幅を縮め、少し深く前へかがむ（約 0.89 m/秒）。歩きは足の運びを 1.2 倍に',
+ 'g_vaultS':'新しく作った（2026-11-28 Shuji「段差ベタ付けでも乗り越えるようにして」）: 段の前で前へかがんで両手を段の上へ → 沈んでため → 両手で支えて跳び、深く前へかがんで脚をたたみ、段の上を越える → 向こうへ下りてひざで受ける → 立つ。段の高さ・厚さに合わせる',
  'turn_crouch':'回るほど首が逆にねじれて頭が真後ろを向き、上体も横倒しになっていた',
  }
 inj=r"""
@@ -122,7 +123,7 @@ s=re.sub(r"<title>[^<]*</title>","<title>モーション一覧</title>",s,count=
 open('dist/review-motions.html','w').write(s);print('ok')
 # 今回直したものだけのページ（2026-11-28 Shuji「一覧じゃなくて、今回直したものだけをピックアップして見せて、これは今後も」）。
 # 回ごとに RECENT を書きかえる
-RECENT=['g_carryrun']
+RECENT=['g_vaultS']
 c=s.replace("const list=MOTIONS.filter(m=>m.id!=='pad')","const list=MOTIONS.filter(m=>__RECENT__.includes(m.id))".replace('__RECENT__',json.dumps(RECENT)),1)
 c=c.replace("setTimeout(()=>pick('idle'),200);}","setTimeout(()=>pick(__F__),200);}".replace('__F__',json.dumps(RECENT[0])),1)
 c=c.replace('<div class="k">モーション一覧</div>','<div class="k">今回直したモーション</div>',1)

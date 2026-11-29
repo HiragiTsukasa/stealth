@@ -3,6 +3,9 @@
 # ゲームのソースは変えず、このページの中だけでカメラを案ごとに変える。ドアの前で自動で覗くのをくり返す（案のボタンで切り替え）。ドアの向こうに敵を 2 人置く
 import re
 s=open('dist/posture-proto.html').read()
+if 'Shuji「bで入れて」' in s:
+    # 案B（目線）を本体に入れた（2026-11-28）ので、このページは作り直さない（dist/review-doorcam.html は決める前のもの）
+    print('skip: 案B は本体に入れ済み');raise SystemExit
 def R(a,b):
     global s;assert s.count(a)==1,a;s=s.replace(a,b)
 a="__padTo();frame();"

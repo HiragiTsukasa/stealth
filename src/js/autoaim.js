@@ -65,7 +65,8 @@
   up0(dt,cam,tgtV);if(sv)[PAD.sx,PAD.sy,PAD.m]=sv;
   // 吸い付いている間は、体の向きを速い 1 段のばね（w=14、1 フレームを 6 つに分けて計算）
   if(aim&&AA.lock){const want=CA.on?CA.yaw0+CA.off:PAD.tgt;if(AA.ys==null){AA.ys=PAD.Y;AA.yv=PAD.vY||0;}
-   const g=AA.ys+wrapA(want-AA.ys),w=14,N=6,h=dt/N;for(let i=0;i<N;i++){const acc=w*w*(g-AA.ys)-2*w*AA.yv;AA.yv+=acc*h;AA.ys+=AA.yv*h;}
+   // 新しい的に吸い付いた直後は、ばねを柔らかく始めて 0.25 秒で硬くする（静かに止まっているところから 1 フレーム目に大きく振れないように）
+   const g=AA.ys+wrapA(want-AA.ys),w=4+10*Math.min(1,AA.t/.25)**2,N=6,h=dt/N;for(let i=0;i<N;i++){const acc=w*w*(g-AA.ys)-2*w*AA.yv;AA.yv+=acc*h;AA.ys+=AA.yv*h;}
    // 頭と胸の先回り（普段の 3 段のばねのずれ）は一度に消さず、なめらかに体の向きへそろえる（歩いたあと吸い付き直す瞬間に銃が飛んでいた）
    const kq=1-Math.exp(-dt*12);PAD.Y=AA.ys;PAD.C+=wrapA(AA.ys-PAD.C)*kq;PAD.H+=wrapA(AA.ys-PAD.H)*kq;PAD.vY=PAD.vC=PAD.vH=AA.yv;PAD.lk=(PAD.lk||0)*Math.exp(-dt*10);window.HEADING=PAD.Y;}
   else AA.ys=null;};
