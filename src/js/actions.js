@@ -24,7 +24,18 @@
  const placeProps=(P,A,c)=>{P.fade=1;P.g.scale.setScalar(GS);P.g.position.set(root.position.x,0,root.position.z);P.g.rotation.y=(c.flip?Math.PI:0)+(window.HEADING||0);P.g.visible=true;P.g.updateMatrixWorld(true);};
  const gclip=(id,base,o={})=>{const b=CLIPS[base];const c=CLIPS[id]={...b,id,loop:false,_seam:undefined,...o};const up=o.upd||b.upd;
   c.upd=(t,P,s)=>{const A=ACT.on&&ACT.on.clip===id?ACT.on:null;if(A)placeProps(P,A,c);up&&up(t,P,s);if(A&&A.after)A.after(t,P);};return c;};
- gclip('g_choke','choke');gclip('g_throw','throw_d');gclip('g_stash','stash');gclip('g_peek','door',{flip:0,name:'ドアを少し開けて覗く'});
+ // 背後から絞める（2026-11-29 Shuji「背後から絞める時の最初の忍足あれけして」）: ゲームでは忍び足（しゃがんで忍び寄る 1.25 秒）を飛ばし、
+ // 立ったまま 2 歩（右・左）で寄り、2 歩目で両手を前へ上げ始めて腕を回す。一覧の動きの 0.6 秒目から始まるように時間をずらす（1.6 秒目からは一覧と同じ）
+ const CKS=.6;
+ // 腕を回す間（1.3〜1.6 秒）、手の目標（相手の首）へ寄せる下の腕は 前へ上げたまま（垂らした腕から一気に寄せると肘が速く曲がるため）。締めている間に下ろしておく（見えない）
+ const CKUP={aL:[-.7,-.1,.3],aR:[-.7,.1,-.3],eL:-1.2,eR:-1.2};
+ gclip('g_choke','choke',{dur:CK.T-CKS,upd:(t,P,s)=>CLIPS.choke.upd(t+CKS,P,s)});
+ C2('g_choke',{mod:CK.mod,k:[[CKS,{pz:-.24,fL:STEP('L',.075,-.22,.2),fR:STEP('R',-.075,-.26,-.2)}],
+  [.85,{pz:-.21,fR:STEP('R',-.075,-.22,-.2,.04)}],[1.05,{pz:-.17,fR:STEP('R',-.075,-.18,-.2)}],
+  [1.3,{pz:-.1,fL:STEP('L',.075,-.12,.2,.04),aL:[-.3,-.1,.22],aR:[-.3,.1,-.22],eL:-.75,eR:-.75,gL:.45,gR:.45}],[1.45,{pz:-.04,lean:.15,fL:STEP('L',.075,-.04,.2),...CKUP}],...CK.k.filter(([t])=>t>=1.6).map(([t,k])=>[t,t===1.6?{...k,...CKUP}:t===2.2?{...k,aL:DEF_POSE.aL,aR:DEF_POSE.aR,eL:DEF_POSE.eL,eR:DEF_POSE.eR,gL:DEF_POSE.gL,gR:DEF_POSE.gR}:k])]});
+ {const p=CLIPS.g_choke.pose;CLIPS.g_choke.pose=(t,s)=>p(t+CKS,s);}
+ if(!MOTIONS.find(m=>m.id==='g_choke'))MOTIONS.push({id:'g_choke',name:'背後から絞める（ゲーム用・忍び足なし）',cat:'制圧'});
+ gclip('g_throw','throw_d');gclip('g_throw','throw_d');gclip('g_stash','stash');gclip('g_peek','door',{flip:0,name:'ドアを少し開けて覗く'});
  // ---------- 仰向けの相手を転がしてから担ぐ（倒れた敵は仰向けなので、担ぐ前にうつ伏せへ転がす） ----------
  // 動きの座標: プレイヤーの前を横切って寝ている（頭は左 +x）。仰向けは うつ伏せ（担ぐの始まりの姿勢）を体の縦の軸まわりに半回転したもの
  const LIEF={P:[-.06,.11,.34],R:[1.52,Math.PI/2,0],C:[0,0,0],H:[0,.6,0],LF:[-.46,.06,.29],RF:[-.47,.06,.39],LK:[0,-1,0],RK:[0,-1,0],LH:[.06,.05,.16],RH:[.06,.05,.52],LP:[0,1,0],RP:[0,1,0],flat:0,fk:1};
@@ -118,7 +129,7 @@
  const ePos=e=>[e.g.position.x,e.g.position.z];
  // 立っている敵: 背後から → チョークスリーパー、正面から → 上手投げ
  const subdue=(e,back)=>{const ry=e.g.rotation.y,E=ePos(e);const h=back?ry:ry+Math.PI;const O=l2w(E,h,0,back?-.2:-.46);const S=snap(e);
-  return{clip:back?'g_choke':'g_throw',O,h,C:E,Tend:back?CLIPS.choke.dur:CLIPS.throw_d.dur,e,
+  return{clip:back?'g_choke':'g_throw',O,h,C:E,Tend:back?CLIPS.g_choke.dur:CLIPS.throw_d.dur,e,
    begin:()=>{e.g.visible=false;e.st='busy';},after:(t,P)=>{if(t<.5)blendSnap(P.d,S,1-ss(t/.5));},
    end:()=>{if(PROPS&&PROPS.d)takePose(PROPS.d,e);e.g.visible=true;e.st='down';e.down=1;e.col.h=.12;}};};
  // 倒れた敵を担ぐ: 腰の位置と頭の向きに、動きの中の寝ている姿勢を合わせる

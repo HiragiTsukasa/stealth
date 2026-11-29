@@ -1784,13 +1784,14 @@ function ckDummy(t,P){window.__P3=P;const K=KD(t,CKD);const g=K.grab||0,sw=K.sit
   const a=P.n.worldToLocal(e.clone().lerp(h,.35)).toArray(),b=P.n.worldToLocal(e.clone().lerp(h,.85)).toArray();LH=mix(LH,b,g);RH=mix(RH,a,g);LP=mix(LP,[.6,-.6,.3],g);RP=mix(RP,[-.6,-.6,.3],g);}
  K.LH=LH;K.RH=RH;K.LP=LP;K.RP=RP;poseD3(P.d,K);return K;}
 clip('choke','制圧','背後からチョークスリーパー',{dur:CK.T,props:withD3()});
+// 2026-11-29: 手の動き（mod）とキー（k）を CK に置いて、ゲーム用（actions.js の g_choke）でも使う
 C2('choke',{dur:CK.T,props:withD3(),
  // 締めている間（1.45〜3.6 秒）、右手は相手ののどを横切って相手の左の首すじへ、左手は右手首へ。相手の首の位置は見えない相手役から読む
- mod:(t,P)=>{const w=t<1.3?0:t<1.6?ss((t-1.3)/.3):t<3.8?1:t<4.6?1-ss((t-3.8)/.8):0;if(w<=0)return;
+ mod:CK.mod=(t,P)=>{const w=t<1.3?0:t<1.6?ss((t-1.3)/.3):t<3.8?1:t<4.6?1-ss((t-3.8)/.8):0;if(w<=0)return;
   const K=KD(t,CKD);const q=d3At(K,d=>{const nk=d.nk;return{th:wp3(nk,[.0,.03,.075]),side:wp3(nk,[.085,.04,.04]),sh:wp3(d.ch,[0,.12,.02])};});
   const lo=t>3.8?1-w:0;const tR=q.side,tL=[(q.side[0]+q.th[0])/2,q.th[1]-.01,q.th[2]-.02];
   P.wR=w;P.wL=w;P.tR=tR;P.tL=tL;P.pR=[-.5,-.3,-.8];P.pL=[.6,-.5,-.4];P.gR=.9;P.gL=.9;P.hR=[0,0,-.4];},
- k:[[0,{...SNEAKP(),pz:-.36,fL:STEP('L',.075,-.3,.2),fR:STEP('R',-.075,-.42,-.2)}],
+ k:CK.k=[[0,{...SNEAKP(),pz:-.36,fL:STEP('L',.075,-.3,.2),fR:STEP('R',-.075,-.42,-.2)}],
   [.4,{pz:-.3,fR:STEP('R',-.075,-.25,-.2,.04)}],[.7,{pz:-.22,fR:STEP('R',-.075,-.16,-.2)}],[1.0,{pz:-.14,fL:STEP('L',.075,-.08,.2,.04)}],[1.25,{pz:-.1,fL:STEP('L',.075,-.04,.2)}],
   // 立ち上がって腕を回す。頭は相手の頭の右へ（左右に並ぶ）、胸は相手の背中へ
   [1.6,{...DEF_POSE,pz:-.06,px:-.02,lean:.0,prz:.04,ch:[.02,0,.1],hd:[0,-.15,.12],fL:STEP('L',.075,-.04,.2),fR:STEP('R',-.075,-.18,-.2),lv:1}],
@@ -3273,7 +3274,18 @@ window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back
  const placeProps=(P,A,c)=>{P.fade=1;P.g.scale.setScalar(GS);P.g.position.set(root.position.x,0,root.position.z);P.g.rotation.y=(c.flip?Math.PI:0)+(window.HEADING||0);P.g.visible=true;P.g.updateMatrixWorld(true);};
  const gclip=(id,base,o={})=>{const b=CLIPS[base];const c=CLIPS[id]={...b,id,loop:false,_seam:undefined,...o};const up=o.upd||b.upd;
   c.upd=(t,P,s)=>{const A=ACT.on&&ACT.on.clip===id?ACT.on:null;if(A)placeProps(P,A,c);up&&up(t,P,s);if(A&&A.after)A.after(t,P);};return c;};
- gclip('g_choke','choke');gclip('g_throw','throw_d');gclip('g_stash','stash');gclip('g_peek','door',{flip:0,name:'ドアを少し開けて覗く'});
+ // 背後から絞める（2026-11-29 Shuji「背後から絞める時の最初の忍足あれけして」）: ゲームでは忍び足（しゃがんで忍び寄る 1.25 秒）を飛ばし、
+ // 立ったまま 2 歩（右・左）で寄り、2 歩目で両手を前へ上げ始めて腕を回す。一覧の動きの 0.6 秒目から始まるように時間をずらす（1.6 秒目からは一覧と同じ）
+ const CKS=.6;
+ // 腕を回す間（1.3〜1.6 秒）、手の目標（相手の首）へ寄せる下の腕は 前へ上げたまま（垂らした腕から一気に寄せると肘が速く曲がるため）。締めている間に下ろしておく（見えない）
+ const CKUP={aL:[-.7,-.1,.3],aR:[-.7,.1,-.3],eL:-1.2,eR:-1.2};
+ gclip('g_choke','choke',{dur:CK.T-CKS,upd:(t,P,s)=>CLIPS.choke.upd(t+CKS,P,s)});
+ C2('g_choke',{mod:CK.mod,k:[[CKS,{pz:-.24,fL:STEP('L',.075,-.22,.2),fR:STEP('R',-.075,-.26,-.2)}],
+  [.85,{pz:-.21,fR:STEP('R',-.075,-.22,-.2,.04)}],[1.05,{pz:-.17,fR:STEP('R',-.075,-.18,-.2)}],
+  [1.3,{pz:-.1,fL:STEP('L',.075,-.12,.2,.04),aL:[-.3,-.1,.22],aR:[-.3,.1,-.22],eL:-.75,eR:-.75,gL:.45,gR:.45}],[1.45,{pz:-.04,lean:.15,fL:STEP('L',.075,-.04,.2),...CKUP}],...CK.k.filter(([t])=>t>=1.6).map(([t,k])=>[t,t===1.6?{...k,...CKUP}:t===2.2?{...k,aL:DEF_POSE.aL,aR:DEF_POSE.aR,eL:DEF_POSE.eL,eR:DEF_POSE.eR,gL:DEF_POSE.gL,gR:DEF_POSE.gR}:k])]});
+ {const p=CLIPS.g_choke.pose;CLIPS.g_choke.pose=(t,s)=>p(t+CKS,s);}
+ if(!MOTIONS.find(m=>m.id==='g_choke'))MOTIONS.push({id:'g_choke',name:'背後から絞める（ゲーム用・忍び足なし）',cat:'制圧'});
+ gclip('g_throw','throw_d');gclip('g_throw','throw_d');gclip('g_stash','stash');gclip('g_peek','door',{flip:0,name:'ドアを少し開けて覗く'});
  // ---------- 仰向けの相手を転がしてから担ぐ（倒れた敵は仰向けなので、担ぐ前にうつ伏せへ転がす） ----------
  // 動きの座標: プレイヤーの前を横切って寝ている（頭は左 +x）。仰向けは うつ伏せ（担ぐの始まりの姿勢）を体の縦の軸まわりに半回転したもの
  const LIEF={P:[-.06,.11,.34],R:[1.52,Math.PI/2,0],C:[0,0,0],H:[0,.6,0],LF:[-.46,.06,.29],RF:[-.47,.06,.39],LK:[0,-1,0],RK:[0,-1,0],LH:[.06,.05,.16],RH:[.06,.05,.52],LP:[0,1,0],RP:[0,1,0],flat:0,fk:1};
@@ -3367,7 +3379,7 @@ window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back
  const ePos=e=>[e.g.position.x,e.g.position.z];
  // 立っている敵: 背後から → チョークスリーパー、正面から → 上手投げ
  const subdue=(e,back)=>{const ry=e.g.rotation.y,E=ePos(e);const h=back?ry:ry+Math.PI;const O=l2w(E,h,0,back?-.2:-.46);const S=snap(e);
-  return{clip:back?'g_choke':'g_throw',O,h,C:E,Tend:back?CLIPS.choke.dur:CLIPS.throw_d.dur,e,
+  return{clip:back?'g_choke':'g_throw',O,h,C:E,Tend:back?CLIPS.g_choke.dur:CLIPS.throw_d.dur,e,
    begin:()=>{e.g.visible=false;e.st='busy';},after:(t,P)=>{if(t<.5)blendSnap(P.d,S,1-ss(t/.5));},
    end:()=>{if(PROPS&&PROPS.d)takePose(PROPS.d,e);e.g.visible=true;e.st='down';e.down=1;e.col.h=.12;}};};
  // 倒れた敵を担ぐ: 腰の位置と頭の向きに、動きの中の寝ている姿勢を合わせる
@@ -3581,7 +3593,7 @@ window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back
 }
 
 
-{window.MLIST=1;window.MBLEND=1;const FIX={"choke": "相手を 3 頭身にして作り直した。2026-11-28: 相手の手が、腕をつかむ・離す・座る・寝る の切り替わりの瞬間に飛んでいたのを、なめらかにつなぐよう直した", "fall": "手の向きが 1 コマで変わっていた・倒れ込む途中で脚が飛んでいた", "getup": "脚が 1 コマで 14〜18cm 飛んでいた", "stance": "しゃがみ→伏せ→戻る途中で脚が 1 コマで 10〜17cm 飛んでいた", "vault": "乗り越える瞬間に骨盤が 1 コマで傾き、全身が 8〜13cm 飛んでいた", "throw_d": "相手を 3 頭身にして、上手投げで作り直した（左手で相手の右腕の上から帯を取り、体を開いて投げる）", "drag": "相手を 3 頭身に（脇の下に手を入れて引きずる）", "disarm": "相手を 3 頭身に（相手の拳銃の手首をとらえて奪う）", "escape": "相手を 3 頭身に（背後から抱きつかれて振りほどく）", "carry": "両肩に担ぐ（消防士搬送）に。担いでいる間はしゃがみ（背中はほぼ水平）、相手は背中と両肩の上に横向きに乗る", "lift": "2026-11-29 直した（Shuji「担ぐ時、下ろす時、手が背中まで貫通する瞬間がある」）: 放り上げる途中で相手の胴がプレイヤーの体の真ん中を通り、手が相手の背中側へ抜けていた → 相手は 体の前・腰の高さ → 顔の前 → 頭の上 と通る。手は相手の背中の服を追い、胴・太ももの中に入るときは面の外で止まる。肘は横へ張る", "stash": "担いだまま木箱のふたを開け、沈んでから伸び上がって肩から木箱へ放り込む（相手は宙で転がって背中から落ちて弾む）→ ふたを閉める", "carry_stash": "担いで歩く → 木箱の前で止まる → 隠す を続けて見る確かめ用（つなぎ目は同じ姿勢）", "prone_shoot_hg": "A（両ひじを床に付けて支える）と B（胸を低く、腕を前へ）の融合。ゲームの伏せ×拳銃の構えもこの形", "door": "体ごと柱の側へ寄り、ドアの端のすぐ横に顔を寄せて、頭を右へ向けて傾け、片目で隙間の向こうを覗く（隙間は頭より狭いので、頭は入れない）。右手は取っ手、左手は柱", "bino": "双眼鏡が小さく、持ち方も変だった（大きくし、両手で目に当てる形に）", "prone_hg_A": "伏せ撃ち（拳銃）の案A: 両ひじを床に付けて前腕で銃を目の高さへ（ひじは約 100°曲がる）", "prone_hg_B": "伏せ撃ち（拳銃）の案B: 腕を前へ、ひじは外へ軽く曲げ、手は床すれすれ、頭を腕の間へ下げる", "prone_hg_C": "伏せ撃ち（拳銃）の案C: ロールオーバー。右半身を下に横向き、左ひざを曲げて前へ、銃は横に傾ける", "g_lift": "2026-11-29: 担ぐの直しが入った（放り上げる所）。転がす間の肘も横へ張る。もとは 新しく作った（ゲーム用）: 倒れた敵は仰向けなので、横にしゃがんで奥の肩と腰を手前へ引き起こし、うつ伏せに転がしてから、いつもの担ぐへ", "g_drop": "2026-11-29: 担ぐの直しが入った（逆再生なので、持ち上げる所で手が相手の背中へ抜けなくなった）。もとは 新しく作った（ゲーム用）: 担ぐを逆に再生。肩から頭の上へ持ち上げ、前へ下ろしてうつ伏せに寝かせ、立つ", "g_openR": "新しく作った（ゲーム用）: ドアの端の近くに手のひらを当てて押し、半歩踏み込む。ドアは向こうへ大きく開く（反対側から開けるときは左右反対で左手）", "g_vault": "新しく作った（ゲーム用）: 乗り越えるを腰の高さ（.55m）の段に合わせた（手をつく高さ・脚を上げる高さ・腰の高さを段の高さに合わせて上げる）", "g_carryrun": "新しく作った（2026-11-28 案D）: 担いだまま、スティックをいっぱいに倒したときの重い小走り。しゃがみダッシュより歩幅を縮め、少し深く前へかがむ（約 0.89 m/秒）。歩きは足の運びを 1.2 倍に", "g_vaultS": "新しく作った（2026-11-28 Shuji「段差ベタ付けでも乗り越えるようにして」）: 段の前で前へかがんで両手を段の上へ → 沈んでため → 両手で支えて跳び、深く前へかがんで脚をたたみ、段の上を越える → 向こうへ下りてひざで受ける → 立つ。段の高さ・厚さに合わせる", "turn_crouch": "回るほど首が逆にねじれて頭が真後ろを向き、上体も横倒しになっていた"};
+{window.MLIST=1;window.MBLEND=1;const FIX={"g_choke": "ゲームで背後から絞めるとき、最初の忍び足（しゃがんで忍び寄る）をなくした。立ったまま 2 歩で寄り、2 歩目で少し前かがみになって両手を上げ、腕を首に回す（2 歩目から先は一覧の「背後からチョークスリーパー」と同じ）", "choke": "相手を 3 頭身にして作り直した。2026-11-28: 相手の手が、腕をつかむ・離す・座る・寝る の切り替わりの瞬間に飛んでいたのを、なめらかにつなぐよう直した", "fall": "手の向きが 1 コマで変わっていた・倒れ込む途中で脚が飛んでいた", "getup": "脚が 1 コマで 14〜18cm 飛んでいた", "stance": "しゃがみ→伏せ→戻る途中で脚が 1 コマで 10〜17cm 飛んでいた", "vault": "乗り越える瞬間に骨盤が 1 コマで傾き、全身が 8〜13cm 飛んでいた", "throw_d": "相手を 3 頭身にして、上手投げで作り直した（左手で相手の右腕の上から帯を取り、体を開いて投げる）", "drag": "相手を 3 頭身に（脇の下に手を入れて引きずる）", "disarm": "相手を 3 頭身に（相手の拳銃の手首をとらえて奪う）", "escape": "相手を 3 頭身に（背後から抱きつかれて振りほどく）", "carry": "両肩に担ぐ（消防士搬送）に。担いでいる間はしゃがみ（背中はほぼ水平）、相手は背中と両肩の上に横向きに乗る", "lift": "2026-11-29 直した（Shuji「担ぐ時、下ろす時、手が背中まで貫通する瞬間がある」）: 放り上げる途中で相手の胴がプレイヤーの体の真ん中を通り、手が相手の背中側へ抜けていた → 相手は 体の前・腰の高さ → 顔の前 → 頭の上 と通る。手は相手の背中の服を追い、胴・太ももの中に入るときは面の外で止まる。肘は横へ張る", "stash": "担いだまま木箱のふたを開け、沈んでから伸び上がって肩から木箱へ放り込む（相手は宙で転がって背中から落ちて弾む）→ ふたを閉める", "carry_stash": "担いで歩く → 木箱の前で止まる → 隠す を続けて見る確かめ用（つなぎ目は同じ姿勢）", "prone_shoot_hg": "A（両ひじを床に付けて支える）と B（胸を低く、腕を前へ）の融合。ゲームの伏せ×拳銃の構えもこの形", "door": "体ごと柱の側へ寄り、ドアの端のすぐ横に顔を寄せて、頭を右へ向けて傾け、片目で隙間の向こうを覗く（隙間は頭より狭いので、頭は入れない）。右手は取っ手、左手は柱", "bino": "双眼鏡が小さく、持ち方も変だった（大きくし、両手で目に当てる形に）", "prone_hg_A": "伏せ撃ち（拳銃）の案A: 両ひじを床に付けて前腕で銃を目の高さへ（ひじは約 100°曲がる）", "prone_hg_B": "伏せ撃ち（拳銃）の案B: 腕を前へ、ひじは外へ軽く曲げ、手は床すれすれ、頭を腕の間へ下げる", "prone_hg_C": "伏せ撃ち（拳銃）の案C: ロールオーバー。右半身を下に横向き、左ひざを曲げて前へ、銃は横に傾ける", "g_lift": "2026-11-29: 担ぐの直しが入った（放り上げる所）。転がす間の肘も横へ張る。もとは 新しく作った（ゲーム用）: 倒れた敵は仰向けなので、横にしゃがんで奥の肩と腰を手前へ引き起こし、うつ伏せに転がしてから、いつもの担ぐへ", "g_drop": "2026-11-29: 担ぐの直しが入った（逆再生なので、持ち上げる所で手が相手の背中へ抜けなくなった）。もとは 新しく作った（ゲーム用）: 担ぐを逆に再生。肩から頭の上へ持ち上げ、前へ下ろしてうつ伏せに寝かせ、立つ", "g_openR": "新しく作った（ゲーム用）: ドアの端の近くに手のひらを当てて押し、半歩踏み込む。ドアは向こうへ大きく開く（反対側から開けるときは左右反対で左手）", "g_vault": "新しく作った（ゲーム用）: 乗り越えるを腰の高さ（.55m）の段に合わせた（手をつく高さ・脚を上げる高さ・腰の高さを段の高さに合わせて上げる）", "g_carryrun": "新しく作った（2026-11-28 案D）: 担いだまま、スティックをいっぱいに倒したときの重い小走り。しゃがみダッシュより歩幅を縮め、少し深く前へかがむ（約 0.89 m/秒）。歩きは足の運びを 1.2 倍に", "g_vaultS": "新しく作った（2026-11-28 Shuji「段差ベタ付けでも乗り越えるようにして」）: 段の前で前へかがんで両手を段の上へ → 沈んでため → 両手で支えて跳び、深く前へかがんで脚をたたみ、段の上を越える → 向こうへ下りてひざで受ける → 立つ。段の高さ・厚さに合わせる", "turn_crouch": "回るほど首が逆にねじれて頭が真後ろを向き、上体も横倒しになっていた"};
  const st=document.createElement('style');st.textContent=`
  body>*:not(#c):not(#mbx):not(#mtop):not(#mctl){display:none!important}
  #mtop,#mbx,#mctl{position:fixed;left:0;right:0;z-index:60;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;color:#eef0f3}
@@ -3617,7 +3629,7 @@ window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back
  const ORDER=['基本','銃','遮蔽・隠密','地形','制圧','投擲・ガジェット','変装・社交','操作','反応'];
  const catOf=m=>/^wa_/.test(m.id)?'比較用（決定済みの案）':m.cat;
  const NAMES={hg_aim:'拳銃 構え撃ち',hg_walk:'拳銃 構え歩き',rf_aim:'ライフル 構え撃ち',rf_walk:'ライフル 構え歩き'};
- const list=MOTIONS.filter(m=>["lift", "g_lift", "g_drop"].includes(m.id)).map(m=>({...m,name:NAMES[m.id]||m.name,cat:catOf(m)}));
+ const list=MOTIONS.filter(m=>["g_choke"].includes(m.id)).map(m=>({...m,name:NAMES[m.id]||m.name,cat:catOf(m)}));
  const meta=m=>{const c=CLIPS[m.id];const d=c?c.dur:null;return(d?d.toFixed(1)+'秒・':'')+(c&&!c.loop?'1 回':'くり返し');};
  let cat='すべて',sel=null;
  const tabs=bx.querySelector('#mtabs'),lst=bx.querySelector('#mlist');
@@ -3650,7 +3662,7 @@ window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back
   if(!inited){ctr.copy(pp);inited=true;}else ctr.lerp(pp,1-Math.exp(-dt*4));const a=(window.HEADING||0)+yaw,D=5.6;
   const L=ctr.clone().add(new THREE.Vector3(0,.12,0));camera.position.set(L.x+Math.sin(a)*Math.cos(pit)*D,L.y+Math.sin(pit)*D,L.z+Math.cos(a)*Math.cos(pit)*D);controls.target.copy(L);camera.lookAt(L);
   const W=innerWidth,H=innerHeight,oy=Math.round(H*.21);if(camera.fov!==34){camera.fov=34;camera.updateProjectionMatrix();}if(camera.view?.offsetY!==oy||camera.view?.fullWidth!==W){camera.setViewOffset(W,H,0,oy,W,H);camera.updateProjectionMatrix();}};
- window.__mlPick=pick;render();setTimeout(()=>pick("lift"),200);}
+ window.__mlPick=pick;render();setTimeout(()=>pick("g_choke"),200);}
 __padTo();frame();
 }
 </script>
