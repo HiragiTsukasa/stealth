@@ -3703,12 +3703,13 @@ const selfTap=()=>{lower();if(ACT.carry){const op=(ACT.opts||[]).find(o=>o[0]===
 const onTap=(x,y)=>{if(ACT.on)return;if(meOn){meClose();return;}
  const sd=selfD(x,y),en=MODE==='1'?enemyAt(x,y):null;
  if(en&&en[1]<sd&&PAD.wp&&!ACT.carry){const e=en[0];if(!inRange(e,Math.PI))return;if(aimed()&&AA.lock===e){shot();}else{raise(e);shotWhenReady(e);}lowerIn(2.5);return;}
+ if(HK.tap&&HK.tap(x,y,sd))return;
  if(sd<70){selfTap();return;}
  if(MODE==='2'&&aimed()&&AA.lock){shot();lowerIn(4);}};
 // ---------- 押し込みで行動（札でできることを見せる） ----------
 const fw=()=>[Math.sin(PAD.Y),Math.cos(PAD.Y)];
 const facing=(x,z,k=.3)=>{const dx=x-TPS.pos.x,dz=z-TPS.pos.z,d=Math.hypot(dx,dz)||1,f=fw();return(dx*f[0]+dz*f[1])/d>k;};
-let cur=null,curT=0,needUp=false;
+let cur=null,curT=0,needUp=false;const HK={tick:null,tap:null};/* 一意でない動作の比較ページ（review-ambig）が押し込み・タップを差し替える */
 const pick=()=>{const O=(ACT.opts||[]).filter(o=>o[0]!=='降ろす');if(!O.length)return null;const L=O.map(o=>o[0]);let op;
  if(L.includes('覗く'))op=O[L.indexOf(PAD.sst==='crouch'?'覗く':'開ける')];else op=O[0];
  if(!op)return null;const A=op[1]();if(!A)return null;const lb=op[0];let an,pushable=true;
@@ -3728,6 +3729,7 @@ const tick=dt=>{if(meOn){if(ACT.on)meClose();else placeMe();}
  if(MODE==='3'&&PAD.wp&&!ACT.on&&!ACT.carry&&F&&!G.hold&&!G.cancel&&!meOn&&!(cur&&(cur.lb==='絞める'||cur.lb==='投げる'))){/* 絞める・投げるの届く所では構えない */if(F.mx<14&&performance.now()-F.t>350){const e=nearest();if(e){G.hold={x:F.lx??F.x};raise(e);fst.classList.add('aim');}}}
  if(ACT.on){tag.classList.remove('on');cur=null;return;}
  curT-=dt;if(curT<=0||!cur||!(ACT.opts||[]).some(o=>o[0]===cur.lb)){cur=pick();curT=.2;}
+ if(HK.tick&&HK.tick(dt,cur))return;
  if(!cur){tag.classList.remove('on');push.t=0;return;}
  if(cur.pushable&&F&&!needUp&&!G.hold&&PAD.m>.3){push.t+=dt;if(push.t>.15){go(cur);return;}}else push.t=0;
  const sub=cur.lb==='乗り越える'?'立って押し込む':'押し込む';
@@ -3735,6 +3737,7 @@ const tick=dt=>{if(meOn){if(ACT.on)meClose();else placeMe();}
  const p=cur.an().project(camera);if(p.z>1){tag.classList.remove('on');return;}tag.style.left=((p.x*.5+.5)*innerWidth)+'px';tag.style.top=((-p.y*.5+.5)*innerHeight)+'px';tag.classList.add('on');};
 const pu0=PAD.update;PAD.update=(dt,c,t)=>{pu0(dt,c,t);tick(dt);};
 setTimeout(()=>{setMode('1');const b=document.querySelector('[data-wp=hg]');b&&b.onpointerdown();},60);
+
 window.__trig={get cam(){return camera},scr:i=>sp(TPS.enemies[i].ch.getWorldPosition(new V())),self:()=>sp(B.chest.getWorldPosition(new V())),get mode(){return MODE},setMode,get cur(){return cur&&cur.lb},get me(){return meOn},get hold(){return !!G.hold},get lock(){return AA.lock?TPS.enemies.indexOf(AA.lock):-1}};
 }
 __padTo();frame();

@@ -120,12 +120,13 @@ const selfTap=()=>{lower();if(ACT.carry){const op=(ACT.opts||[]).find(o=>o[0]===
 const onTap=(x,y)=>{if(ACT.on)return;if(meOn){meClose();return;}
  const sd=selfD(x,y),en=MODE==='1'?enemyAt(x,y):null;
  if(en&&en[1]<sd&&PAD.wp&&!ACT.carry){const e=en[0];if(!inRange(e,Math.PI))return;if(aimed()&&AA.lock===e){shot();}else{raise(e);shotWhenReady(e);}lowerIn(2.5);return;}
+ if(HK.tap&&HK.tap(x,y,sd))return;
  if(sd<70){selfTap();return;}
  if(MODE==='2'&&aimed()&&AA.lock){shot();lowerIn(4);}};
 // ---------- 押し込みで行動（札でできることを見せる） ----------
 const fw=()=>[Math.sin(PAD.Y),Math.cos(PAD.Y)];
 const facing=(x,z,k=.3)=>{const dx=x-TPS.pos.x,dz=z-TPS.pos.z,d=Math.hypot(dx,dz)||1,f=fw();return(dx*f[0]+dz*f[1])/d>k;};
-let cur=null,curT=0,needUp=false;
+let cur=null,curT=0,needUp=false;const HK={tick:null,tap:null};/* 一意でない動作の比較ページ（review-ambig）が押し込み・タップを差し替える */
 const pick=()=>{const O=(ACT.opts||[]).filter(o=>o[0]!=='降ろす');if(!O.length)return null;const L=O.map(o=>o[0]);let op;
  if(L.includes('覗く'))op=O[L.indexOf(PAD.sst==='crouch'?'覗く':'開ける')];else op=O[0];
  if(!op)return null;const A=op[1]();if(!A)return null;const lb=op[0];let an,pushable=true;
@@ -145,6 +146,7 @@ const tick=dt=>{if(meOn){if(ACT.on)meClose();else placeMe();}
  if(MODE==='3'&&PAD.wp&&!ACT.on&&!ACT.carry&&F&&!G.hold&&!G.cancel&&!meOn&&!(cur&&(cur.lb==='絞める'||cur.lb==='投げる'))){/* 絞める・投げるの届く所では構えない */if(F.mx<14&&performance.now()-F.t>350){const e=nearest();if(e){G.hold={x:F.lx??F.x};raise(e);fst.classList.add('aim');}}}
  if(ACT.on){tag.classList.remove('on');cur=null;return;}
  curT-=dt;if(curT<=0||!cur||!(ACT.opts||[]).some(o=>o[0]===cur.lb)){cur=pick();curT=.2;}
+ if(HK.tick&&HK.tick(dt,cur))return;
  if(!cur){tag.classList.remove('on');push.t=0;return;}
  if(cur.pushable&&F&&!needUp&&!G.hold&&PAD.m>.3){push.t+=dt;if(push.t>.15){go(cur);return;}}else push.t=0;
  const sub=cur.lb==='乗り越える'?'立って押し込む':'押し込む';
@@ -152,9 +154,71 @@ const tick=dt=>{if(meOn){if(ACT.on)meClose();else placeMe();}
  const p=cur.an().project(camera);if(p.z>1){tag.classList.remove('on');return;}tag.style.left=((p.x*.5+.5)*innerWidth)+'px';tag.style.top=((-p.y*.5+.5)*innerHeight)+'px';tag.classList.add('on');};
 const pu0=PAD.update;PAD.update=(dt,c,t)=>{pu0(dt,c,t);tick(dt);};
 setTimeout(()=>{setMode('1');const b=document.querySelector('[data-wp=hg]');b&&b.onpointerdown();},60);
+/*__AMB__*/
 window.__trig={get cam(){return camera},scr:i=>sp(TPS.enemies[i].ch.getWorldPosition(new V())),self:()=>sp(B.chest.getWorldPosition(new V())),get mode(){return MODE},setMode,get cur(){return cur&&cur.lb},get me(){return meOn},get hold(){return !!G.hold},get lock(){return AA.lock?TPS.enemies.indexOf(AA.lock):-1}};
 }
 """
-R(a,inj+a)
+base=s
+R(a,inj.replace('/*__AMB__*/','')+a)
 s=re.sub(r"<title>[^<]*</title>","<title>親指 1 本の操作</title>",s,count=1)
 open('dist/review-trigger.html','w').write(s);print('ok')
+# ---------- 一意でない動作の比較ページ dist/review-ambig.html（2026-11-29 Shuji「保管できてない部分はどうしようか。たとえば担ぐかスルーするか、とかそういうのは一意じゃない動作の操作を考えたい」「文章じゃわかるわけないから、次からプレビューとして見せて」） ----------
+# 倒れた敵（担ぐ／通り過ぎる）とドア（開ける／覗く）の分け方を 3 案、上のタブで切り替える
+#  1 タップ: 押し込み＝自然な動き（倒れた敵は通り過ぎる、ドアは開ける）、ものをタップ＝特別な動き（担ぐ・覗く）
+#  2 しゃがむ: 立って押し込む＝自然な動き、しゃがんで押し込む＝特別な動き
+#  3 押し続ける: 強く倒して当たる＝自然な動き、そっと押し続ける（0.6 秒、スティックの輪がたまる）＝特別な動き
+AMB=r"""
+{const st2=document.createElement('style');st2.textContent=`#at{position:fixed;left:0;right:0;top:calc(6px + env(safe-area-inset-top));z-index:30;display:flex;justify-content:center;gap:5px;font-family:-apple-system,"Hiragino Sans",sans-serif;pointer-events:none}
+ #at .t{pointer-events:auto;padding:6px 11px;border-radius:15px;background:rgba(16,18,23,.7);border:1.5px solid rgba(255,255,255,.22);color:#cfd3da;font-size:12.5px;font-weight:700;white-space:nowrap}
+ #at .t.on{background:#f0b23a;border-color:#f0b23a;color:#1a1300}
+ #at .q{pointer-events:auto;width:28px;height:28px;border-radius:50%;background:rgba(16,18,23,.7);border:1.5px solid rgba(255,255,255,.3);color:#fff;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center}
+ #apop{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;font-family:-apple-system,"Hiragino Sans",sans-serif}
+ #apop.on{display:flex}#apop .c{width:min(360px,92vw);max-height:84vh;overflow:auto;background:#1b1e25;border:1px solid #3a3f4b;border-radius:14px;padding:14px 16px;color:#e6e8ec;font-size:13px;line-height:1.6}
+ #apop h3{margin:0 0 6px;font-size:15px}#apop ol{margin:4px 0 8px;padding-left:20px}#apop .x{margin-top:8px;text-align:center;padding:8px;border-radius:10px;background:#f0b23a;color:#1a1300;font-weight:700}
+ #fst svg{position:absolute;inset:-6px;width:calc(100% + 12px);height:calc(100% + 12px);transform:rotate(-90deg);pointer-events:none}
+ #fst svg circle{fill:none;stroke:#f0b23a;stroke-width:4;stroke-linecap:round}`;document.head.appendChild(st2);
+ let AM='1';const TB={1:'1 タップ',2:'2 しゃがむ',3:'3 押し続ける'};
+ const at=document.createElement('div');at.id='at';at.innerHTML=Object.entries(TB).map(([k,n])=>`<div class="t" data-k="${k}">${n}</div>`).join('')+'<div class="q">?</div>';document.body.appendChild(at);
+ const ap=document.createElement('div');ap.id='apop';ap.innerHTML=`<div class="c"><h3>倒れた敵・ドアの分け方</h3><ol>
+ <li><b>1 タップ</b>: 押し込む＝通り過ぎる・ドアを開ける。倒れた敵をタップ＝担ぐ、ドアをタップ＝覗く</li>
+ <li><b>2 しゃがむ</b>: 立って押し込む＝通り過ぎる・開ける。しゃがんで押し込む＝担ぐ・覗く（自分をタップでしゃがむ）</li>
+ <li><b>3 押し続ける</b>: 強く倒して当たる＝通り過ぎる・開ける。そっと押し続ける＝担ぐ・覗く（指の輪がたまったら）</li></ol>
+ <p>はじめから敵が 2 人倒れています。ドアは後ろ（振り向いた先）。ページを開き直すと戻ります。</p><div class="x">とじる</div></div>`;document.body.appendChild(ap);
+ const setAM=k=>{AM=k;at.querySelectorAll('.t').forEach(t=>t.classList.toggle('on',t.dataset.k===k));hl.t=0;};
+ at.querySelectorAll('.t').forEach(t=>t.addEventListener('pointerdown',e=>{e.stopPropagation();setAM(t.dataset.k);}));
+ at.querySelector('.q').addEventListener('pointerdown',e=>{e.stopPropagation();ap.classList.add('on');});
+ ap.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target===ap||e.target.classList.contains('x'))ap.classList.remove('on');});
+ // スティックの輪（3: そっと押し続けると たまる）
+ fst.insertAdjacentHTML('beforeend','<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/></svg>');const ring=fst.querySelector('svg circle');
+ const hl={t:0},pa={t:0};const HOLD=.6;
+ const opF=l=>(ACT.opts||[]).find(o=>o[0]===l);
+ const start=A=>{if(!A||ACT.on)return;hl.t=0;pa.t=0;ring.setAttribute('stroke-dashoffset',100);if(F)needUp=true;ACT.start(A);};
+ const downedNear=()=>{let best=null,bd=.95;for(const e of TPS.enemies){if((e.st||'')!=='down'||e.down<1)continue;const p=e.pel.getWorldPosition(new V());const d=Math.hypot(p.x-TPS.pos.x,p.z-TPS.pos.z);if(d<bd&&facing(p.x,p.z)){bd=d;best=e;}}return best;};
+ HK.tick=(dt,cur)=>{const L=(ACT.opts||[]).map(o=>o[0]);let nat=null,spe=null,isAmb=false;
+  if(L.includes('絞める')||L.includes('投げる')){ring.setAttribute('stroke-dashoffset',100);hl.t=0;return false;}/* 立っている敵がそばにいるときは技を優先 */
+  if(L.includes('担ぐ')){isAmb=true;const e=downedNear();spe=e?()=>D.lift(e):null;}
+  else if(L.includes('開ける')){isAmb=true;nat=()=>opF('開ける')[1]();spe=L.includes('覗く')?()=>opF('覗く')[1]():null;}
+  if(!isAmb){ring.setAttribute('stroke-dashoffset',100);hl.t=0;return false;}
+  const pushing=F&&!needUp&&!G.hold&&PAD.m>.3;
+  if(AM==='1'||AM==='2'){const f=AM==='2'&&PAD.sst==='crouch'?(spe||nat):nat;if(pushing&&f){pa.t+=dt;if(pa.t>.15)start(f());}else pa.t=0;}
+  else{const firm=SR>.6;if(pushing&&firm&&nat){pa.t+=dt;hl.t=0;if(pa.t>.15)start(nat());}else pa.t=0;
+   if(F&&!needUp&&!firm&&SR>.1&&spe&&PAD.m>.3){hl.t+=dt;if(hl.t>HOLD)start(spe());}else hl.t=Math.max(0,hl.t-dt*3);}
+  ring.setAttribute('stroke-dashoffset',100-Math.min(1,hl.t/HOLD)*100);return true;};
+ // 1: ものをタップ＝特別な動き（倒れた敵＝担ぐ、ドア＝覗く。近くにいるときだけ）
+ HK.tap=(x,y,sd)=>{if(AM!=='1'||ACT.carry)return false;
+  for(const e of TPS.enemies){if((e.st||'')!=='down'||e.down<1)continue;const p=e.pel.getWorldPosition(new V());if(Math.hypot(p.x-TPS.pos.x,p.z-TPS.pos.z)>1.5)continue;
+   const d=dpt([e.head,e.ch,e.pel,e.kL,e.kR].map(o=>o.getWorldPosition(new V())),x,y);if(d<64&&d<sd){start(D.lift(e));return true;}}
+  for(const dr of TPS.doors){if(dr.busy||dr.ang)continue;const l=D.doorL(dr,[TPS.pos.x,TPS.pos.z]);if(!(l[1]<-.2&&l[1]>-1.6&&Math.abs(l[0])<.6))continue;
+   const pts=[];for(const yy of[.3,.7,1.1])for(const xx of[-.2,0,.2])pts.push(new V(dr.x+xx*Math.cos(dr.ry),yy,dr.z-xx*Math.sin(dr.ry)));if(dpt(pts,x,y)<64){start(D.peek(dr));return true;}}
+  return false;};
+ // はじめから敵を 2 人倒しておく。プレイヤーは倒れた敵の手前（ドアは後ろ）
+ setTimeout(()=>{for(const i of[0,1]){const e=TPS.enemies[i];e.down=1e-6;e.st='down';e.col.h=.12;e.fallYaw=Math.PI;}
+  TPS.pos.set(-2.6,0,-12.4);PAD.H=PAD.C=PAD.Y=PAD.tgt=0;__camC.yaw=Math.PI;setAM('1');},120);
+ window.__amb={setAM,get am(){return AM},get ring(){return hl.t}};
+}
+"""
+s=base
+R(" window.__ACTdbg={ctxOpts,vaultFind,SUP,LIEF,PK,"," window.__ACTdbg={ctxOpts,vaultFind,SUP,LIEF,PK,lift,peek,doorL,")
+R(a,inj.replace('/*__AMB__*/',AMB)+a)
+s=re.sub(r"<title>[^<]*</title>","<title>一意でない動作の分け方</title>",s,count=1)
+open('dist/review-ambig.html','w').write(s);print('ok ambig')
