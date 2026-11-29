@@ -2,25 +2,43 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@400;500;700;800&display=swap">
 <style>
-/* レイアウト: 上に今の画面、その下に案ごとの「触れる画面」と説明を並べる（広い画面では 2 列）。ゲームと同じ暗い世界に合わせ、暗い色だけで作る */
+/* レイアウト: スクロールなしの 1 画面。上のタブで「今・案A・案B・案C」を切り替え、真ん中に触れる画面、下に一言とボタン（くわしくはポップアップ）。ゲームと同じ暗い色だけで作る */
 :root{
  --bg:#15171c; --panel:#1d2027; --line:#2e333d; --fg:#e9ebef; --mute:#9aa2b0;
  --accent:#f0b23a; --fire:#ff5a5a; --act:#6fd3a0;
  --f:"M PLUS 1p","Hiragino Sans","Noto Sans JP",sans-serif;
  color-scheme:dark;
 }
-body{background:var(--bg);color:var(--fg);font-family:var(--f);font-size:14px;line-height:1.6;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
-.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
-h1{font-size:22px;font-weight:800;margin:0;text-wrap:balance}
-.lead{color:var(--mute);margin:4px 0 0;max-width:64ch}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:22px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
-.card h2{font-size:17px;margin:0;font-weight:800;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-.count{font-size:12px;font-weight:500;color:var(--bg);background:var(--accent);border-radius:999px;padding:1px 9px}
-.card.now .count{background:var(--mute)}
-.phone{position:relative;width:300px;max-width:100%;aspect-ratio:390/760;margin:0 auto;border-radius:22px;overflow:hidden;border:1px solid var(--line);background:#000;touch-action:none;user-select:none;-webkit-user-select:none}
+html{height:100%;box-sizing:border-box;overflow:hidden}body{height:100%;margin:0;overflow:hidden}
+body{background:var(--bg);color:var(--fg);font-family:var(--f);font-size:14px;line-height:1.5;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));padding-block:10px;box-sizing:border-box}
+.app{height:100%;max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;flex:none}
+.tabs button{font:inherit;font-size:13px;font-weight:700;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:7px 2px;line-height:1.25;cursor:pointer;transition:background .2s,border-color .2s}
+.tabs button small{display:block;font-size:10.5px;font-weight:500;color:var(--mute)}
+.tabs button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#1a1300}
+.tabs button[aria-selected="true"] small{color:#4a3500}
+.view{flex:1;min-height:0;display:none;flex-direction:column;gap:8px}
+.view.on{display:flex}
+.phone{position:relative;flex:1;min-height:0;max-width:100%;margin:0 auto;border-radius:20px;overflow:hidden;border:1px solid var(--line);background:#000;touch-action:none;user-select:none;-webkit-user-select:none}
 .phone img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .sc{position:absolute;left:0;top:0;width:390px;height:760px;transform-origin:0 0}
+.bar{flex:none;display:flex;align-items:center;gap:8px}
+.sum{flex:1;min-width:0;font-size:12.5px;line-height:1.4;color:var(--fg)}
+.sum b{color:var(--accent)}
+.bar button{font:inherit;font-size:12.5px;color:var(--fg);background:#262a33;border:1px solid var(--line);border-radius:999px;padding:6px 11px;cursor:pointer;white-space:nowrap;flex:none}
+.bar button[aria-pressed="true"]{background:var(--act);border-color:var(--act);color:#06210f}
+.det{display:none}
+#pop{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20}
+#pop.on{opacity:1;pointer-events:auto}
+#pop .sh{width:100%;max-width:720px;background:var(--panel);border-radius:20px 20px 0 0;padding:16px max(16px,env(safe-area-inset-left,0px)) calc(18px + env(safe-area-inset-bottom,0px));transform:translateY(40px);transition:transform .3s;box-sizing:border-box}
+#pop.on .sh{transform:none}
+#pop h2{font-size:16px;margin:0 0 8px;display:flex;justify-content:space-between;align-items:center}
+#pop h2 button{font:inherit;font-size:13px;color:var(--mute);background:none;border:0;cursor:pointer}
+.how{margin:0 0 10px;padding-left:1.4em;display:flex;flex-direction:column;gap:3px}
+.how b{color:var(--accent);font-weight:700}
+.pc{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13px;margin:0}
+.pc dt{color:var(--act);font-weight:700}.pc dt.c{color:#ff9b7a}
+.pc dd{margin:0;color:var(--mute)}
 /* ゲームの中の部品（390×760 の座標） */
 .b{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(20,22,27,.74);border:1.5px solid #4a505c;color:#e8eaee;font-weight:700;font-size:15px;transition:background .2s,border-color .2s,opacity .25s,transform .12s;cursor:pointer}
 .b small{font-size:10.5px;font-weight:500;opacity:.75}
@@ -34,7 +52,7 @@ h1{font-size:22px;font-weight:800;margin:0;text-wrap:balance}
 .stk i{position:absolute;left:45px;top:45px;width:60px;height:60px;border-radius:50%;background:rgba(60,66,78,.9);border:2px solid #9aa2b1}
 .dots{display:flex;gap:4px;margin-top:3px}.dots span{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.3}.dots span.on{opacity:1}
 .ring{position:absolute;inset:-6px;border-radius:50%;border:3px solid var(--accent);clip-path:inset(0 0 100% 0);pointer-events:none}
-.toast{position:absolute;left:50%;top:92px;transform:translateX(-50%);background:rgba(0,0,0,.62);border-radius:16px;padding:6px 14px;font-size:14px;white-space:nowrap;opacity:0;transition:opacity .25s}
+.toast{position:absolute;transform:translateX(-50%);background:rgba(0,0,0,.62);border-radius:16px;padding:6px 14px;font-size:15px;white-space:nowrap;opacity:0;transition:opacity .25s;pointer-events:none}
 .toast.show{opacity:1}
 .pop{position:absolute;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .2s}
 .pop.on{opacity:1;pointer-events:auto}
@@ -44,64 +62,65 @@ h1{font-size:22px;font-weight:800;margin:0;text-wrap:balance}
 .fstick i{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:rgba(200,205,215,.55)}
 .fstick.on{opacity:1}
 .half{position:absolute;top:0;bottom:0;width:50%}
-.hint{position:absolute;font-size:12px;color:rgba(255,255,255,.55);text-align:center;pointer-events:none;line-height:1.5}
+.hint{position:absolute;font-size:13px;color:rgba(255,255,255,.6);text-align:center;pointer-events:none;line-height:1.5}
 .tiny{position:absolute;font-size:12px;padding:4px 10px;border-radius:12px;background:rgba(0,0,0,.5);color:#dfe3ea;pointer-events:none}
-.demo{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-.demo button{font:inherit;font-size:12.5px;color:var(--fg);background:#262a33;border:1px solid var(--line);border-radius:999px;padding:5px 12px;cursor:pointer}
-.demo button[aria-pressed="true"]{background:var(--act);border-color:var(--act);color:#06210f}
-.how{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:3px}
-.how b{color:var(--accent);font-weight:700}
-.pc{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13px}
-.pc dt{color:var(--act);font-weight:700}.pc dt.c{color:#ff9b7a}
-.pc dd{margin:0;color:var(--mute)}
 button:focus-visible,.b:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-<div class="wrap">
- <header><h1>操作画面の整理</h1><p class="lead">今は 11 個のボタンが並んでいます。ボタンを減らす案を 3 つ作りました。どの案も画面を触って試せます（試しに押した結果は画面の上に出ます）。</p></header>
- <div class="grid">
-  <section class="card now"><h2>今の画面 <span class="count">ボタン 11</span></h2>
-   <div class="phone"><img class="bg" src="__NOW__" alt="今の操作画面"></div>
-   <ol class="how"><li>姿勢 3（立ち・しゃがみ・伏せ）、武器 3（素手・拳銃・ライフル）、構え・下げる・撃つ、行動 2</li><li>今の状態は、ボタンの色と画面上の文字の両方で出している</li></ol>
-  </section>
-  <section class="card" id="A"><h2>案A まとめる <span class="count">ボタン 4＋行動</span></h2>
-   <div class="phone"><img class="bg" src="__BG__" alt=""><div class="sc"></div></div>
-   <div class="demo"><button data-near aria-pressed="false">近くに敵がいる</button></div>
+<div class="app">
+ <nav class="tabs" role="tablist">
+  <button role="tab" data-v="now">今<small>ボタン 11</small></button>
+  <button role="tab" data-v="A" aria-selected="true">案A まとめる<small>ボタン 4＋行動</small></button>
+  <button role="tab" data-v="C">案B 大ボタン<small>ボタン 3</small></button>
+  <button role="tab" data-v="B">案C 触って操作<small>ボタン 0〜2</small></button>
+ </nav>
+ <section class="view" id="now">
+  <div class="phone"><img class="bg" src="__NOW__" alt="今の操作画面"></div>
+  <div class="bar"><div class="sum">姿勢 3・武器 3・構え・下げる・撃つ・行動 2 が並んでいる</div></div>
+ </section>
+ <section class="view on" id="A">
+  <div class="phone"><img class="bg" src="__BG__" alt=""><div class="sc"></div></div>
+  <div class="bar"><div class="sum"><b>姿勢・武器・構えを 1 つずつに</b>。姿勢を長押しで伏せ</div><button data-near aria-pressed="false">近くに敵</button><button data-det>くわしく</button></div>
+  <div class="det"><h3>案A まとめる（ボタン 4＋行動）</h3>
    <ol class="how">
     <li><b>姿勢は 1 つ</b>：タップで 立ち⇄しゃがみ、長押しで 伏せ（伏せからタップでしゃがみ）。点 3 つで今の姿勢</li>
     <li><b>武器は 1 つ</b>：今の武器を表示。タップで武器を選ぶポップアップ</li>
     <li><b>構えは 1 つ</b>：押すたびに 構える⇄下げる（「下げる」ボタンをなくす）</li>
     <li><b>行動</b>：近くに何かあるときだけ、撃つの上に出る</li>
    </ol>
-   <dl class="pc"><dt>良い点</dt><dd>今と同じ考え方のまま、数だけ減る。覚え直しが少ない</dd><dt class="c">気になる点</dt><dd>伏せは長押しなので、とっさに伏せるのが少し遅れる</dd></dl>
-  </section>
-  <section class="card" id="C"><h2>案B 大きなボタン 1 つ <span class="count">ボタン 3</span></h2>
-   <div class="phone"><img class="bg" src="__BG__" alt=""><div class="sc"></div></div>
-   <div class="demo"><button data-near aria-pressed="false">近くに敵がいる</button></div>
+   <dl class="pc"><dt>良い点</dt><dd>今と同じ考え方のまま、数だけ減る。覚え直しが少ない</dd><dt class="c">気になる点</dt><dd>伏せは長押しなので、とっさに伏せるのが少し遅れる</dd></dl></div>
+ </section>
+ <section class="view" id="C">
+  <div class="phone"><img class="bg" src="__BG__" alt=""><div class="sc"></div></div>
+  <div class="bar"><div class="sum"><b>右の大きなボタンが状況で変わる</b>（行動／構える／撃つ）</div><button data-near aria-pressed="false">近くに敵</button><button data-det>くわしく</button></div>
+  <div class="det"><h3>案B 大きなボタン 1 つ（ボタン 3）</h3>
    <ol class="how">
-    <li><b>右の大きなボタン 1 つ</b>：状況で中身が変わる。近くに敵やドアがあれば その行動（絞める・開ける…）、銃を持っていれば 構える → 構えている間は 撃つ</li>
+    <li><b>右の大きなボタン 1 つ</b>：近くに敵やドアがあれば その行動（絞める・開ける…）、銃を持っていれば 構える → 構えている間は 撃つ</li>
     <li><b>下げる</b>：構えている間だけ、大きなボタンの横に小さく出る（2 秒撃たないと自動でも下げる）</li>
     <li><b>姿勢・武器</b>：案A と同じ（それぞれ 1 つ）</li>
    </ol>
-   <dl class="pc"><dt>良い点</dt><dd>右手はほぼ 1 つのボタンだけ。画面がいちばんすっきりする</dd><dt class="c">気になる点</dt><dd>敵のそばで構えたいのに「絞める」になる、などの取り違えが起きうる（構えている間は撃つを優先させる）</dd></dl>
-  </section>
-  <section class="card" id="B"><h2>案C 画面を触って操作 <span class="count">ボタン 0〜2</span></h2>
-   <div class="phone"><img class="bg" src="__BG__" alt=""><div class="sc"></div></div>
-   <div class="demo"><button data-near aria-pressed="false">近くに敵がいる</button></div>
+   <dl class="pc"><dt>良い点</dt><dd>右手はほぼ 1 つのボタンだけ。画面がいちばんすっきりする</dd><dt class="c">気になる点</dt><dd>敵のそばで構えたいのに「絞める」になる、などの取り違えが起きうる（構えている間は撃つを優先させる）</dd></dl></div>
+ </section>
+ <section class="view" id="B">
+  <div class="phone"><img class="bg" src="__BG__" alt=""><div class="sc"></div></div>
+  <div class="bar"><div class="sum"><b>左半分はどこでもスティック、右半分はタップ・はらう</b></div><button data-near aria-pressed="false">近くに敵</button><button data-det>くわしく</button></div>
+  <div class="det"><h3>案C 画面を触って操作（ボタン 0〜2）</h3>
    <ol class="how">
     <li><b>左半分</b>：どこを触っても、そこがスティックの中心になる（スティックの絵は触っている間だけ）</li>
     <li><b>右半分</b>：タップで 構える⇄下げる、下へはらうと しゃがむ（もう一度で伏せ）、上へはらうと 立つ、ドラッグでカメラ</li>
     <li><b>出るボタン</b>：構えている間だけ 撃つ、近くに何かあるときだけ 行動。武器は右上の小さな表示をタップ</li>
    </ol>
-   <dl class="pc"><dt>良い点</dt><dd>ふだんは画面にほとんど何もない。スマホゲームらしい操作</dd><dt class="c">気になる点</dt><dd>はらう操作を覚える必要がある。カメラのドラッグと はらう の区別に慣れがいる</dd></dl>
-  </section>
- </div>
+   <dl class="pc"><dt>良い点</dt><dd>ふだんは画面にほとんど何もない。スマホゲームらしい操作</dd><dt class="c">気になる点</dt><dd>はらう操作を覚える必要がある。カメラのドラッグと はらう の区別に慣れがいる</dd></dl></div>
+ </section>
 </div>
+<div id="pop" role="dialog" aria-modal="true"><div class="sh"><h2><span id="popT"></span><button id="popX">閉じる</button></h2><div id="popB"></div></div></div>
 <script>
 (()=>{
 const ST=['立ち','しゃがみ','伏せ'],WP=['素手','拳銃','ライフル'];
-const fit=()=>document.querySelectorAll('.phone').forEach(p=>{const s=p.querySelector('.sc');if(s)s.style.transform=`scale(${p.clientWidth/390})`;});
-addEventListener('resize',fit);
+// 触れる画面の大きさ: 縦はタブと下の一言の残り、横はその縦に合わせた 390:760（はみ出さない）
+const fit=()=>document.querySelectorAll('.view.on .phone').forEach(p=>{const h=p.clientHeight,w=Math.min(p.parentNode.clientWidth,h*390/760);p.style.width=w+'px';p.style.height=(w*760/390)+'px';p.style.flex='none';const s=p.querySelector('.sc');if(s)s.style.transform=`scale(${w/390})`;});
+const refit=()=>{document.querySelectorAll('.phone').forEach(p=>{p.style.width='';p.style.height='';p.style.flex='';});fit();};
+addEventListener('resize',()=>refit());
 const mk=(par,cls,x,y,w,h,html)=>{const d=document.createElement('div');d.className=cls;Object.assign(d.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});if(html!=null)d.innerHTML=html;par.appendChild(d);return d;};
 const toast=(sc)=>{const t=mk(sc,'toast',0,0,'auto','auto','');t.style.left='50%';t.style.top='92px';t.style.width=t.style.height='';return m=>{t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),1100);};};
 const dots=i=>'<div class="dots">'+[0,1,2].map(k=>`<span class="${k===i?'on':''}"></span>`).join('')+'</div>';
@@ -151,6 +170,10 @@ const nearBtn=(card,cb)=>{const bt=card.querySelector('[data-near]');bt.onclick=
   else say('ドラッグ → カメラを回した');});
  fire.onclick=()=>say('撃った');act.onclick=()=>say('絞める');
  nearBtn(card,v=>{S.near=v;draw();});draw();}
-fit();
+// タブで切り替え（スクロールなし）、くわしくはポップアップ
+document.querySelectorAll('.tabs button').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===t));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===t.dataset.v));refit();});
+const pop=document.getElementById('pop');document.querySelectorAll('[data-det]').forEach(b=>b.onclick=()=>{const d=b.closest('.view').querySelector('.det');document.getElementById('popT').textContent=d.querySelector('h3').textContent;const c=d.cloneNode(true);c.querySelector('h3').remove();c.style.display='block';const B=document.getElementById('popB');B.innerHTML='';B.appendChild(c);pop.classList.add('on');});
+document.getElementById('popX').onclick=()=>pop.classList.remove('on');pop.onclick=e=>{if(e.target===pop)pop.classList.remove('on');};
+refit();
 })();
 </script>
