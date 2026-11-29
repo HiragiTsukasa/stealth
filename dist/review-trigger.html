@@ -3670,6 +3670,8 @@ const raise=e=>{if(!PAD.wp||ACT.on||ACT.carry)return;clearTimeout(G.lowT);if(!ai
 const lower=()=>{clearTimeout(G.lowT);if(aimed()){PAD.md='low';PAD.firing=false;__padTo();padRefresh();}G.auto=0;};
 const lowerIn=s=>{clearTimeout(G.lowT);G.lowT=setTimeout(()=>{if(!PAD.firing)lower();},s*1000);};
 const shot=()=>{if(!PAD.wp||!aimed())return;PAD.firing=false;PAD.startFire();padRefresh();setTimeout(()=>{PAD.stopFire();padRefresh();},250);};
+// 狙いが決まり、誤差の円が縮んでから（吸い付いて 0.45 秒）撃つ。2 秒たっても決まらなければ撃たない
+const shotWhenReady=e=>{const t0=performance.now();const w=()=>{if(!aimed())return;if(AA.lock===e&&AA.t>.45){shot();lowerIn(2.5);return;}if(performance.now()-t0<2000)setTimeout(w,50);};setTimeout(w,300);};
 // 隣の敵へ（dir +1 = 画面の右）
 const switchT=dir=>{if(!AA.lock)return;const y0=yawTo(AA.lock);let best=null,bd=9;for(const t of standE()){if(t===AA.lock||!inRange(t,1.6))continue;const d=wr(y0-yawTo(t))*dir;if(d>0&&d<bd){bd=d;best=t;}}if(best)lockOn(best);};
 // ---------- 自分をタップ → 姿勢・武器（担いでいるときは降ろす） ----------
@@ -3689,7 +3691,7 @@ const enemyAt=(x,y)=>{let best=null,bd=64;for(const e of standE()){e.g.updateMat
 // ---------- タップ ----------
 const onTap=(x,y)=>{if(ACT.on)return;if(meOn){meClose();return;}
  const sd=selfD(x,y),en=MODE==='1'?enemyAt(x,y):null;
- if(en&&en[1]<sd&&PAD.wp&&!ACT.carry){const e=en[0];if(!inRange(e,Math.PI))return;if(aimed()&&AA.lock===e){shot();}else{raise(e);setTimeout(shot,900);/* 狙いを決めて誤差の円が縮むのを待ってから */}lowerIn(2.5);return;}
+ if(en&&en[1]<sd&&PAD.wp&&!ACT.carry){const e=en[0];if(!inRange(e,Math.PI))return;if(aimed()&&AA.lock===e){shot();}else{raise(e);shotWhenReady(e);}lowerIn(2.5);return;}
  if(sd<70){lower();meOpen();return;}
  if(MODE==='2'&&aimed()&&AA.lock){shot();lowerIn(4);}};
 // ---------- 押し込みで行動（札でできることを見せる） ----------
