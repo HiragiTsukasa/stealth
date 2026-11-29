@@ -40,6 +40,7 @@ python3 build/build_review_doorcam.py  # → dist/review-doorcam.html（ドア�
 python3 build/build_review_ui.py  # → dist/review-ui.html（操作画面の整理 案の比較）
 python3 build/build_review_tap.py  # → dist/review-tap.html（タップで吹き出し の試作）
 python3 build/build_review_thumb.py  # → dist/review-thumb.html（親指 1 本の操作 の試作）
+python3 build/build_review_trigger.py  # → dist/review-trigger.html（親指 1 本で銃を撃つ 案の試作）
 python3 build/build_review_rifle.py  # → dist/review-rifle.html（ライフルの長さ 案の比較）
 python3 build/build_review_peekcam.py  # → dist/review-peekcam.html（壁の端でのぞいたあとのカメラ 案の比較。案B を本体に入れたので、今は作り直さない）
 python3 build/build_review_motions.py  # → dist/review-motions.html（モーション一覧。分類ごとに選んで再生、直したモーションに印）と dist/review-carry.html（担ぎ方の案）
