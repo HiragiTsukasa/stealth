@@ -3649,7 +3649,7 @@ const RS=50;let F=null,SR=0;/* SR: いま倒している量（自動エイムが
 const mv=(x,y)=>{const d=Math.hypot(x,y),k=d>RS?RS/d:1;x*=k;y*=k;kn.style.transform=`translate(${x}px,${y}px)`;const r=Math.hypot(x,y)/RS;
  if(G.hold){SR=0;PAD.sx=PAD.sy=PAD.m=0;return;}/* 長押しで構えている間は歩かない（指のずれは狙いの切り替えに使う） */
  SR=r;const m=r<.1?r*2:.5+.5*Math.min(1,(r-.1)/.75);const u=r>1e-6?m/r:0;PAD.sx=x/RS*u;PAD.sy=y/RS*u;PAD.m=m;};
-const isUI=t=>t&&t.closest&&t.closest('#tt,#pop,#me');
+const isUI=t=>t&&t.closest&&t.closest('#tt,#pop,#me,#at,#ambpop');/* #at・#ambpop は 一意でない動作の比較ページのタブとくわしく（入れ忘れてタブが押せなかった） */
 addEventListener('pointerdown',e=>{if(isUI(e.target)||F)return;if(ACT.on)return;/* 行動の間は触っても動かない（覗く間の見回しは actions.js が受ける） */
  e.stopPropagation();F={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),mx:0,still:0};fst.style.left=e.clientX+'px';fst.style.top=e.clientY+'px';fst.classList.add('on');kn.style.transform='';if(!aimed())__padTo();},true);
 addEventListener('pointermove',e=>{if(!F||e.pointerId!==F.id)return;e.stopPropagation();const dx=e.clientX-F.x,dy=e.clientY-F.y;F.mx=Math.max(F.mx,Math.hypot(dx,dy));F.lx=e.clientX;F.ly=e.clientY;if(!ACT.on)mv(dx,dy);
@@ -3742,14 +3742,14 @@ setTimeout(()=>{setMode('1');const b=document.querySelector('[data-wp=hg]');b&&b
  #at .t{pointer-events:auto;padding:6px 11px;border-radius:15px;background:rgba(16,18,23,.7);border:1.5px solid rgba(255,255,255,.22);color:#cfd3da;font-size:12.5px;font-weight:700;white-space:nowrap}
  #at .t.on{background:#f0b23a;border-color:#f0b23a;color:#1a1300}
  #at .q{pointer-events:auto;width:28px;height:28px;border-radius:50%;background:rgba(16,18,23,.7);border:1.5px solid rgba(255,255,255,.3);color:#fff;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center}
- #apop{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;font-family:-apple-system,"Hiragino Sans",sans-serif}
- #apop.on{display:flex}#apop .c{width:min(360px,92vw);max-height:84vh;overflow:auto;background:#1b1e25;border:1px solid #3a3f4b;border-radius:14px;padding:14px 16px;color:#e6e8ec;font-size:13px;line-height:1.6}
- #apop h3{margin:0 0 6px;font-size:15px}#apop ol{margin:4px 0 8px;padding-left:20px}#apop .x{margin-top:8px;text-align:center;padding:8px;border-radius:10px;background:#f0b23a;color:#1a1300;font-weight:700}
+ #ambpop{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;font-family:-apple-system,"Hiragino Sans",sans-serif}
+ #ambpop.on{display:flex}#ambpop .c{width:min(360px,92vw);max-height:84vh;overflow:auto;background:#1b1e25;border:1px solid #3a3f4b;border-radius:14px;padding:14px 16px;color:#e6e8ec;font-size:13px;line-height:1.6}
+ #ambpop h3{margin:0 0 6px;font-size:15px}#ambpop ol{margin:4px 0 8px;padding-left:20px}#ambpop .x{margin-top:8px;text-align:center;padding:8px;border-radius:10px;background:#f0b23a;color:#1a1300;font-weight:700}
  #fst svg{position:absolute;inset:-6px;width:calc(100% + 12px);height:calc(100% + 12px);transform:rotate(-90deg);pointer-events:none}
  #fst svg circle{fill:none;stroke:#f0b23a;stroke-width:4;stroke-linecap:round}`;document.head.appendChild(st2);
  let AM='1';const TB={1:'1 タップ',2:'2 しゃがむ',3:'3 押し続ける'};
  const at=document.createElement('div');at.id='at';at.innerHTML=Object.entries(TB).map(([k,n])=>`<div class="t" data-k="${k}">${n}</div>`).join('')+'<div class="q">?</div>';document.body.appendChild(at);
- const ap=document.createElement('div');ap.id='apop';ap.innerHTML=`<div class="c"><h3>倒れた敵・ドアの分け方</h3><ol>
+ const ap=document.createElement('div');ap.id='ambpop';ap.innerHTML=`<div class="c"><h3>倒れた敵・ドアの分け方</h3><ol>
  <li><b>1 タップ</b>: 押し込む＝通り過ぎる・ドアを開ける。倒れた敵をタップ＝担ぐ、ドアをタップ＝覗く</li>
  <li><b>2 しゃがむ</b>: 立って押し込む＝通り過ぎる・開ける。しゃがんで押し込む＝担ぐ・覗く（自分をタップでしゃがむ）</li>
  <li><b>3 押し続ける</b>: 強く倒して当たる＝通り過ぎる・開ける。そっと押し続ける＝担ぐ・覗く（指の輪がたまったら）</li></ol>
