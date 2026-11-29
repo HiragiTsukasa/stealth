@@ -3772,7 +3772,7 @@ setTimeout(()=>{setMode('1');const b=document.querySelector('[data-wp=hg]');b&&b
   const pushing=F&&!needUp&&!G.hold&&PAD.m>.3;
   if(AM==='1'||AM==='2'){const f=AM==='2'&&PAD.sst==='crouch'?(spe||nat):nat;if(pushing&&f){pa.t+=dt;if(pa.t>.15)start(f());}else pa.t=0;}
   else{const firm=SR>.6;if(pushing&&firm&&nat){pa.t+=dt;hl.t=0;if(pa.t>.15)start(nat());}else pa.t=0;
-   if(F&&!needUp&&!firm&&SR>.1&&spe&&PAD.m>.3){hl.t+=dt;if(hl.t>HOLD)start(spe());}else hl.t=Math.max(0,hl.t-dt*3);}
+   if(F&&!needUp&&!firm&&SR>.25&&spe){hl.t+=dt;PAD.sx=PAD.sy=PAD.m=0;/* そっと押している間は その場で止まる（倒れた敵の上を歩いて越えない） */if(hl.t>HOLD)start(spe());}else hl.t=Math.max(0,hl.t-dt*3);}
   ring.setAttribute('stroke-dashoffset',100-Math.min(1,hl.t/HOLD)*100);return true;};
  // 1: ものをタップ＝特別な動き（倒れた敵＝担ぐ、ドア＝覗く。近くにいるときだけ）
  HK.tap=(x,y,sd)=>{if(AM!=='1'||ACT.carry)return false;
