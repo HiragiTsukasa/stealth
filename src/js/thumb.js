@@ -147,9 +147,9 @@ const onTap=(x,y)=>{if(ACT.on||SC.on)return;
  const sd=selfD(x,y),en=enemyAt(x,y);
  if(en&&en[1]<sd&&!ACT.carry){const e=en[0];if(WK&&W[WK].mag){if(aimed()&&AA.lock===e)retTap();else if(!reloading){raise(e);lowerIn(3);}}return;}
  // 倒れた敵＝担ぐ（近くにいるときだけ）
- for(const e of TPS.enemies){if(!downedOK(e)||ACT.carry)continue;const d=dpt([e.head,e.ch,e.pel,e.kL,e.kR].map(o=>o.getWorldPosition(new V())),x,y);if(d<64&&d<sd){if(F)needUp=true;ACT.start(D.lift(e));return;}}
+ for(const e of TPS.enemies){if(!downedOK(e)||ACT.carry)continue;const d=dpt([e.head,e.ch,e.pel,e.kL,e.kR].map(o=>o.getWorldPosition(new V())),x,y);if(d<64&&d<sd+24){if(F)needUp=true;ACT.start(D.lift(e));return;}}/* 倒れた敵は足元に重なりやすいので、自分より少し優先 */
  // ドア（取っ手の側）＝覗く
- for(const dr of TPS.doors){if(!doorPeekOK(dr))continue;if(dpt(doorPts(dr),x,y)<64){ACT.start(D.peek(dr));return;}}
+ for(const dr of TPS.doors){if(!doorPeekOK(dr))continue;const d=dpt(doorPts(dr),x,y);if(d<64&&d<sd+24){ACT.start(D.peek(dr));return;}}
  // レティクル＝撃つ
  if(aimed()&&AA.lock){const r=retXY();if(r&&Math.hypot(r[0]-x,r[1]-y)<56){retTap();return;}}
  if(sd<70)selfTap();};
