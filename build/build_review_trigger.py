@@ -96,7 +96,7 @@ const lower=()=>{clearTimeout(G.lowT);if(aimed()){PAD.md='low';PAD.firing=false;
 const lowerIn=s=>{clearTimeout(G.lowT);G.lowT=setTimeout(()=>{if(!PAD.firing)lower();},s*1000);};
 const shot=()=>{if(!PAD.wp||!aimed())return;PAD.firing=false;PAD.startFire();padRefresh();setTimeout(()=>{PAD.stopFire();padRefresh();},250);};
 // 狙いが決まり、誤差の円が縮んでから（吸い付いて 0.45 秒）撃つ。2 秒たっても決まらなければ撃たない
-const shotWhenReady=e=>{const t0=performance.now();const w=()=>{if(!aimed())return;if(AA.lock===e&&AA.t>.45){shot();lowerIn(2.5);return;}if(performance.now()-t0<2000)setTimeout(w,50);};setTimeout(w,300);};
+const shotWhenReady=e=>{const t0=performance.now();const w=()=>{if(!aimed())return;if(AA.lock===e&&AA.t>.45){shot();lowerIn(2.5);return;}if(performance.now()-t0<4000)setTimeout(w,50);else lowerIn(1);};setTimeout(w,300);};/* 動きが重くて絞れるのが遅れても撃てるよう 4 秒まで待つ。下げるのは撃ってから 2.5 秒 */
 // 隣の敵へ（dir +1 = 画面の右）
 const switchT=dir=>{if(!AA.lock)return;const y0=yawTo(AA.lock);let best=null,bd=9;for(const t of standE()){if(t===AA.lock||!inRange(t,1.6))continue;const d=wr(y0-yawTo(t))*dir;if(d>0&&d<bd){bd=d;best=t;}}if(best)lockOn(best);};
 // ---------- 自分をタップ → 姿勢・武器（担いでいるときは降ろす） ----------
@@ -120,7 +120,7 @@ const selfTap=()=>{lower();if(ACT.carry){const op=(ACT.opts||[]).find(o=>o[0]===
 const onTap=(x,y)=>{if(ACT.on)return;if(meOn){meClose();return;}
  const sd=selfD(x,y),en=MODE==='1'?enemyAt(x,y):null;
  if(HK.etap&&en&&en[1]<sd&&!ACT.carry&&HK.etap(en[0]))return;
- if(en&&en[1]<sd&&PAD.wp&&!ACT.carry){const e=en[0];if(!inRange(e,Math.PI))return;if(aimed()&&AA.lock===e){shot();}else{raise(e);shotWhenReady(e);}lowerIn(2.5);return;}
+ if(en&&en[1]<sd&&PAD.wp&&!ACT.carry){const e=en[0];if(!inRange(e,Math.PI))return;if(aimed()&&AA.lock===e){shot();}else{raise(e);shotWhenReady(e);clearTimeout(G.lowT);return;}lowerIn(2.5);return;}
  if(HK.tap&&HK.tap(x,y,sd))return;
  if(sd<70){selfTap();return;}
  if(MODE==='2'&&aimed()&&AA.lock){shot();lowerIn(4);}};
@@ -412,7 +412,7 @@ WEAPON=r"""
  addEventListener('pointerup',e=>{if(!g0||e.pointerId!==g0.id)return;const q=g0;g0=null;if(WM==='C'&&q.self&&q.dy<-50&&Math.abs(q.dy)>1.5*Math.abs(q.dx)&&!ACT.carry)cycle();},true);
  // B: ふだんは素手。敵をタップすると抜いて撃つ
  let auto=0,idle=0;
- HK.etap=e=>{if(WM!=='B'||PAD.wp)return false;const d=Math.hypot(e.g.position.x-TPS.pos.x,e.g.position.z-TPS.pos.z);if(d>20)return true;equip(d>12?'rf':'hg');auto=1;idle=0;raise(e);shotWhenReady(e);lowerIn(2.5);return true;};
+ HK.etap=e=>{if(WM!=='B'||PAD.wp)return false;const d=Math.hypot(e.g.position.x-TPS.pos.x,e.g.position.z-TPS.pos.z);if(d>20)return true;equip(d>12?'rf':'hg');auto=1;idle=0;raise(e);shotWhenReady(e);return true;};
  const pu7=PAD.update;PAD.update=(dt,c,t)=>{
   if(WM==='C'&&g0&&g0.self&&F){PAD.sx=PAD.sy=PAD.m=0;SR=0;}/* 自分に触れた指では歩かない */
   if(WM==='A'&&g0&&g0.self&&F&&!g0.done&&F.mx<14&&performance.now()-g0.t>450&&!ACT.carry){g0.done=1;F.mx=99;cycle();}/* 長押し: タップ（姿勢）にはしない */
