@@ -727,7 +727,7 @@ for a1,b1 in [
  ("scp.innerHTML='<div class=\"ring\"></div><div class=\"h\"></div><div class=\"v\"></div><div class=\"g\"><b></b></div><div class=\"am\"></div>'",
   "scp.innerHTML='<div class=\"s sr\"><div class=\"ring\"></div><div class=\"h\"></div><div class=\"v\"></div></div><div class=\"s rf\"><i class=\"rdot\"></i></div><div class=\"g\"><b></b></div><div class=\"am\"></div>'"),
  (" #rv{position:fixed;", " #scp .s{position:absolute;inset:0;display:none}#scp[data-w=sr] .s.sr,#scp[data-w=rf] .s.rf{display:block}\n #scp .rdot{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#ff3b30;box-shadow:0 0 4px 2px rgba(255,59,48,.55)}\n #rv{position:fixed;"),
- ("const sway=()=>{const k=.022*swayK()","const SWK={hg:.6,rf:.45,sr:1},ADSF={hg:38,rf:26,sr:7};const sway=()=>{const k=.022*(SWK[WK]||1)*swayK()"),
+ ("const sway=()=>{const k=.022*swayK()","const SWK={hg:.6,rf:.45,sr:1},ADSF={hg:42,rf:34,sr:7};const sway=()=>{const k=.022*(SWK[WK]||1)*swayK()"),
  ("const retTap=()=>{if(WK==='sr'){if(dt2){clearTimeout(dt2);dt2=null;enterScope();return;}dt2=setTimeout(()=>{dt2=null;fireOne();},window.__DTAP_MS||280);return;}fireOne();};",
   "const retTap=()=>{if(dt2){clearTimeout(dt2);dt2=null;enterScope();return;}dt2=setTimeout(()=>{dt2=null;fireOne();},window.__DTAP_MS||280);};/* どの銃も ダブルタップ＝のぞく */"),
  ("scp.style.opacity=ssm((SC.u-.55)/.45);","scp.dataset.w=WK;scp.style.opacity=WK==='sr'?ssm((SC.u-.55)/.45):ssm((SC.u-.75)/.25);vmUpd();"),
@@ -745,14 +745,14 @@ for a1,b1 in [
  bx(vh,.0065,.009,.007,steelM,[.0062,.0475,-.012]);bx(vh,.0065,.009,.007,steelM,[-.0062,.0475,-.012]);
  for(const x of[.0062,-.0062]){const d=new THREE.Mesh(new THREE.CircleGeometry(.0011,10),whiteM);d.position.set(x,.0495,-.0157);d.rotation.y=Math.PI;vh.add(d);}
  {const d=new THREE.Mesh(new THREE.CircleGeometry(.0011,10),whiteM);d.position.set(0,.0495,.1536);d.rotation.y=Math.PI;vh.add(d);}
- hand(vh,[-.016,-.052,-.006],[1.05,1.45,1.1],[.22,0,0]);hand(vh,[.017,-.06,.004],[1,1.3,1.15],[.22,0,0]);
- VH.userData.base=[0,-.0515,-.312];
+ hand(vh,[-.015,-.055,-.006],[.62,.95,.75],[.22,0,0]);hand(vh,[.016,-.062,.004],[.6,.85,.75],[.22,0,0]);
+ VH.userData.base=[0,-.0515,-.52];
  // 小銃: スコープを外して、四角いドットサイト（台座・枠・ガラス）を載せる。右手で握り、左手で前を支える
  const VR=new THREE.Group(),vr=mkVM(RF,c=>c.position.y>.04&&c.position.z>.25&&c.position.z<.45);vr.rotation.y=Math.PI;VR.add(vr);
  bx(vr,.03,.012,.034,blackM,[0,.047,.32]);bx(vr,.05,.007,.034,blackM,[0,.0985,.32]);bx(vr,.05,.007,.034,blackM,[0,.0525,.32]);bx(vr,.007,.053,.034,blackM,[.0215,.0755,.32]);bx(vr,.007,.053,.034,blackM,[-.0215,.0755,.32]);
  {const gl=new THREE.Mesh(new THREE.PlaneGeometry(.036,.039),glassM);gl.position.set(0,.0755,.32);vr.add(gl);}
- hand(vr,[-.01,-.075,.215],[1,1.4,1.1],[.35,0,0]);hand(vr,[.012,-.026,.6],[1.2,.9,1.4]);
- VR.userData.base=[0,-.0755,.12];
+ hand(vr,[-.01,-.075,.215],[.7,1,.8],[.35,0,0]);hand(vr,[.012,-.03,.6],[.85,.65,1]);
+ VR.userData.base=[0,-.0755,-.08];
  [VH,VR].forEach(v=>{v.visible=false;camera.add(v);});
  const vmUpd=()=>{const v=WK==='hg'?VH:WK==='rf'?VR:null;VH.visible=VR.visible=false;if(!v||SC.u<=.01)return;v.visible=true;const e=ssm(SC.u),b=v.userData.base;
   v.position.set(b[0],b[1]-(1-e)*.16,b[2]-(1-e)*.04);v.rotation.set(-(1-e)*.35,0,0);camera.near=SC.u>.05?.02:.05;camera.updateProjectionMatrix();};
