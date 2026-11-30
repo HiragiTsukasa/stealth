@@ -727,43 +727,27 @@ for a1,b1 in [
  ("scp.innerHTML='<div class=\"ring\"></div><div class=\"h\"></div><div class=\"v\"></div><div class=\"g\"><b></b></div><div class=\"am\"></div>'",
   "scp.innerHTML='<div class=\"s sr\"><div class=\"ring\"></div><div class=\"h\"></div><div class=\"v\"></div></div><div class=\"s rf\"><i class=\"rdot\"></i></div><div class=\"g\"><b></b></div><div class=\"am\"></div>'"),
  (" #rv{position:fixed;", " #scp .s{position:absolute;inset:0;display:none}#scp[data-w=sr] .s.sr,#scp[data-w=rf] .s.rf{display:block}\n #scp[data-w=hg] .g,#scp[data-w=rf] .g{top:auto;bottom:calc(84px + env(safe-area-inset-bottom))}#scp[data-w=hg] .am,#scp[data-w=rf] .am{top:auto;bottom:calc(70px + env(safe-area-inset-bottom))}/* 拳銃・小銃は ゲージと弾を画面の下へ（銃に重ねない） */\n #scp .rdot{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#ff3b30;box-shadow:0 0 4px 2px rgba(255,59,48,.55)}\n #rv{position:fixed;"),
- ("const sway=()=>{const k=.022*swayK()","const SWK={hg:.6,rf:.45,sr:1},ADSF={hg:42,rf:34,sr:7};const sway=()=>{const k=.022*(SWK[WK]||1)*swayK()"),
+ ("const sway=()=>{const k=.022*swayK()","const SWK={hg:.6,rf:.45,sr:1},ADSF={hg:42,rf:40,sr:7};const sway=()=>{const k=.022*(SWK[WK]||1)*swayK()"),
  ("const retTap=()=>{if(WK==='sr'){if(dt2){clearTimeout(dt2);dt2=null;enterScope();return;}dt2=setTimeout(()=>{dt2=null;fireOne();},window.__DTAP_MS||280);return;}fireOne();};",
   "const retTap=()=>{if(dt2){clearTimeout(dt2);dt2=null;enterScope();return;}dt2=setTimeout(()=>{dt2=null;fireOne();},window.__DTAP_MS||280);};/* どの銃も ダブルタップ＝のぞく */"),
  ("scp.style.opacity=ssm((SC.u-.55)/.45);","scp.dataset.w=WK;scp.style.opacity=WK==='sr'?ssm((SC.u-.55)/.45):ssm((SC.u-.75)/.25);vmUpd();"),
  ("camera.fov=f0+(7-f0)*w;","camera.fov=f0+((ADSF[WK]||7)-f0)*w;"),
- ("window.__fire={","""// ---- 目の前の銃（拳銃・小銃）: ゲームの銃のモデルを写して、照準が目の高さに来るように構える。のぞくとき下から持ち上がる ----
+ ("window.__fire={","""// ---- 目の前の銃（拳銃・小銃）: 作りは build/ads_vm.js（よその FPS のやり方を取り入れた照準器・手）。のぞくとき下から持ち上がる ----
  if(!camera.parent)scene.add(camera);
  let skin=null;B.handR.traverse(o=>{if(!skin&&o.isMesh&&o.material)skin=o.material;});
- const hand=(g,p,sc,r)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.028,18,14),skin);m.position.set(...p);m.scale.set(...sc);if(r)m.rotation.set(...r);g.add(m);return m;};
- const suitM=new THREE.MeshStandardMaterial({color:0x111216,roughness:.8});
- const sleeve=(g,p,dir,len)=>{const d=new V(...dir).normalize();const m=new THREE.Mesh(new THREE.CylinderGeometry(.03,.034,len,14),suitM);m.position.set(...p).addScaledVector(d,len/2+.012);m.quaternion.setFromUnitVectors(new V(0,1,0),d);g.add(m);};
- const bx=(g,w,h,d,mat,p)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(...p);g.add(m);return m;};
- const steelM=new THREE.MeshStandardMaterial({color:0x2e3034,metalness:.9,roughness:.32}),blackM=new THREE.MeshStandardMaterial({color:0x17181b,roughness:.6,metalness:.3}),whiteM=new THREE.MeshBasicMaterial({color:0xf2f2f2});
- const glassM=new THREE.MeshPhysicalMaterial({color:0x9fd0ff,transparent:true,opacity:.14,roughness:.05,metalness:0,clearcoat:1,depthWrite:false});
- const mkVM=(src,skip)=>{const g=new THREE.Group();for(const c of src.children){if(!c.isMesh||(skip&&skip(c)))continue;const m=c.clone();g.add(m);}return g;};
- // 拳銃: 後ろの照準を二股に（白い点 2 つ）、前の照準に白い点。両手で握る
- const VH=new THREE.Group(),vh=mkVM(HG,c=>Math.abs(c.position.y-.048)<.002&&Math.abs(c.position.z+.012)<.002);vh.rotation.y=Math.PI;VH.add(vh);
- bx(vh,.0065,.009,.007,steelM,[.0062,.0475,-.012]);bx(vh,.0065,.009,.007,steelM,[-.0062,.0475,-.012]);
- for(const x of[.0062,-.0062]){const d=new THREE.Mesh(new THREE.CircleGeometry(.0011,10),whiteM);d.position.set(x,.0495,-.0157);d.rotation.y=Math.PI;vh.add(d);}
- {const d=new THREE.Mesh(new THREE.CircleGeometry(.0011,10),whiteM);d.position.set(0,.0495,.1536);d.rotation.y=Math.PI;vh.add(d);}
- hand(vh,[-.015,-.055,-.006],[.62,.95,.75],[.22,0,0]);hand(vh,[.016,-.062,.004],[.6,.85,.75],[.22,0,0]);sleeve(vh,[-.02,-.07,-.02],[-.25,-.7,-1],.5);sleeve(vh,[.02,-.075,-.01],[.3,-.7,-1],.5);vh.rotation.x=.035;/* 少し前に傾けて上の面を見せる */
- VH.userData.base=[0,-.0515,-.52];
- // 小銃: スコープを外して、四角いドットサイト（台座・枠・ガラス）を載せる。右手で握り、左手で前を支える
- const VR=new THREE.Group(),vr=mkVM(RF,c=>c.position.y>.04&&c.position.z>.25&&c.position.z<.45);vr.rotation.y=Math.PI;VR.add(vr);
- bx(vr,.03,.034,.034,blackM,[0,.058,.32]);bx(vr,.05,.007,.034,blackM,[0,.121,.32]);bx(vr,.05,.007,.034,blackM,[0,.075,.32]);bx(vr,.007,.053,.034,blackM,[.0215,.098,.32]);bx(vr,.007,.053,.034,blackM,[-.0215,.098,.32]);
- {const gl=new THREE.Mesh(new THREE.PlaneGeometry(.036,.039),glassM);gl.position.set(0,.098,.32);vr.add(gl);}
- hand(vr,[-.01,-.075,.215],[.7,1,.8],[.35,0,0]);hand(vr,[.012,-.03,.6],[.85,.65,1]);sleeve(vr,[-.015,-.09,.2],[-.35,-.8,-.6],.45);sleeve(vr,[.02,-.045,.58],[.35,-.55,-1],.6);
- VR.userData.base=[0,-.098,-.08];
- [VH,VR].forEach(v=>{v.visible=false;camera.add(v);});
- const vmUpd=()=>{const v=WK==='hg'?VH:WK==='rf'?VR:null;VH.visible=VR.visible=false;if(!v||SC.u<=.01)return;v.visible=true;const e=ssm(SC.u),b=v.userData.base;
-  v.position.set(b[0],b[1]-(1-e)*.16,b[2]-(1-e)*.04);v.rotation.set(-(1-e)*.35,0,0);camera.near=SC.u>.05?.02:.05;camera.updateProjectionMatrix();};
+ const suitM=new THREE.MeshStandardMaterial({color:0x1b1d23,roughness:.8,emissive:0x07080a});
+ /*__VM__*/
+ const VMS=makeVM(THREE,skin,suitM);[VMS.VH,VMS.VR].forEach(v=>{v.visible=false;camera.add(v);});
+ // 撃ったとき: kick=1 から 0.14 秒で 0 へ
+ let kick=0,kT=performance.now();{const os1=TPS.onShot;TPS.onShot=t=>{os1(t);if(SC.on)kick=1;};}
+ const vmUpd=()=>{const now=performance.now(),dtk=Math.min(.05,(now-kT)/1000);kT=now;kick=Math.max(0,kick-dtk*7);
+  VMS.upd(WK,SC.u>.01?ssm(SC.u):0,kick);camera.near=SC.u>.05?.02:.05;camera.updateProjectionMatrix();};
  window.__fire={"""),
 ]:
     assert ADSB.count(a1)==1,a1[:60];ADSB=ADSB.replace(a1,b1)  # a は差し込む場所（__padTo();frame();）なので使わない
 ADSB=ADSB.replace("<h3>スコープ</h3>","<h3>のぞく（レティクルをダブルタップ）</h3><p>拳銃＝二股の照門と照星、小銃＝四角いドットサイト、狙撃銃＝スコープ</p>").replace("<li>狙撃銃: レティクルをダブルタップ＝スコープ</li>","<li>どの銃も: レティクルをダブルタップ＝のぞく（1 回なら撃つ）</li>")
 s=base
-R(a,inj.replace('/*__AMB__*/',ADSB)+a)
+R(a,inj.replace('/*__AMB__*/',ADSB.replace('/*__VM__*/',open('build/ads_vm.js').read()))+a)
 s=s.replace("t.closest('#tt,#pop,#me,#at,#ambpop')","t.closest('#tt,#pop,#me,#at,#ambpop,#ft,#fpop,#rv')",1)
 s=re.sub(r"<title>[^<]*</title>","<title>銃ののぞき方</title>",s,count=1)
 open('dist/review-ads.html','w').write(s);print('ok ads')
