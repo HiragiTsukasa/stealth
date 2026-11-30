@@ -531,3 +531,68 @@ R(a,inj.replace('/*__AMB__*/',SCOPE)+a)
 s=s.replace("t.closest('#tt,#pop,#me,#at,#ambpop')","t.closest('#tt,#pop,#me,#at,#ambpop,#st,#spop,#rv')",1)
 s=re.sub(r"<title>[^<]*</title>","<title>SR のスコープ</title>",s,count=1)
 open('dist/review-scope.html','w').write(s);print('ok scope')
+# ---------- 武器の帯のプレビュー dist/review-band.html（2026-11-30 Shuji「プレイヤーフリックで切り替えしたい。フリックすると身体より前のレイヤーにオーバーレイ気味に帯が表示されそれを縦帯のカルーセルっぽく、装備する奴だけ大きく四角い枠で、帯自体の全体サイズは体と同じ程度」と質問への答え） ----------
+# 確かめたいものだけ: 触った所がスティック・自分をタップで姿勢・自分を上下にフリック（0.25 秒以内に 40px 以上はらって離す）で帯・帯を上下にはらって回す・大きな枠をタップで装備・枠の外をタップで閉じる・帯の間は時間をゆっくり（1/4）
+# 並ぶもの: 素手・拳銃・小銃・狙撃銃（狙撃銃の見た目は、今は小銃で代用）。担いでいる間は出さない。敵・ドアなどは出さない
+BAND=r"""
+{const st9=document.createElement('style');st9.textContent=`
+ #band{position:fixed;z-index:24;left:0;top:0;overflow:hidden;border-radius:14px;transform:translate(-50%,-50%) scale(.92);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;font-family:-apple-system,"Hiragino Sans",sans-serif;touch-action:none}
+ #band.on{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
+ #band .bg{position:absolute;inset:0;border-radius:14px;background:rgba(12,14,18,.55);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(2px)}
+ #band .it{position:absolute;left:50%;top:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:10px;color:#e9ebef;transform-origin:center}
+ #band .it svg{width:62%;height:62%}#band .it span{font-size:11px;font-weight:700;margin-top:2px;white-space:nowrap}
+ #band .fr{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:2.5px solid #f0b23a;border-radius:12px;box-shadow:0 0 0 1px rgba(0,0,0,.4),0 0 14px rgba(240,178,58,.35);pointer-events:none}
+ #bq{position:fixed;right:10px;top:calc(8px + env(safe-area-inset-top));z-index:30;width:30px;height:30px;border-radius:50%;background:rgba(16,18,23,.7);border:1.5px solid rgba(255,255,255,.3);color:#fff;font:700 14px -apple-system,sans-serif;display:flex;align-items:center;justify-content:center}
+ #bpop{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;font-family:-apple-system,"Hiragino Sans",sans-serif}
+ #bpop.on{display:flex}#bpop .c{width:min(360px,92vw);background:#1b1e25;border:1px solid #3a3f4b;border-radius:14px;padding:14px 16px;color:#e6e8ec;font-size:13px;line-height:1.6}
+ #bpop ol{margin:4px 0 8px;padding-left:20px}#bpop .x{margin-top:8px;text-align:center;padding:8px;border-radius:10px;background:#f0b23a;color:#1a1300;font-weight:700}`;document.head.appendChild(st9);
+ const ICON={
+  '':'<svg viewBox="0 0 40 40"><path d="M12 22c0-5 2-9 5-9h9c3 0 5 2 5 5v6c0 6-4 10-10 10h-2c-4 0-7-3-7-7z" fill="none" stroke="#e9ebef" stroke-width="2.4"/><path d="M17 13v6M21 13v6M25 13v6" stroke="#e9ebef" stroke-width="2"/></svg>',
+  hg:'<svg viewBox="0 0 40 40"><path d="M6 13h26v6H18l-2 13h-6l2-13H6z" fill="#e9ebef"/></svg>',
+  rf:'<svg viewBox="0 0 40 40"><path d="M2 17h30l4-2v5H24l-2 8h-5l1-6H8l-3 4H2z" fill="#e9ebef"/></svg>',
+  sr:'<svg viewBox="0 0 40 40"><path d="M1 20h33l4-2v4H24l-2 8h-4l1-6H8l-3 4H1z" fill="#e9ebef"/><rect x="12" y="13" width="12" height="4" rx="2" fill="#e9ebef"/><path d="M15 17v3M21 17v3" stroke="#e9ebef" stroke-width="1.6"/></svg>'};
+ const WP=[['','素手'],['hg','拳銃'],['rf','小銃'],['sr','狙撃銃']];let cur=0;/* 装備しているもの（WP の番号） */
+ const band=document.createElement('div');band.id='band';band.innerHTML='<div class="bg"></div>'+WP.map(([k,n],i)=>`<div class="it" data-i="${i}">${ICON[k]}<span>${n}</span></div>`).join('')+'<div class="fr"></div>';document.body.appendChild(band);
+ const its=[...band.querySelectorAll('.it')],fr=band.querySelector('.fr');
+ const bq=document.createElement('div');bq.id='bq';bq.textContent='?';document.body.appendChild(bq);
+ const bp=document.createElement('div');bp.id='bpop';bp.innerHTML=`<div class="c"><ol><li>自分を上か下へ すばやくはらう → 帯が出る（時間がゆっくりになる）</li><li>帯を上下にはらって回す</li><li>大きな枠をタップ → 装備</li><li>帯の外をタップ → 閉じる（持ち替えない）</li><li>自分をタップ → 姿勢（立ち → しゃがみ → 伏せ）</li></ol><p>狙撃銃の見た目は、今は小銃で代用しています。</p><div class="x">とじる</div></div>`;document.body.appendChild(bp);
+ bq.addEventListener('pointerdown',e=>{e.stopPropagation();bp.classList.add('on');});bp.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target===bp||e.target.classList.contains('x'))bp.classList.remove('on');});
+ // ---- 帯の大きさ・位置: 体と同じくらい（頭の上から足までの画面の高さ） ----
+ let open=false,off=0,offV=0,drag=null;const N=WP.length;
+ const layout=()=>{root.updateMatrixWorld(true);const a=sp(B.head.getWorldPosition(new V()).add(new V(0,.22,0))),b=sp(B.footL.getWorldPosition(new V()).lerp(B.footR.getWorldPosition(new V()),.5));if(!a||!b)return;
+  const H=Math.max(160,Math.min(innerHeight*.7,b[1]-a[1]+20)),W=H*.52,cx=(a[0]+b[0])/2,cy=(a[1]+b[1])/2;
+  Object.assign(band.style,{left:cx+'px',top:cy+'px',width:W+'px',height:H+'px'});const big=W*.86,pitch=H*.3;Object.assign(fr.style,{width:big+'px',height:big+'px'});
+  its.forEach((el,i)=>{let d=((i-off)%N+N)%N;if(d>N/2)d-=N;const ad=Math.abs(d);const sc=ad<1?1-.42*ad:.58-.1*(ad-1);const op=ad<1?1-.45*ad:Math.max(0,.55-.45*(ad-1));
+   Object.assign(el.style,{width:big+'px',height:big+'px',transform:`translate(-50%,-50%) translateY(${d*pitch}px) scale(${sc})`,opacity:op,zIndex:String(10-Math.round(ad*3))});});};
+ // ---- 時間をゆっくり（帯の間 1/4、0.2 秒でなめらかに） ----
+ window.__ts=1;let tsT=1;
+ const openBand=()=>{if(ACT.on||ACT.carry||open)return;open=true;off=cur;offV=0;band.classList.add('on');tsT=.25;layout();};
+ const closeBand=()=>{if(!open)return;open=false;band.classList.remove('on');tsT=1;drag=null;};
+ const equipI=i=>{cur=i;const k=WP[i][0];const w=k==='sr'?'rf':k;const b=document.querySelector(`[data-wp="${w}"]`);b&&b.onpointerdown();window.__band_sr=k==='sr';};
+ // 帯の中: 上下にはらって回す、大きな枠をタップで装備
+ band.addEventListener('pointerdown',e=>{e.stopPropagation();drag={id:e.pointerId,y:e.clientY,ly:e.clientY,t:performance.now(),mv:0,o0:off};},true);
+ addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;e.stopPropagation();const pitch=parseFloat(band.style.height)*.3;const dy=e.clientY-drag.y;drag.mv=Math.max(drag.mv,Math.abs(dy));off=drag.o0-dy/pitch;offV=-(e.clientY-drag.ly)/pitch;drag.ly=e.clientY;},true);
+ addEventListener('pointerup',e=>{if(!drag||e.pointerId!==drag.id)return;e.stopPropagation();const d=drag;drag=null;
+  if(d.mv<10){const r=fr.getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){const i=((Math.round(off)%N)+N)%N;equipI(i);closeBand();}return;}
+  off=Math.round(off+Math.max(-.6,Math.min(.6,offV)));/* 離したときの勢いは少しだけ（はらった分＋最大 0.6 こ） */},true);
+ // 自分を上下にすばやくはらう → 帯
+ let fk=null;const FLK=()=>window.__FLICK_MS||250;/* フリック: 0.25 秒以内（確かめ用の環境は指の動きが遅いので、テストのときだけ外から広げる） */
+ addEventListener('pointerdown',e=>{if(open||isUI(e.target)||ACT.on)return;fk={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),self:selfD(e.clientX,e.clientY)<70};},true);
+ addEventListener('pointermove',e=>{if(fk&&e.pointerId===fk.id){fk.dx=e.clientX-fk.x;fk.dy=e.clientY-fk.y;}},true);
+ addEventListener('pointerup',e=>{if(!fk||e.pointerId!==fk.id)return;const q=fk;fk=null;const dt=performance.now()-q.t,dx=e.clientX-q.x,dy=e.clientY-q.y;
+  if(q.self&&dt<=FLK()&&Math.abs(dy)>=40&&Math.abs(dy)>1.5*Math.abs(dx))openBand();},true);
+ // 帯の外をタップ → 閉じる（スティック・姿勢は効かない）
+ HK.tap=(x,y,sd)=>{if(open){closeBand();return true;}return false;};
+ HK.etap=e=>{if(open){closeBand();return true;}return false;};
+ const pu5=PAD.update;PAD.update=(dt,c,t)=>{if(open||(fk&&fk.self&&performance.now()-fk.t<FLK())){PAD.sx=PAD.sy=PAD.m=0;SR=0;}/* 自分の上から始めた指は、フリックか決まるまで（0.25 秒）歩かない */pu5(dt,c,t);window.__ts+=(tsT-window.__ts)*Math.min(1,dt/window.__ts*10);if(open&&!drag){off+=(Math.round(off)-off)*Math.min(1,dt/window.__ts*14);}if(open)layout();};
+ // 場所: 空いた所。敵は出さない。はじめは素手
+ setTimeout(()=>{TPS.enemies.forEach(e=>{e.g.visible=false;e.st='gone';if(e.col)e.col.h=0;});TPS.pos.set(0,0,-2);PAD.H=PAD.C=PAD.Y=PAD.tgt=Math.PI;__camC.yaw=0;equipI(0);},320);
+ window.__band={get open(){return open},get cur(){return WP[cur][1]},get off(){return off},get ts(){return window.__ts},openBand,closeBand};
+}
+"""
+s=base
+R("const dt=Math.min(.05,clock.getDelta()),t=clock.elapsedTime;","const dt=Math.min(.05,clock.getDelta())*(window.__ts??1),t=clock.elapsedTime;/* 帯の間は時間をゆっくり（このページだけ） */")
+R(a,inj.replace('/*__AMB__*/',BAND)+a)
+s=s.replace("t.closest('#tt,#pop,#me,#at,#ambpop')","t.closest('#tt,#pop,#me,#at,#ambpop,#band,#bq,#bpop')",1)
+s=re.sub(r"<title>[^<]*</title>","<title>武器の帯</title>",s,count=1)
+open('dist/review-band.html','w').write(s);print('ok band')
