@@ -722,7 +722,7 @@ open('dist/review-fire.html','w').write(s);print('ok fire')
 HGSVG='<svg viewBox="0 0 400 400"><path d="M150 400V226h100v174z" fill="#17181b"/><rect x="118" y="200" width="56" height="26" rx="3" fill="#202226"/><rect x="226" y="200" width="56" height="26" rx="3" fill="#202226"/><rect x="193" y="200" width="14" height="30" fill="#2c2f34"/><circle cx="146" cy="208" r="3.2" fill="#e8e8e8"/><circle cx="254" cy="208" r="3.2" fill="#e8e8e8"/><circle cx="200" cy="206" r="3" fill="#e8e8e8"/></svg>'
 RFSVG='<svg viewBox="0 0 400 400"><rect x="118" y="118" width="164" height="164" rx="14" fill="rgba(120,170,200,.07)" stroke="#17181b" stroke-width="18"/><rect x="127" y="127" width="146" height="146" rx="8" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="2"/><circle cx="200" cy="200" r="4.5" fill="#ff3b30"/><circle cx="200" cy="200" r="9" fill="rgba(255,59,48,.25)"/><path d="M168 291h64v36h-64z" fill="#17181b"/><rect x="120" y="327" width="160" height="16" rx="3" fill="#1d1f23"/><path d="M150 343h100v57H150z" fill="#17181b"/></svg>'
 ADSB=FIRE
-for a,b in [
+for a1,b1 in [
  ("scp.innerHTML='<div class=\"ring\"></div><div class=\"h\"></div><div class=\"v\"></div><div class=\"g\"><b></b></div><div class=\"am\"></div>'",
   "scp.innerHTML='<div class=\"s sr\"><div class=\"ring\"></div><div class=\"h\"></div><div class=\"v\"></div></div><div class=\"s hg\">"+HGSVG+"</div><div class=\"s rf\">"+RFSVG+"</div><div class=\"g\"><b></b></div><div class=\"am\"></div>'"),
  (" #rv{position:fixed;", " #scp .s{position:absolute;inset:0;display:none}#scp[data-w=sr] .s.sr,#scp[data-w=hg] .s.hg,#scp[data-w=rf] .s.rf{display:block}\n #scp .s svg{position:absolute;left:50%;top:50%;width:min(92vw,66vh);height:min(92vw,66vh);transform:translate(-50%,-50%)}\n #rv{position:fixed;"),
@@ -732,7 +732,7 @@ for a,b in [
  ("scp.style.opacity=ssm((SC.u-.55)/.45);","scp.dataset.w=WK;scp.style.opacity=WK==='sr'?ssm((SC.u-.55)/.45):ssm((SC.u-.25)/.6);{const lift=(1-ssm(SC.u))*55;scp.querySelectorAll('.s.hg,.s.rf').forEach(el=>el.style.transform=`translateY(${lift}%)`);}/* 照準が下から持ち上がってくる */"),
  ("camera.fov=f0+(7-f0)*w;","camera.fov=f0+((ADSF[WK]||7)-f0)*w;"),
 ]:
-    assert ADSB.count(a)==1,a[:60];ADSB=ADSB.replace(a,b)
+    assert ADSB.count(a1)==1,a1[:60];ADSB=ADSB.replace(a1,b1)  # a は差し込む場所（__padTo();frame();）なので使わない
 ADSB=ADSB.replace("<h3>スコープ</h3>","<h3>のぞく（レティクルをダブルタップ）</h3><p>拳銃＝二股の照門と照星、小銃＝四角いドットサイト、狙撃銃＝スコープ</p>").replace("<li>狙撃銃: レティクルをダブルタップ＝スコープ</li>","<li>どの銃も: レティクルをダブルタップ＝のぞく（1 回なら撃つ）</li>")
 s=base
 R(a,inj.replace('/*__AMB__*/',ADSB)+a)

@@ -3789,7 +3789,33 @@ const cq=new THREE.Quaternion(),cp=new V(),hq=new THREE.Quaternion(),hp=new V();
   if(cs){cs.t+=rdt;const w=1-ssm(cs.t/.6);if(w<=0)cs=null;else{camera.position.lerp(cs.p,w);camera.quaternion.slerp(cs.q,w);}}
   SC.u=Math.max(0,Math.min(1,SC.u+(SC.on?1:-1)*rdt/.35));const w=ssm(SC.u);scp.style.opacity=ssm((SC.u-.55)/.45);root.visible=SC.u<.7;fst.style.visibility=SC.u>.05?'hidden':'';
   if(w>0){if(!camera.__f0)camera.__f0=camera.fov;const f0=camera.fov;const d=dirNow();const o=eye().addScaledVector(new V(d.x,0,d.z).normalize(),.25);
-   const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(o,o.clone().add(d),new V(0,1,0)));camera.position.lerp(o,w);camera.quaternion.slerp(q,w);
+   const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(o,o.clone().add(d),new V(0,1,0)));camera.position.lerp(o,w);camera.quaternion.slerp(q,w);camera.fov=f0+(7-f0)*w;camera.updateProjectionMatrix();}
+  const show=aimed()&&AA.lock&&SC.u<.05&&!reloading&&!ACT.on;ret.style.opacity=show?1:0;if(show){const r=retXY();if(r){const pxr=innerHeight/2/Math.tan(camera.fov*Math.PI/360);const dist=eye().distanceTo(AA.lock.ch.getWorldPosition(new V()));
+    const rad=Math.max(7,Math.tan(errDeg()*Math.PI/180)*pxr*(15/Math.max(3,dist)));Object.assign(rc.style,{left:r[0]+'px',top:r[1]+'px',width:2*rad+'px',height:2*rad+'px'});Object.assign(rd.style,{left:r[0]+'px',top:r[1]+'px'});Object.assign(ram.style,{left:r[0]+'px',top:(r[1]+rad+8)+'px'});ammoDots(ram);}}
+  if(SC.u>0){gb.style.width=(SC.breath*100)+'%';gw.classList.toggle('low',SC.breath<.25||SC.gasp>0);ammoDots(sam);}};}
+// ---------- 毎フレーム ----------
+const pu=PAD.update;PAD.update=(dt,c,t)=>{const rdt=dt/(window.__ts||1);
+ if(latch&&(!(window.COV&&COV.on||window.CW&&CW.on)||(window.CA&&CA.on)||ACT.on))latch=null;if(latch&&!F){PAD.sx=latch.sx;PAD.sy=latch.sy;PAD.m=latch.m;}/* 壁の端でのぞいたまま */
+ if(SC.on||bOpen||(fk&&fk.self&&performance.now()-fk.t<FLK())){PAD.sx=PAD.sy=PAD.m=0;SR=0;}/* スコープ・帯の間、自分の上から始めた指（フリックか決まるまで）は歩かない */
+ pu(dt,c,t);
+ window.__ts+=(tsT-window.__ts)*Math.min(1,rdt*10);if(bOpen){if(!bdrag)off+=(Math.round(off)-off)*Math.min(1,rdt*14);layout();}
+ if(!PAD.wp&&WK&&!ACT.on&&!reloading)WK='';/* 担ぐと武器を下ろす（素手に） */
+ mvK=PAD.m>.3&&!SC.on?1:Math.max(0,mvK-dt/1.0);
+ if(TGT&&(TGT.down||TGT.st==='gone'||!aimed()))TGT=null;if(TGT&&aimed()){if(AA.lock!==TGT){AA.lock=TGT;AA.t=0;}AA.lost=0;}
+ if(SC.on){SC.t+=dt;const f=SC.f;if(f&&!f.hold&&performance.now()-f.still>200&&SC.breath>0&&!SC.gasp)f.hold=1;
+  SC.hold=f&&f.hold?1:0;if(SC.hold){SC.breath=Math.max(0,SC.breath-dt/3);if(SC.breath<=0){SC.gasp=2;f.hold=0;}}else SC.breath=Math.min(1,SC.breath+dt/4);
+  SC.calm=Math.min(1,Math.max(0,SC.calm+(SC.hold?1:-1)*dt/.3));PAD.Y=PAD.C=PAD.H=PAD.tgt=SC.yaw;PAD.vY=PAD.vC=PAD.vH=0;window.HEADING=SC.yaw;}
+ if(SC.gasp>0)SC.gasp=Math.max(0,SC.gasp-dt);
+ // 覗いたまま待つ・自動で見回す・倒すと開けて入る
+ const A=ACT.on;if(A&&A.clip==='g_peek'){if(!A.rel&&mt>2.6)mt=2.6;pt9+=dt;if(!A.rel&&mt>2.0){D.PK.yaw=.55*Math.sin(pt9*.9);D.PK.pit=-.05;}
+  if(f9&&!A.rel){const d=Math.hypot(f9.dx,f9.dy);if(d>25&&-f9.dy>1.2*Math.abs(f9.dx)){hold9+=dt;if(hold9>.15){hold9=0;f9=null;fst.classList.remove('on');peekToOpen();}}else if(d>25&&f9.dy>1.2*Math.abs(f9.dx)){hold9=0;A.rel=1;}else hold9=0;}}
+ pushTick(rdt);glowTick(rdt);};
+setTimeout(()=>{equip('');},200);
+TH.dbg={get wk(){return WK},get ammo(){return ammo[WK]},get scope(){return SC.on},get u(){return SC.u},get breath(){return SC.breath},get calm(){return SC.calm},get reloading(){return reloading},get band(){return bOpen},get ts(){return window.__ts},
+ retXY,self:()=>sp(B.chest.getWorldPosition(new V())),scr:i=>sp(TPS.enemies[i].ch.getWorldPosition(new V())),doorPts:i=>doorPts(TPS.doors[i]).map(p=>sp(p)),get cam(){return camera},get latch(){return !!latch},equip,sway,glowN:()=>glow.size};
+},0);
+
+window.__classic=1;/* 比較・試作ページは前の操作のまま（親指 1 本の操作 thumb.js を使わない） */
 {
 const st=document.createElement('style');st.textContent=`
  #stG,#wpG,#fireB,#aimB,#lowB,#actB,#ctx,#stk,#pstate{display:none!important}
@@ -4036,33 +4062,7 @@ setTimeout(()=>{setMode('1');const b=document.querySelector('[data-wp=hg]');b&&b
 
 window.__trig={get cam(){return camera},scr:i=>sp(TPS.enemies[i].ch.getWorldPosition(new V())),self:()=>sp(B.chest.getWorldPosition(new V())),get mode(){return MODE},setMode,get cur(){return cur&&cur.lb},get me(){return meOn},get hold(){return !!G.hold},get lock(){return AA.lock?TPS.enemies.indexOf(AA.lock):-1}};
 }
-camera.fov=f0+(7-f0)*w;camera.updateProjectionMatrix();}
-  const show=aimed()&&AA.lock&&SC.u<.05&&!reloading&&!ACT.on;ret.style.opacity=show?1:0;if(show){const r=retXY();if(r){const pxr=innerHeight/2/Math.tan(camera.fov*Math.PI/360);const dist=eye().distanceTo(AA.lock.ch.getWorldPosition(new V()));
-    const rad=Math.max(7,Math.tan(errDeg()*Math.PI/180)*pxr*(15/Math.max(3,dist)));Object.assign(rc.style,{left:r[0]+'px',top:r[1]+'px',width:2*rad+'px',height:2*rad+'px'});Object.assign(rd.style,{left:r[0]+'px',top:r[1]+'px'});Object.assign(ram.style,{left:r[0]+'px',top:(r[1]+rad+8)+'px'});ammoDots(ram);}}
-  if(SC.u>0){gb.style.width=(SC.breath*100)+'%';gw.classList.toggle('low',SC.breath<.25||SC.gasp>0);ammoDots(sam);}};}
-// ---------- 毎フレーム ----------
-const pu=PAD.update;PAD.update=(dt,c,t)=>{const rdt=dt/(window.__ts||1);
- if(latch&&(!(window.COV&&COV.on||window.CW&&CW.on)||(window.CA&&CA.on)||ACT.on))latch=null;if(latch&&!F){PAD.sx=latch.sx;PAD.sy=latch.sy;PAD.m=latch.m;}/* 壁の端でのぞいたまま */
- if(SC.on||bOpen||(fk&&fk.self&&performance.now()-fk.t<FLK())){PAD.sx=PAD.sy=PAD.m=0;SR=0;}/* スコープ・帯の間、自分の上から始めた指（フリックか決まるまで）は歩かない */
- pu(dt,c,t);
- window.__ts+=(tsT-window.__ts)*Math.min(1,rdt*10);if(bOpen){if(!bdrag)off+=(Math.round(off)-off)*Math.min(1,rdt*14);layout();}
- if(!PAD.wp&&WK&&!ACT.on&&!reloading)WK='';/* 担ぐと武器を下ろす（素手に） */
- mvK=PAD.m>.3&&!SC.on?1:Math.max(0,mvK-dt/1.0);
- if(TGT&&(TGT.down||TGT.st==='gone'||!aimed()))TGT=null;if(TGT&&aimed()){if(AA.lock!==TGT){AA.lock=TGT;AA.t=0;}AA.lost=0;}
- if(SC.on){SC.t+=dt;const f=SC.f;if(f&&!f.hold&&performance.now()-f.still>200&&SC.breath>0&&!SC.gasp)f.hold=1;
-  SC.hold=f&&f.hold?1:0;if(SC.hold){SC.breath=Math.max(0,SC.breath-dt/3);if(SC.breath<=0){SC.gasp=2;f.hold=0;}}else SC.breath=Math.min(1,SC.breath+dt/4);
-  SC.calm=Math.min(1,Math.max(0,SC.calm+(SC.hold?1:-1)*dt/.3));PAD.Y=PAD.C=PAD.H=PAD.tgt=SC.yaw;PAD.vY=PAD.vC=PAD.vH=0;window.HEADING=SC.yaw;}
- if(SC.gasp>0)SC.gasp=Math.max(0,SC.gasp-dt);
- // 覗いたまま待つ・自動で見回す・倒すと開けて入る
- const A=ACT.on;if(A&&A.clip==='g_peek'){if(!A.rel&&mt>2.6)mt=2.6;pt9+=dt;if(!A.rel&&mt>2.0){D.PK.yaw=.55*Math.sin(pt9*.9);D.PK.pit=-.05;}
-  if(f9&&!A.rel){const d=Math.hypot(f9.dx,f9.dy);if(d>25&&-f9.dy>1.2*Math.abs(f9.dx)){hold9+=dt;if(hold9>.15){hold9=0;f9=null;fst.classList.remove('on');peekToOpen();}}else if(d>25&&f9.dy>1.2*Math.abs(f9.dx)){hold9=0;A.rel=1;}else hold9=0;}}
- pushTick(rdt);glowTick(rdt);};
-setTimeout(()=>{equip('');},200);
-TH.dbg={get wk(){return WK},get ammo(){return ammo[WK]},get scope(){return SC.on},get u(){return SC.u},get breath(){return SC.breath},get calm(){return SC.calm},get reloading(){return reloading},get band(){return bOpen},get ts(){return window.__ts},
- retXY,self:()=>sp(B.chest.getWorldPosition(new V())),scr:i=>sp(TPS.enemies[i].ch.getWorldPosition(new V())),doorPts:i=>doorPts(TPS.doors[i]).map(p=>sp(p)),get cam(){return camera},get latch(){return !!latch},equip,sway,glowN:()=>glow.size};
-},0);
-
-window.__classic=1;/* 比較・試作ページは前の操作のまま（親指 1 本の操作 thumb.js を使わない） */__padTo();frame();
+__padTo();frame();
 }
 </script>
 </body>
