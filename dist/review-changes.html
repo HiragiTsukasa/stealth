@@ -1539,7 +1539,7 @@ function comboPose(s,t,o){lowerBody(s,t,o);weaponLayer(s,t,o);}
 // representative combinations in the motion list (full free combination comes with the new UI)
 const COMBOS=[['cb_cw_hg','しゃがみ歩き＋拳銃',{st:'crouch',mv:'walk',wp:'hg',md:'aim'}],['cb_cw_rf','しゃがみ歩き＋ライフル',{st:'crouch',mv:'walk',wp:'rf',md:'aim'}],
  ['cb_cw_hgf','しゃがみ歩きで撃つ（拳銃）',{st:'crouch',mv:'walk',wp:'hg',md:'fire'}],['cb_cr_rf','ほふく前進＋ライフル',{st:'prone',mv:'walk',wp:'rf',md:'aim'}],['cb_cr_hg','ほふく前進＋拳銃',{st:'prone',mv:'walk',wp:'hg',md:'aim'}],
- ['cb_w_low','歩く（拳銃を下げて）',{st:'stand',mv:'walk',wp:'hg',md:'low'}],['cb_r_rf','走る（ライフル携行）',{st:'stand',mv:'run',wp:'rf',md:'low'}],['cb_c_rf','しゃがみ構え（ライフル）',{st:'crouch',mv:'idle',wp:'rf',md:'fire'}]];
+ ['cb_w_low','歩く（拳銃を下げて）',{st:'stand',mv:'walk',wp:'hg',md:'low'}],['cb_r_rf','走る（ライフル携行）',{st:'stand',mv:'run',wp:'rf',md:'low'}],['cb_c_rf','しゃがみ構え（ライフル）',{st:'crouch',mv:'idle',wp:'rf',md:'fire'}],['cb_c_hg','しゃがみ構え（拳銃・片膝立ち）',{st:'crouch',mv:'idle',wp:'hg',md:'fire'}]];
 {let after='turn_aim';for(const[id,name,o]of COMBOS){const dur=o.mv==='walk'?(o.st==='prone'?1.8/(o.wp?.45:1)*.45*1:o.st==='crouch'?SNEAK.T:WALK.T)*(o.st==='prone'?1:2):o.mv==='run'?RUN.T*2:2.4;
  clip(id,'銃',name,{dur:Math.max(dur,o.md==='fire'?2.4:dur),...(o.md==='fire'?{shots:{type:o.wp,times:FIRE[o.wp].times}}:{})});CLIPS[id].pose=(t,s)=>comboPose(s,t,o);CLIPS[id].v2=true;addMotionAfter(after,id,'銃',name);after=id;}}
 // rifle aiming everywhere goes through the scope
@@ -2410,8 +2410,11 @@ const RF_ST=-.6,RF_KN=-.45;
 function rfAimLower(s,t,o){const br=Math.sin(t*TAU2/4.5);
  if(o.st==='stand'){const P={...DEF_POSE,h:.965,lean:.1,pry:RF_ST,fL:rotF([.075,.13,.3,0,'mid'],RF_ST,0),fR:rotF([-.085,-.13,-.75,0,'mid'],RF_ST,0),kL:[.3,0],kR:[-.35,0],ch:[.0-.006*br,0,0],lv:1};solveP(s,P);}
  else{const P={...DEF_POSE,...KNEEL,h:kneelH(.12),lean:.12,pry:RF_KN,fL:rotF(KNEEL.fL,RF_KN,0),fR:rotF(KNEEL.fR,RF_KN,0)};solveP(s,P);}}
+// 拳銃でしゃがんで止まっているときも 片膝立ち（2026-11-30 Shuji「ハンドガンも膝立ち構えにして。arやsrと同じく。下半身だけ差し替えて」）。
+// 脚は小銃と同じ片膝立ち（KNEEL）。腰は回さない（pry 0）ので 上半身は今までどおり正面を向いたまま（壁の角で構える拳銃の片膝立ち wallaim.js kneelP と同じ）
+function hgKneelLower(s,t,o){const P={...DEF_POSE,...KNEEL,h:kneelH(.12),lean:.12,fL:KNEEL.fL.slice(),fR:KNEEL.fR.slice()};solveP(s,P);}
 // 普段の姿勢（壁際・角の姿勢は pad.js の振り分けが受け持つ）
-function baseLower(s,t,o){if(o.st==='prone'){proneLower(s,t,o);return;}if(o.wp==='rf'&&o.mv==='idle'){rfAimLower(s,t,o);return;}padLower(s,t,o);}
+function baseLower(s,t,o){if(o.st==='prone'){proneLower(s,t,o);return;}if(o.wp==='rf'&&o.mv==='idle'){rfAimLower(s,t,o);return;}if(o.wp==='hg'&&o.st==='crouch'&&o.mv==='idle'){hgKneelLower(s,t,o);return;}padLower(s,t,o);}
 function baseWeapon(s,t,o){if(!o.wp)return;if(o.st==='prone'){proneWeapon(s,t,o);return;}if(o.md==='low'){carryPose(s,t,o);return;}
  if(o.wp==='rf'){const r=o.md==='fire'?recoil('rf',t):0;
   if(o.mv==='idle'){foldChest(s);if(o.st==='crouch')s.spine=(s.spine||0)-.05;else s.spine=(s.spine||0)*.5;s.poleL=o.st==='crouch'?[.25,-1,.2]:[.3,-1,.05];}
@@ -3697,12 +3700,10 @@ const makeVM=(THREE,skin,suitM)=>{
   // 台（高さを上げて下 1/3 にそろえる）と、すぐ外せる留め具のレバー（右）
   rbox(VR,.030,yB-.0135-yR,zr+.004,zf-.008,.003,M.rail,0,(yB-.0135+yR)/2);
   {const q=rbox(VR,.0045,.012,zr-.004,zr-.034,.0018,M.edge,.0175,yR+.007);q.rotation.z=-.08;}
-  // 赤い点: 10m 先に浮かぶ点と、にじむ光（窓の外では見えない）
-  const dotT=(()=>{const cv2=document.createElement('canvas');cv2.width=cv2.height=64;const c2=cv2.getContext('2d');const g2=c2.createRadialGradient(32,32,0,32,32,32);g2.addColorStop(0,'rgba(255,120,100,1)');g2.addColorStop(.14,'rgba(255,40,30,1)');g2.addColorStop(.3,'rgba(255,30,20,0.35)');g2.addColorStop(1,'rgba(255,0,0,0)');c2.fillStyle=g2;c2.fillRect(0,0,64,64);return new THREE.CanvasTexture(cv2);})();
-  const dm=new THREE.MeshBasicMaterial({map:dotT,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
-   // 窓の内側だけに映す（10m 先の点を、目から窓までの距離に縮めて形を切る）
-  });
-  const dot=new THREE.Mesh(new THREE.PlaneGeometry(.06,.06),dm);dot.position.set(0,0,zr-.001);dot.scale.setScalar(-(zr-.001)/10);dot.renderOrder=4;VR.add(dot);
+  // 赤い点: 窓のガラスの上に、はっきりした赤い点（幅 約 1.2mm＝のぞいた画面で 5〜6 ピクセル）と、まわりに少しにじむ光。明るさの調整（トーンマップ）をかけず、色を薄めない
+  const dotT=(()=>{const cv2=document.createElement('canvas');cv2.width=cv2.height=64;const c2=cv2.getContext('2d');const g2=c2.createRadialGradient(32,32,0,32,32,32);g2.addColorStop(0,'rgba(255,150,130,1)');g2.addColorStop(.12,'rgba(255,45,35,1)');g2.addColorStop(.22,'rgba(255,40,30,1)');g2.addColorStop(.32,'rgba(255,40,30,0.3)');g2.addColorStop(.6,'rgba(255,30,20,0.06)');g2.addColorStop(1,'rgba(255,0,0,0)');c2.fillStyle=g2;c2.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(cv2);t.colorSpace=THREE.SRGBColorSpace;return t;})();
+  const dm=new THREE.MeshBasicMaterial({map:dotT,transparent:true,depthWrite:false,toneMapped:false});
+  const dot=new THREE.Mesh(new THREE.PlaneGeometry(.0055,.0055),dm);dot.position.set(0,0,zr-.0005);dot.renderOrder=4;VR.add(dot);
   VR.userData.dot=dot;
  }
  // レール（溝）・上の本体・後ろの引き手・前の覆い（八角）・前の照準（窓の下の方に柱の先が見える）
@@ -4050,7 +4051,7 @@ const pu=PAD.update;PAD.update=(dt,c,t)=>{const rdt=dt/(window.__ts||1);
   if(f9&&!A.rel){const d=Math.hypot(f9.dx,f9.dy);if(d>25&&-f9.dy>1.2*Math.abs(f9.dx)){hold9+=dt;if(hold9>.15){hold9=0;f9=null;fst.classList.remove('on');peekToOpen();}}else if(d>25&&f9.dy>1.2*Math.abs(f9.dx)){hold9=0;A.rel=1;}else hold9=0;}}
  pushTick(rdt);glowTick(rdt);};
 setTimeout(()=>{equip('');},200);
-TH.dbg={get wk(){return WK},get ammo(){return ammo[WK]},get scope(){return SC.on},get u(){return SC.u},get breath(){return SC.breath},get calm(){return SC.calm},get reloading(){return reloading},get band(){return bOpen},get ads(){return{u:SC.u,eye:vmEye(),headVis:headMs.some(m=>m.visible),vm:VMR[WK]?VMR[WK].visible:false}},get ts(){return window.__ts},
+TH.dbg={get wk(){return WK},get ammo(){return ammo[WK]},get scope(){return SC.on},get u(){return SC.u},get breath(){return SC.breath},get calm(){return SC.calm},get reloading(){return reloading},get band(){return bOpen},get vms(){return VMS},get ads(){return{u:SC.u,eye:vmEye(),headVis:headMs.some(m=>m.visible),handVis:ownR.filter(m=>m.visible).length+"/"+ownR.length,vm:VMR[WK]?VMR[WK].visible:false}},get ts(){return window.__ts},
  retXY,self:()=>sp(B.chest.getWorldPosition(new V())),scr:i=>sp(TPS.enemies[i].ch.getWorldPosition(new V())),doorPts:i=>doorPts(TPS.doors[i]).map(p=>sp(p)),get cam(){return camera},get latch(){return !!latch},equip,sway,glowN:()=>glow.size};
 },0);
 
@@ -4091,7 +4092,7 @@ window.__classic=1;/* 比較・試作ページは前の操作のまま（親指 
  const ORDER=['基本','銃','遮蔽・隠密','地形','制圧','投擲・ガジェット','変装・社交','操作','反応'];
  const catOf=m=>/^wa_/.test(m.id)?'比較用（決定済みの案）':m.cat;
  const NAMES={hg_aim:'拳銃 構え撃ち',hg_walk:'拳銃 構え歩き',rf_aim:'ライフル 構え撃ち',rf_walk:'ライフル 構え歩き'};
- const list=MOTIONS.filter(m=>["g_choke"].includes(m.id)).map(m=>({...m,name:NAMES[m.id]||m.name,cat:catOf(m)}));
+ const list=MOTIONS.filter(m=>["cb_c_hg"].includes(m.id)).map(m=>({...m,name:NAMES[m.id]||m.name,cat:catOf(m)}));
  const meta=m=>{const c=CLIPS[m.id];const d=c?c.dur:null;return(d?d.toFixed(1)+'秒・':'')+(c&&!c.loop?'1 回':'くり返し');};
  let cat='すべて',sel=null;
  const tabs=bx.querySelector('#mtabs'),lst=bx.querySelector('#mlist');
@@ -4124,7 +4125,7 @@ window.__classic=1;/* 比較・試作ページは前の操作のまま（親指 
   if(!inited){ctr.copy(pp);inited=true;}else ctr.lerp(pp,1-Math.exp(-dt*4));const a=(window.HEADING||0)+yaw,D=5.6;
   const L=ctr.clone().add(new THREE.Vector3(0,.12,0));camera.position.set(L.x+Math.sin(a)*Math.cos(pit)*D,L.y+Math.sin(pit)*D,L.z+Math.cos(a)*Math.cos(pit)*D);controls.target.copy(L);camera.lookAt(L);
   const W=innerWidth,H=innerHeight,oy=Math.round(H*.21);if(camera.fov!==34){camera.fov=34;camera.updateProjectionMatrix();}if(camera.view?.offsetY!==oy||camera.view?.fullWidth!==W){camera.setViewOffset(W,H,0,oy,W,H);camera.updateProjectionMatrix();}};
- window.__mlPick=pick;render();setTimeout(()=>pick("g_choke"),200);}
+ window.__mlPick=pick;render();setTimeout(()=>pick("cb_c_hg"),200);}
 __padTo();frame();
 }
 </script>

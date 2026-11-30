@@ -239,8 +239,11 @@ const RF_ST=-.6,RF_KN=-.45;
 function rfAimLower(s,t,o){const br=Math.sin(t*TAU2/4.5);
  if(o.st==='stand'){const P={...DEF_POSE,h:.965,lean:.1,pry:RF_ST,fL:rotF([.075,.13,.3,0,'mid'],RF_ST,0),fR:rotF([-.085,-.13,-.75,0,'mid'],RF_ST,0),kL:[.3,0],kR:[-.35,0],ch:[.0-.006*br,0,0],lv:1};solveP(s,P);}
  else{const P={...DEF_POSE,...KNEEL,h:kneelH(.12),lean:.12,pry:RF_KN,fL:rotF(KNEEL.fL,RF_KN,0),fR:rotF(KNEEL.fR,RF_KN,0)};solveP(s,P);}}
+// 拳銃でしゃがんで止まっているときも 片膝立ち（2026-11-30 Shuji「ハンドガンも膝立ち構えにして。arやsrと同じく。下半身だけ差し替えて」）。
+// 脚は小銃と同じ片膝立ち（KNEEL）。腰は回さない（pry 0）ので 上半身は今までどおり正面を向いたまま（壁の角で構える拳銃の片膝立ち wallaim.js kneelP と同じ）
+function hgKneelLower(s,t,o){const P={...DEF_POSE,...KNEEL,h:kneelH(.12),lean:.12,fL:KNEEL.fL.slice(),fR:KNEEL.fR.slice()};solveP(s,P);}
 // 普段の姿勢（壁際・角の姿勢は pad.js の振り分けが受け持つ）
-function baseLower(s,t,o){if(o.st==='prone'){proneLower(s,t,o);return;}if(o.wp==='rf'&&o.mv==='idle'){rfAimLower(s,t,o);return;}padLower(s,t,o);}
+function baseLower(s,t,o){if(o.st==='prone'){proneLower(s,t,o);return;}if(o.wp==='rf'&&o.mv==='idle'){rfAimLower(s,t,o);return;}if(o.wp==='hg'&&o.st==='crouch'&&o.mv==='idle'){hgKneelLower(s,t,o);return;}padLower(s,t,o);}
 function baseWeapon(s,t,o){if(!o.wp)return;if(o.st==='prone'){proneWeapon(s,t,o);return;}if(o.md==='low'){carryPose(s,t,o);return;}
  if(o.wp==='rf'){const r=o.md==='fire'?recoil('rf',t):0;
   if(o.mv==='idle'){foldChest(s);if(o.st==='crouch')s.spine=(s.spine||0)-.05;else s.spine=(s.spine||0)*.5;s.poleL=o.st==='crouch'?[.25,-1,.2]:[.3,-1,.05];}

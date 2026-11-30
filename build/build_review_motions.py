@@ -124,7 +124,7 @@ s=re.sub(r"<title>[^<]*</title>","<title>モーション一覧</title>",s,count=
 open('dist/review-motions.html','w').write(s);print('ok')
 # 今回直したものだけのページ（2026-11-28 Shuji「一覧じゃなくて、今回直したものだけをピックアップして見せて、これは今後も」）。
 # 回ごとに RECENT を書きかえる
-RECENT=['g_choke']
+RECENT=['cb_c_hg']
 c=s.replace("const list=MOTIONS.filter(m=>m.id!=='pad')","const list=MOTIONS.filter(m=>__RECENT__.includes(m.id))".replace('__RECENT__',json.dumps(RECENT)),1)
 c=c.replace("setTimeout(()=>pick('idle'),200);}","setTimeout(()=>pick(__F__),200);}".replace('__F__',json.dumps(RECENT[0])),1)
 c=c.replace('<div class="k">モーション一覧</div>','<div class="k">今回直したモーション</div>',1)

@@ -46,6 +46,7 @@ python3 build/build_review_tap.py  # → dist/review-tap.html（タップで吹�
 python3 build/build_review_thumb.py  # → dist/review-thumb.html（親指 1 本の操作 の試作）
 python3 build/build_review_crouchturn.py  # → dist/review-crouchturn.html（しゃがみの向き変えの首・胸の傾き 今まで／直した案）
 python3 build/build_review_trigger.py  # → dist/review-trigger.html（親指 1 本の操作 の試作）、dist/review-ambig.html（一意でない動作の分け方 の比較）、dist/review-door.html（ドアの覗き・開け閉め の比較）、dist/review-peekopen.html（覗いてから開けて入る の比較）、dist/review-weapon.html（素手と銃の切り替え の比較）、dist/review-scope.html（SR のスコープ の比較）、dist/review-band.html（武器の帯）、dist/review-fire.html（撃ち方）、dist/review-ads.html（各銃の FPS 視点）
+python3 build/build_review_gunlook.py  # → dist/review-gunlook.html（手に持つ銃の見た目 の比較）
 python3 build/build_review_hands.py    # → dist/review-hands.html（のぞいたときの手 の比較。ゲームとは別に three.js だけで作る）
 python3 build/build_review_rifle.py  # → dist/review-rifle.html（ライフルの長さ 案の比較）
 python3 build/build_review_peekcam.py  # → dist/review-peekcam.html（壁の端でのぞいたあとのカメラ 案の比較。案B を本体に入れたので、今は作り直さない）
