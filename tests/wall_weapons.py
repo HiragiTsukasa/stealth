@@ -100,4 +100,4 @@ async def main():
             print(f"== {NAMES[wk]} {('立ち' if st=='stand' else 'しゃがみ')}",'OK' if not ng else 'NG: '+'、'.join(ng),flush=True)
             for k,v in R.items():print('   ',k,v,flush=True)
     print('まとめ',('すべて OK' if allok else 'NG あり'))
-asyncio.run(main())
+if __name__=="__main__":asyncio.run(main())

@@ -10,7 +10,8 @@ window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back
  controls.enabled=false;camera.clearViewOffset();camera.updateProjectionMatrix();
  C.wOff=0;C.wUp=0;canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,id:e.pointerId,yaw:C.yaw,elev:C.elev,wo:C.wOff,wu:C.wUp};});
  addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const m=MODES[CAMMODE];if(m.fixed)return;
- /* 角で構えている間は、ドラッグで狙う（横: 狙いの向き、縦: 上下） */const ddx=e.clientX-drag.lx,ddy=e.clientY-drag.ly;drag.lx=e.clientX;drag.ly=e.clientY;if(window.CA&&CA.on&&!CA.ret&&PAD.band==='caim'){caAimDrag(ddx,ddy);drag.yaw=C.yaw;drag.x=e.clientX;return;}
+ /* 角で構えている間は、ドラッグで狙う（横: 狙いの向き、縦: 上下） */const ddx=e.clientX-drag.lx,ddy=e.clientY-drag.ly;drag.lx=e.clientX;drag.ly=e.clientY;/* のぞいている間（出入りの途中も）の指は のぞきの操作（thumb.js）だけが使う。以前は下へはらってやめる指で 角の狙いも 4.5° 下がっていた（2026-11-30 tests/wall_debug.py） */if(window.THUMB&&THUMB.dbg&&THUMB.dbg.u>0){drag.x=e.clientX;return;}
+ if(window.CA&&CA.on&&!CA.ret&&PAD.band==='caim'){caAimDrag(ddx,ddy);drag.yaw=C.yaw;drag.x=e.clientX;return;}
  if((C.cwE||0)>.5){C.wOff=Math.max(-.45,Math.min(.45,drag.wo-(e.clientX-drag.x)*.006));C.wUp=Math.max(-.25,Math.min(.45,drag.wu+(e.clientY-drag.y)*.004));return;}C.yaw=drag.yaw-(e.clientX-drag.x)*.008;C.manual=1.5;if(C.pref!=null)C.pref=C.yaw;});
  addEventListener('pointerup',e=>{if(drag&&e.pointerId===drag.id)drag=null;});
  const camOccF=(p,P,ty)=>{let f=1;for(const oy of[.15,-.25]){const o=new THREE.Vector3(P.x,ty+oy,P.z),d=p.clone().sub(o);
@@ -72,19 +73,28 @@ window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back
    const sph=[['head',.17],['neck',.1],['chest',.21],['pelvis',.19]].map(([n,r])=>[B[n].getWorldPosition(new THREE.Vector3()),r]);
    const clear=pp=>{const d=ap.clone().sub(pp).normalize();for(const[c,r]of sph){const v=c.clone().sub(pp);const t=v.dot(d);if(t<=.05)return false;const perp=v.clone().addScaledVector(d,-t).length();if(Math.atan2(perp,t)<Math.atan2(r,t)+6*Math.PI/180)return false;}return true;};
    const at=c=>O.clone().addScaledVector(dir,-c[0]).addScaledVector(rt,c[1]*sg).add(new THREE.Vector3(0,c[2],0));
-   const cands=[[ac.back,ac.side,ac.up],[ac.back,ac.side*.5,ac.up+.2],[ac.back,.05,ac.up+.45],[ac.back*.8,.05,ac.up+.65],[ac.back,-Math.max(.25,ac.side),ac.up+.1]];
+   // 角で構える間は 反対の肩越し（壁の側）を候補にしない（2026-11-30: 構えた直後は壁の側の肩越し、壁の外へ一歩出ると開いた側の肩越し…と 左右の肩越しを行ったり来たりして カメラが横へ 1.2m 往復していた。tests/wall_debug.py で見つけた）。
+   //   開いた側がさえぎられるときは 反対へ移さず 体の方へ寄せる（下の pull）
+   const cands=[[ac.back,ac.side,ac.up],[ac.back,ac.side*.5,ac.up+.2],[ac.back,.05,ac.up+.45],[ac.back*.8,.05,ac.up+.65]];if(!CAI)cands.push([ac.back,-Math.max(.25,ac.side),ac.up+.1]);
    // 一度選んだ置き場所は、さえぎられず 体のかぶりも少しの余裕（6° → 3°）で大丈夫な間は使い続ける（2026-11-30: 構えて腕や頭が少し動くと判定が境目で入れ替わり、
    //   構え終わってからカメラが 0.85m 動いていた。tests/wall_weapons.py で見つけた）
    const clearL=pp=>{const d=ap.clone().sub(pp).normalize();for(const[c,r]of sph){const v=c.clone().sub(pp);const t=v.dot(d);if(t<=.05)return false;const perp=v.clone().addScaledVector(d,-t).length();if(Math.atan2(perp,t)<Math.atan2(r,t)+3*Math.PI/180)return false;}return true;};
-   let pick=null,best=null,bestF=-1;if(C.lastPick){const pp=at(C.lastPick);if(camOccF(pp,P,mz.y-.15)>=1&&clearL(pp))pick=C.lastPick;}
-   if(!pick)for(const c of cands){for(let ex=0;ex<=.4;ex+=.1){const cc=[c[0],c[1]+(c[1]>=0?ex:-ex),c[2]];const pp=at(cc),f=camOccF(pp,P,mz.y-.15);if(f>=1&&clear(pp)){pick=cc;break;}if(f>bestF){bestF=f;best=cc;}}if(pick)break;}
+   // 角で構える間はさらに: 選んだ置き場所は 壁にさえぎられない限り（体のかぶりは見ない）使い続ける。体の方へ寄せている状態から 肩越しへ戻すのは 0.6 秒続けて使えるようになってから
+   // 角で構え始めは、キャラが角の位置に着き、銃が壁に入らないためのずらし（CA.pushE）が 0.35 秒止まるまで 置き場所を決めない（2026-11-30: 決める前の位置では肩越しがふさがって頭の後ろへ寄り、
+   //   ずれ終わってから肩越しへ回る、と 1.6m 動いていた）。その間カメラは前の位置で止めておき（thumb.js の cs）、決まったら 1 回だけなめらかに移る。長くても 2.5 秒で決める
+   if(CAI&&!C.caSet){C.caHT=(C.caHT||0)+dt;if((PAD.band==='caim'&&(CA.pushT||0)>.35&&Math.hypot(P.x-CA.pos[0],P.z-CA.pos[1])<.06)||C.caHT>2.5)C.caSet=true;}
+   C.caHold=CAI&&!C.caSet;if(C.caHold){C.lastPick=null;C.pullPick=null;C.acc=null;C.acv=null;C.ap=null;}
+   let pick=null,best=null,bestF=-1;if(C.lastPick){const pp=at(C.lastPick);if(camOccF(pp,P,mz.y-.15)>=1&&(CAI||clearL(pp)))pick=C.lastPick;}
+   if(!pick&&CAI&&C.pullPick){let ok=null;for(const c of cands){for(let ex=0;ex<=.4;ex+=.1){const cc=[c[0],c[1]+(c[1]>=0?ex:-ex),c[2]];const pp=at(cc);if(camOccF(pp,P,mz.y-.15)>=1&&clear(pp)){ok=cc;break;}}if(ok)break;}
+    C.clrT=ok?(C.clrT||0)+dt:0;if(!(ok&&C.clrT>.6)){pick=null;best=C.pullPick;bestF=camOccF(at(best),P,mz.y-.15);}else{pick=ok;C.pullPick=null;C.clrT=0;}}
+   if(!pick&&!best)for(const c of cands){for(let ex=0;ex<=.4;ex+=.1){const cc=[c[0],c[1]+(c[1]>=0?ex:-ex),c[2]];const pp=at(cc),f=camOccF(pp,P,mz.y-.15);if(f>=1&&clear(pp)){pick=cc;break;}if(f>bestF){bestF=f;best=cc;}}if(pick)break;}
    // どこもふさがるときは一番ましな位置で、体から 0.9m より近づけない
-   C.lastPick=pick;let pull=1;if(!pick){pick=best;const L=at(pick).distanceTo(O);pull=Math.max(Math.min(1,.9/L),bestF-.1/L);}
+   C.lastPick=pick;if(!pick&&CAI)C.pullPick=best;if(!CAI)C.pullPick=null;let pull=1;if(!pick){pick=best;const L=at(pick).distanceTo(O);pull=Math.max(Math.min(1,.9/L),bestF-.1/L);}
    // 位置の切り替えはばねでなめらかに
-   {const w=7;C.acv=C.acv||[0,0,0,0];C.acc=C.acc||[ac.back,ac.side,ac.up,1];const tg=[pick[0],pick[1],pick[2],pull];for(let k=0;k<4;k++){const a=w*w*(tg[k]-C.acc[k])-2*w*C.acv[k];C.acv[k]+=a*dt;C.acc[k]+=C.acv[k]*dt;}}
+   {const w=7;C.acv=C.acv||[0,0,0,0];const tg=[pick[0],pick[1],pick[2],pull];C.acc=C.acc||(CAI?tg.slice():[ac.back,ac.side,ac.up,1]);for(let k=0;k<4;k++){const a=w*w*(tg[k]-C.acc[k])-2*w*C.acv[k];C.acv[k]+=a*dt;C.acc[k]+=C.acv[k]*dt;}}
    const apos=at(C.acc).sub(O).multiplyScalar(Math.min(1,Math.max(.2,C.acc[3]))).add(O);
    if(!C.ap){C.ap=apos.clone();C.al=ap.clone();}{const kc=1-Math.exp(-dt*(PAD.firing?6:14));/* 撃っている間は反動でカメラが跳ねないよう、追従をゆるめる */C.ap.lerp(apos,kc);C.al.lerp(ap,kc);}
-   pos=pos.clone().lerp(C.ap,C.aw);look=tgt.clone().lerp(C.al,C.aw);}else{C.ap=null;C.lastPick=null;}
+   pos=pos.clone().lerp(C.ap,C.aw);look=tgt.clone().lerp(C.al,C.aw);}else{C.ap=null;C.lastPick=null;C.pullPick=null;C.clrT=0;C.caHold=false;}
   // wall cover: camera slides to a view along the wall from behind the shoulder, swinging round the corner when peeking
   // 立ちの張り付き / しゃがみ壁際 のどちらでも同じカメラワーク（しゃがみは高さだけ低く）
   // 張り付き中は自由視点。壁の端でも画角は切り替えず、のぞいている間だけ角の向こうへ回り込む（決定 2026-11-28 案B。以前は端で壁の延長線上の画角に固定し、のぞいて離すとそこへ戻って壁ぎわに張り付いた）
