@@ -3767,7 +3767,7 @@ setTimeout(()=>{setMode('1');const b=document.querySelector('[data-wp=hg]');b&&b
  // ---- 淡く点滅（ものの色を少し光らせる。ほかのものと色を共有しないよう、初めて光らせるときに色を写す） ----
  const glow=new Map();const own=o=>{if(o.__own)return;o.traverse(m=>{if(m.isMesh&&m.material&&m.material.emissive){m.material=m.material.clone();}});o.__own=1;};
  const setGlow=(o,w)=>{o.traverse(m=>{if(m.isMesh&&m.material&&m.material.emissive){m.material.emissive.setRGB(1,.82,.5);m.material.emissiveIntensity=w;}});};
- let gt=0;const glowTick=dt=>{gt+=dt;const want=new Set();if(!ACT.on){for(const e of TPS.enemies)if(downedOK(e))want.add(e.g);for(const dr of TPS.doors)if(doorPeekOK(dr)||doorCloseOK(dr))want.add(dr.hinge);}
+ let gt=0;const glowTick=dt=>{gt+=dt;const want=new Set();if(!ACT.on){for(const e of TPS.enemies)if(downedOK(e))want.add(e.g);for(const dr of TPS.doors)if(doorPeekOK(dr)||doorCloseOK(dr))want.add(dr.hinge);if(window.__glowMore)for(const o of window.__glowMore())want.add(o);}
   for(const o of want)if(!glow.has(o)){own(o);glow.set(o,0);}
   const pulse=.16+.12*Math.sin(gt*4.2);/* 淡く点滅（0.04〜0.28、約 1.5 秒で 1 回） */
   for(const[o,w]of glow){const tw=want.has(o)?pulse:0;const nw=w+(tw-w)*(1-Math.exp(-dt*(want.has(o)?14:6)));glow.set(o,nw);setGlow(o,nw);if(!want.has(o)&&nw<.003){setGlow(o,0);glow.delete(o);}}};

@@ -259,7 +259,7 @@ DOOR=r"""
  // ---- 淡く点滅（ものの色を少し光らせる。ほかのものと色を共有しないよう、初めて光らせるときに色を写す） ----
  const glow=new Map();const own=o=>{if(o.__own)return;o.traverse(m=>{if(m.isMesh&&m.material&&m.material.emissive){m.material=m.material.clone();}});o.__own=1;};
  const setGlow=(o,w)=>{o.traverse(m=>{if(m.isMesh&&m.material&&m.material.emissive){m.material.emissive.setRGB(1,.82,.5);m.material.emissiveIntensity=w;}});};
- let gt=0;const glowTick=dt=>{gt+=dt;const want=new Set();if(!ACT.on){for(const e of TPS.enemies)if(downedOK(e))want.add(e.g);for(const dr of TPS.doors)if(doorPeekOK(dr)||doorCloseOK(dr))want.add(dr.hinge);}
+ let gt=0;const glowTick=dt=>{gt+=dt;const want=new Set();if(!ACT.on){for(const e of TPS.enemies)if(downedOK(e))want.add(e.g);for(const dr of TPS.doors)if(doorPeekOK(dr)||doorCloseOK(dr))want.add(dr.hinge);if(window.__glowMore)for(const o of window.__glowMore())want.add(o);}
   for(const o of want)if(!glow.has(o)){own(o);glow.set(o,0);}
   const pulse=.16+.12*Math.sin(gt*4.2);/* 淡く点滅（0.04〜0.28、約 1.5 秒で 1 回） */
   for(const[o,w]of glow){const tw=want.has(o)?pulse:0;const nw=w+(tw-w)*(1-Math.exp(-dt*(want.has(o)?14:6)));glow.set(o,nw);setGlow(o,nw);if(!want.has(o)&&nw<.003){setGlow(o,0);glow.delete(o);}}};
@@ -349,3 +349,32 @@ R(a,inj.replace('/*__AMB__*/',PEEK)+a)
 s=s.replace("t.closest('#tt,#pop,#me,#at,#ambpop')","t.closest('#tt,#pop,#me,#at,#ambpop,#dt,#doorpop,#pt,#peekpop')",1)
 s=re.sub(r"<title>[^<]*</title>","<title>覗いてから開ける</title>",s,count=1)
 open('dist/review-peekopen.html','w').write(s);print('ok peekopen')
+
+# ---------- 親指 1 本の操作の試作ページ dist/review-trigger.html を 決まったものを全部入れて作り直す（2026-11-30 Shuji「bで入れて、その他各インタラクト可能なオブジェクトのエリアに入ったらドアと同じように点滅して欲しい」） ----------
+#  - 一意でない動作は タップ（倒れた敵＝担ぐ、ドア＝覗く。押し込み＝通り過ぎる・開ける）、遠くからタップしても何もしない（SPEC 7-12 の 10）
+#  - ドアは「覗いたまま」: 覗くと、もう一度タップするまで少し開けたまま（SPEC 7-12 の 11 の 2）。覗いている間は 自動でゆっくり左右を見て、指はスティック: 上へ倒す＝そのまま開けて入る、下へ倒す・タップ＝やめる（12 の B）
+#  - 関われるもの全部、その範囲に入ったら淡く点滅: 立っている敵（1.25m 以内＝絞める・投げる）、倒れた敵（1.5m）、ドア（覗ける・開けられる所）、木箱（担いでいるとき 1.3m 以内＝隠す）、段（高さ .25〜.6・厚さ .62 以下、0.9m 以内＝乗り越える。木箱も担いでいないときは段）
+GLOWALL=r"""
+{const st5=document.createElement('style');st5.textContent='#dt,#pt,#doorpop,#peekpop{display:none!important}';document.head.appendChild(st5);
+ const ests=e=>e.st||(e.down?'down':'stand');
+ const rectD=b=>{const px=TPS.pos.x,pz=TPS.pos.z;const dx=Math.max(b.x0-px,0,px-b.x1),dz=Math.max(b.z0-pz,0,pz-b.z1);return Math.hypot(dx,dz);};
+ // 段の見た目の部品（当たりの箱と同じ位置・高さの箱）を探しておく
+ const stepMesh=b=>{if(b.__m!==undefined)return b.__m;const cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2;b.__m=null;for(const o of scene.children){if(o.isMesh&&o.geometry&&o.geometry.type==='BoxGeometry'&&Math.abs(o.position.x-cx)<.02&&Math.abs(o.position.z-cz)<.02&&Math.abs(o.position.y-b.h/2)<.02){b.__m=o;break;}}return b.__m;};
+ const crateOf=b=>TPS.crates.find(c=>Math.abs(c.g.position.x-(b.x0+b.x1)/2)<.02&&Math.abs(c.g.position.z-(b.z0+b.z1)/2)<.02);
+ window.__glowMore=()=>{const out=[];if(ACT.on)return out;
+  if(!ACT.carry)for(const e of TPS.enemies){if(ests(e)!=='stand')continue;if(Math.hypot(e.g.position.x-TPS.pos.x,e.g.position.z-TPS.pos.z)<=1.25)out.push(e.g);}
+  for(const dr of TPS.doors){if(dr.busy||dr.ang||ACT.carry)continue;const l=D.doorL(dr,[TPS.pos.x,TPS.pos.z]);if(Math.abs(l[0])<.6&&Math.abs(l[1])<=1.3&&Math.abs(l[1])>.15)out.push(dr.hinge);}
+  for(const b of TPS.boxes){if(b.enemy||b.door)continue;if(b.crate){const cr=crateOf(b);if(!cr)continue;
+    if(ACT.carry){if(!cr.used&&Math.hypot(cr.g.position.x-TPS.pos.x,cr.g.position.z-TPS.pos.z)<=1.3)out.push(cr.g);}
+    else if(rectD(b)<=.9)out.push(cr.g);continue;}
+   if(ACT.carry||b.h<.25||b.h>.6||Math.min(b.x1-b.x0,b.z1-b.z0)>.62)continue;if(rectD(b)<=.9){const m=stepMesh(b);if(m)out.push(m);}}
+  return out;};
+ setTimeout(()=>{window.__peek&&__peek.setPM('B');},200);
+}
+"""
+s=base
+R(" window.__ACTdbg={ctxOpts,vaultFind,SUP,LIEF,PK,"," window.__ACTdbg={ctxOpts,vaultFind,SUP,LIEF,PK,lift,peek,doorL,openD,")
+R(a,inj.replace('/*__AMB__*/',PEEK+GLOWALL)+a)
+s=s.replace("t.closest('#tt,#pop,#me,#at,#ambpop')","t.closest('#tt,#pop,#me,#at,#ambpop,#dt,#doorpop,#pt,#peekpop')",1)
+s=re.sub(r"<title>[^<]*</title>","<title>親指 1 本の操作</title>",s,count=1)
+open('dist/review-trigger.html','w').write(s);print('ok trigger（決まったものを全部入れた形）')

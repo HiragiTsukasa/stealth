@@ -3508,7 +3508,7 @@ window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back
   const back=ss((t-3.5)/.6);const k=1-Math.exp(-dt*14);PK.sy+=(PK.yaw*(1-back)-PK.sy)*k;PK.sp+=(PK.pit*(1-back)-PK.sp)*k;if(w<=0)return;
   root.updateMatrixWorld(true);const eye=B.head.localToWorld(new V(0,.02,.12));const q=B.head.getWorldQuaternion(new THREE.Quaternion());const f=new V(0,0,1).applyQuaternion(q);f.y=0;f.normalize();f.applyAxisAngle(new V(0,1,0),PK.sy);
   const pos=eye.clone().addScaledVector(f,.08),look=eye.clone().addScaledVector(f,3).add(new V(0,-.15+3*Math.tan(PK.sp),0));const L=controls.target.clone().lerp(look,w);camera.position.lerp(pos,w);camera.lookAt(L);};}
- window.__ACTdbg={ctxOpts,vaultFind,SUP,LIEF,PK,get mt(){return mt;}};
+ window.__ACTdbg={ctxOpts,vaultFind,SUP,LIEF,PK,lift,peek,doorL,openD,get mt(){return mt;}};
 }
 
 // ===================== 自動エイム（2026-11-28 Shuji「銃のエイム、壁際と同じ、オートエイムにして」） =====================
@@ -3649,7 +3649,7 @@ const RS=50;let F=null,SR=0;/* SR: いま倒している量（自動エイムが
 const mv=(x,y)=>{const d=Math.hypot(x,y),k=d>RS?RS/d:1;x*=k;y*=k;kn.style.transform=`translate(${x}px,${y}px)`;const r=Math.hypot(x,y)/RS;
  if(G.hold){SR=0;PAD.sx=PAD.sy=PAD.m=0;return;}/* 長押しで構えている間は歩かない（指のずれは狙いの切り替えに使う） */
  SR=r;const m=r<.1?r*2:.5+.5*Math.min(1,(r-.1)/.75);const u=r>1e-6?m/r:0;PAD.sx=x/RS*u;PAD.sy=y/RS*u;PAD.m=m;};
-const isUI=t=>t&&t.closest&&t.closest('#tt,#pop,#me,#at,#ambpop');/* #at・#ambpop は 一意でない動作の比較ページのタブとくわしく（入れ忘れてタブが押せなかった） */
+const isUI=t=>t&&t.closest&&t.closest('#tt,#pop,#me,#at,#ambpop,#dt,#doorpop,#pt,#peekpop');/* #at・#ambpop は 一意でない動作の比較ページのタブとくわしく（入れ忘れてタブが押せなかった） */
 addEventListener('pointerdown',e=>{if(isUI(e.target)||F)return;if(ACT.on)return;/* 行動の間は触っても動かない（覗く間の見回しは actions.js が受ける） */
  e.stopPropagation();F={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),mx:0,still:0};fst.style.left=e.clientX+'px';fst.style.top=e.clientY+'px';fst.classList.add('on');kn.style.transform='';if(!aimed())__padTo();},true);
 addEventListener('pointermove',e=>{if(!F||e.pointerId!==F.id)return;e.stopPropagation();const dx=e.clientX-F.x,dy=e.clientY-F.y;F.mx=Math.max(F.mx,Math.hypot(dx,dy));F.lx=e.clientX;F.ly=e.clientY;if(!ACT.on)mv(dx,dy);
@@ -3737,6 +3737,124 @@ const tick=dt=>{if(meOn){if(ACT.on)meClose();else placeMe();}
  const p=cur.an().project(camera);if(p.z>1){tag.classList.remove('on');return;}tag.style.left=((p.x*.5+.5)*innerWidth)+'px';tag.style.top=((-p.y*.5+.5)*innerHeight)+'px';tag.classList.add('on');};
 const pu0=PAD.update;PAD.update=(dt,c,t)=>{pu0(dt,c,t);tick(dt);};
 setTimeout(()=>{setMode('1');const b=document.querySelector('[data-wp=hg]');b&&b.onpointerdown();},60);
+
+{const st3=document.createElement('style');st3.textContent=`#dt{position:fixed;left:0;right:0;top:calc(6px + env(safe-area-inset-top));z-index:30;display:flex;justify-content:center;gap:5px;font-family:-apple-system,"Hiragino Sans",sans-serif;pointer-events:none}
+ #dt .t{pointer-events:auto;padding:6px 11px;border-radius:15px;background:rgba(16,18,23,.7);border:1.5px solid rgba(255,255,255,.22);color:#cfd3da;font-size:12.5px;font-weight:700;white-space:nowrap}
+ #dt .t.on{background:#f0b23a;border-color:#f0b23a;color:#1a1300}
+ #dt .q{pointer-events:auto;width:28px;height:28px;border-radius:50%;background:rgba(16,18,23,.7);border:1.5px solid rgba(255,255,255,.3);color:#fff;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center}
+ #doorpop{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;font-family:-apple-system,"Hiragino Sans",sans-serif}
+ #doorpop.on{display:flex}#doorpop .c{width:min(360px,92vw);max-height:84vh;overflow:auto;background:#1b1e25;border:1px solid #3a3f4b;border-radius:14px;padding:14px 16px;color:#e6e8ec;font-size:13px;line-height:1.6}
+ #doorpop h3{margin:0 0 6px;font-size:15px}#doorpop ol{margin:4px 0 8px;padding-left:20px}#doorpop .x{margin-top:8px;text-align:center;padding:8px;border-radius:10px;background:#f0b23a;color:#1a1300;font-weight:700}`;document.head.appendChild(st3);
+ let DM='1';const TB={1:'1 今まで',2:'2 覗いたまま',3:'3 開けっぱなし'};
+ const dtb=document.createElement('div');dtb.id='dt';dtb.innerHTML=Object.entries(TB).map(([k,n])=>`<div class="t" data-k="${k}">${n}</div>`).join('')+'<div class="q">?</div>';document.body.appendChild(dtb);
+ const dp=document.createElement('div');dp.id='doorpop';dp.innerHTML=`<div class="c"><h3>ドアの覗き・開け閉め</h3><ol>
+ <li><b>1 今まで</b>: ドアをタップ＝覗く（約 5 秒。画面を押さえている間は覗いたまま）。押し込む＝開ける。開けたドアは 3.5 秒たって離れると自動で閉まる</li>
+ <li><b>2 覗いたまま</b>: ドアをタップ＝覗く。もう一度タップするまで覗いたまま（ドラッグで見回す）</li>
+ <li><b>3 開けっぱなし</b>: 2 と同じ覗き方。開けたドアは閉まらない。開いているドアをタップ＝閉まる（すぐそばにいるときは離れてから）</li></ol>
+ <h3>3 案で同じこと</h3><ol><li>タップできる範囲にあるもの（倒れた敵・ドア）は淡く点滅する</li><li>倒れた敵をタップ＝担ぐ（押し込むと通り過ぎる）</li><li>遠くからタップしても何もしない</li></ol>
+ <p>3 の閉める動き（手で閉める）はまだ作っていないので、ドアだけが閉まります。</p><div class="x">とじる</div></div>`;document.body.appendChild(dp);
+ const setDM=k=>{DM=k;dtb.querySelectorAll('.t').forEach(t=>t.classList.toggle('on',t.dataset.k===k));};
+ dtb.querySelectorAll('.t').forEach(t=>t.addEventListener('pointerdown',e=>{e.stopPropagation();setDM(t.dataset.k);}));
+ dtb.querySelector('.q').addEventListener('pointerdown',e=>{e.stopPropagation();dp.classList.add('on');});
+ dp.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target===dp||e.target.classList.contains('x'))dp.classList.remove('on');});
+ const opF=l=>(ACT.opts||[]).find(o=>o[0]===l);
+ const start=A=>{if(!A||ACT.on)return;if(F)needUp=true;ACT.start(A);};
+ // ---- タップできる範囲 ----
+ const downedOK=e=>(e.st||'')==='down'&&e.down>=1&&(()=>{const p=e.pel.getWorldPosition(new V());return Math.hypot(p.x-TPS.pos.x,p.z-TPS.pos.z)<=1.5;})();
+ const doorPeekOK=dr=>{if(dr.busy||dr.ang||ACT.carry)return false;const l=D.doorL(dr,[TPS.pos.x,TPS.pos.z]);return l[1]<-.2&&l[1]>-1.6&&Math.abs(l[0])<.6;};
+ const doorCloseOK=dr=>DM==='3'&&!dr.busy&&!!dr.ang&&!dr.closeReq&&Math.hypot(TPS.pos.x-dr.x,TPS.pos.z-dr.z)<=3.0;
+ const doorPts=dr=>{const p=[];dr.hinge.updateMatrixWorld(true);for(const yy of[.3,.7,1.1])for(const f of[.2,.5,.8])p.push(dr.hinge.localToWorld(new V(-.6*f,yy,0)));return p;};
+ // ---- 淡く点滅（ものの色を少し光らせる。ほかのものと色を共有しないよう、初めて光らせるときに色を写す） ----
+ const glow=new Map();const own=o=>{if(o.__own)return;o.traverse(m=>{if(m.isMesh&&m.material&&m.material.emissive){m.material=m.material.clone();}});o.__own=1;};
+ const setGlow=(o,w)=>{o.traverse(m=>{if(m.isMesh&&m.material&&m.material.emissive){m.material.emissive.setRGB(1,.82,.5);m.material.emissiveIntensity=w;}});};
+ let gt=0;const glowTick=dt=>{gt+=dt;const want=new Set();if(!ACT.on){for(const e of TPS.enemies)if(downedOK(e))want.add(e.g);for(const dr of TPS.doors)if(doorPeekOK(dr)||doorCloseOK(dr))want.add(dr.hinge);if(window.__glowMore)for(const o of window.__glowMore())want.add(o);}
+  for(const o of want)if(!glow.has(o)){own(o);glow.set(o,0);}
+  const pulse=.16+.12*Math.sin(gt*4.2);/* 淡く点滅（0.04〜0.28、約 1.5 秒で 1 回） */
+  for(const[o,w]of glow){const tw=want.has(o)?pulse:0;const nw=w+(tw-w)*(1-Math.exp(-dt*(want.has(o)?14:6)));glow.set(o,nw);setGlow(o,nw);if(!want.has(o)&&nw<.003){setGlow(o,0);glow.delete(o);}}};
+ // ---- 押し込み: 倒れた敵＝通り過ぎる、ドア＝開ける ----
+ const pa={t:0};
+ HK.tick=(dt,cur)=>{const L=(ACT.opts||[]).map(o=>o[0]);if(L.includes('絞める')||L.includes('投げる'))return false;
+  if(L.includes('担ぐ')&&!L.includes('開ける')){pa.t=0;return true;}
+  if(L.includes('開ける')){const pushing=F&&!needUp&&!G.hold&&PAD.m>.3;if(pushing){pa.t+=dt;if(pa.t>.15){pa.t=0;start(opF('開ける')[1]());}}else pa.t=0;return true;}
+  return false;};
+ // ---- タップ: 倒れた敵＝担ぐ、ドア＝覗く、（3）開いたドア＝閉める ----
+ HK.tap=(x,y,sd)=>{for(const e of TPS.enemies){if(!downedOK(e))continue;const d=dpt([e.head,e.ch,e.pel,e.kL,e.kR].map(o=>o.getWorldPosition(new V())),x,y);if(d<64&&d<sd){start(D.lift(e));return true;}}
+  for(const dr of TPS.doors){const ok=doorPeekOK(dr),cl=doorCloseOK(dr);if(!ok&&!cl)continue;if(dpt(doorPts(dr),x,y)<64){if(ok)start(D.peek(dr));else{dr.closeReq=1;}return true;}}
+  return false;};
+ // ---- 覗いている間（2・3）: もう一度タップするまで覗いたまま。覗いている間のタップを拾う（ドラッグは見回し） ----
+ let pk=null;
+ addEventListener('pointerdown',e=>{if(!(ACT.on&&ACT.on.clip==='g_peek')||isUI(e.target))return;pk={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),mx:0};},true);
+ addEventListener('pointermove',e=>{if(pk&&e.pointerId===pk.id)pk.mx=Math.max(pk.mx,Math.hypot(e.clientX-pk.x,e.clientY-pk.y));},true);
+ addEventListener('pointerup',e=>{if(!pk||e.pointerId!==pk.id)return;const tap=pk.mx<14&&performance.now()-pk.t<1000;pk=null;if(tap&&ACT.on&&ACT.on.clip==='g_peek')ACT.on.rel=1;},true);
+ const pu9=PAD.update;PAD.update=(dt,c,t)=>{pu9(dt,c,t);glowTick(dt);
+  const A=ACT.on;if(A&&A.clip==='g_peek'&&DM!=='1'&&!A.rel&&mt>2.6)mt=2.6;/* 少し開けて覗いたまま（2.0〜3.6 秒がドアの開いている間） */
+  for(const dr of TPS.doors){if(!dr.ang||dr.busy)continue;
+   if(DM==='3'&&!dr.closeReq&&!dr.closing)dr.openT=0;/* 開けっぱなし */
+   if(dr.closeReq){dr.openT=Math.max(dr.openT||0,3.6);if(!dr.ang)dr.closeReq=0;}}
+  for(const dr of TPS.doors)if(!dr.ang)dr.closeReq=0;};
+ // はじめ: ドアの前（取っ手の側）。後ろに倒れた敵が 1 人
+ setTimeout(()=>{const e=TPS.enemies[0];e.down=1e-6;e.st='down';e.col.h=.12;e.fallYaw=Math.PI;TPS.pos.set(-2,0,-14.6);PAD.H=PAD.C=PAD.Y=PAD.tgt=Math.PI;__camC.yaw=0;setDM('2');},120);
+ window.__door={setDM,get dm(){return DM},get glow(){return [...glow.values()].map(v=>+v.toFixed(3))},doorPts:i=>doorPts(TPS.doors[i]).map(p=>sp(p))};
+}
+
+{const st4=document.createElement('style');st4.textContent=`#dt{display:none!important}
+ #pt{position:fixed;left:0;right:0;top:calc(6px + env(safe-area-inset-top));z-index:30;display:flex;justify-content:center;gap:5px;font-family:-apple-system,"Hiragino Sans",sans-serif;pointer-events:none}
+ #pt .t{pointer-events:auto;padding:6px 12px;border-radius:15px;background:rgba(16,18,23,.7);border:1.5px solid rgba(255,255,255,.22);color:#cfd3da;font-size:12.5px;font-weight:700;white-space:nowrap}
+ #pt .t.on{background:#f0b23a;border-color:#f0b23a;color:#1a1300}
+ #pt .q{pointer-events:auto;width:28px;height:28px;border-radius:50%;background:rgba(16,18,23,.7);border:1.5px solid rgba(255,255,255,.3);color:#fff;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center}
+ #peekpop{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;font-family:-apple-system,"Hiragino Sans",sans-serif}
+ #peekpop.on{display:flex}#peekpop .c{width:min(360px,92vw);max-height:84vh;overflow:auto;background:#1b1e25;border:1px solid #3a3f4b;border-radius:14px;padding:14px 16px;color:#e6e8ec;font-size:13px;line-height:1.6}
+ #peekpop h3{margin:0 0 6px;font-size:15px}#peekpop ol{margin:4px 0 8px;padding-left:20px}#peekpop .x{margin-top:8px;text-align:center;padding:8px;border-radius:10px;background:#f0b23a;color:#1a1300;font-weight:700}`;document.head.appendChild(st4);
+ let PM='A';const ptb=document.createElement('div');ptb.id='pt';ptb.innerHTML='<div class="t" data-k="A">A 上へはらう</div><div class="t" data-k="B">B 倒す</div><div class="q">?</div>';document.body.appendChild(ptb);
+ const pp=document.createElement('div');pp.id='peekpop';pp.innerHTML=`<div class="c"><h3>覗いている途中から開けて入る</h3><ol>
+ <li><b>A 上へはらう</b>: 見回しはドラッグ。上へ大きくはらう＝そのまま開けて入る。下へはらう・タップ＝やめて戻る</li>
+ <li><b>B 倒す</b>: 見回しは自動（ゆっくり左右を見る）。指はスティック。上（ドアの方）へ倒す＝そのまま開けて入る。下（手前）へ倒す・タップ＝やめて戻る</li></ol>
+ <h3>同じこと</h3><ol><li>ドアをタップ＝覗く（覗いたまま待つ）、押し込む＝開ける</li><li>タップできる範囲のもの（ドア・倒れた敵）は淡く点滅</li></ol><div class="x">とじる</div></div>`;document.body.appendChild(pp);
+ const setPM=k=>{PM=k;ptb.querySelectorAll('.t').forEach(t=>t.classList.toggle('on',t.dataset.k===k));};
+ ptb.querySelectorAll('.t').forEach(t=>t.addEventListener('pointerdown',e=>{e.stopPropagation();setPM(t.dataset.k);}));
+ ptb.querySelector('.q').addEventListener('pointerdown',e=>{e.stopPropagation();pp.classList.add('on');});
+ pp.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target===pp||e.target.classList.contains('x'))pp.classList.remove('on');});
+ const ssm=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x);};
+ const peeking=()=>ACT.on&&ACT.on.clip==='g_peek'&&!ACT.on.rel;
+ // 覗いている途中から開ける: 覗く行動を終わりの処理なしで降ろし（ドアを閉じた形に戻さない）、開ける行動を今の姿勢からつなぐ
+ let cs=null;
+ const peekToOpen=()=>{const A=ACT.on;if(!A||A.clip!=='g_peek')return;let dr=null,bd=9;for(const d of TPS.doors){const k=Math.hypot(d.x-TPS.pos.x,d.z-TPS.pos.z);if(k<bd){bd=k;dr=d;}}if(!dr)return;
+  const a0=dr.hinge.rotation.y-dr.ry;cs={p:camera.position.clone(),q:camera.quaternion.clone(),t:0};dr.busy=0;ACT.on=null;
+  const B2=D.openD(dr);const af=B2.after;B2.after=(t,P)=>{af(t,P);const k=ssm(t/.45);dr.ang=a0*(1-k)+dr.ang*k;dr.hinge.rotation.y=dr.ry+dr.ang;};B2.Ta=.35;ACT.start(B2);};
+ /* 混ぜたカメラを次のフレームのいつものカメラの計算に使わないよう、計算の前に混ぜる前の位置へ戻す（戻さないと、いつものカメラのなめらかな追従と食い合って 1 フレームおきに揺れた） */
+ {const rig9=window.camRig;window.camRig=dt=>{if(cs&&cs.raw){camera.position.copy(cs.raw.p);camera.quaternion.copy(cs.raw.q);}rig9(dt);if(!cs)return;cs.raw={p:camera.position.clone(),q:camera.quaternion.clone()};cs.t+=dt;const w=1-ssm(cs.t/.6);if(w<=0){cs=null;return;}camera.position.lerp(cs.p,w);camera.quaternion.slerp(cs.q,w);};}
+ // 指（覗いている間）
+ let f9=null;
+ addEventListener('pointerdown',e=>{if(!peeking()||isUI(e.target))return;f9={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0,t:0};
+  if(PM==='B'){D.PK.d=null;fst.style.left=e.clientX+'px';fst.style.top=e.clientY+'px';fst.classList.add('on');kn.style.transform='';}},true);
+ addEventListener('pointermove',e=>{if(!f9||e.pointerId!==f9.id)return;f9.dx=e.clientX-f9.x;f9.dy=e.clientY-f9.y;
+  if(PM==='B'){D.PK.d=null;const d=Math.hypot(f9.dx,f9.dy),k=d>50?50/d:1;kn.style.transform=`translate(${f9.dx*k}px,${f9.dy*k}px)`;}},true);
+ addEventListener('pointerup',e=>{if(!f9||e.pointerId!==f9.id)return;const{dx,dy}=f9;f9=null;fst.classList.remove('on');if(!peeking())return;
+  if(PM==='A'){if(dy<-90&&Math.abs(dy)>1.5*Math.abs(dx))peekToOpen();else if(dy>90&&Math.abs(dy)>1.5*Math.abs(dx))ACT.on.rel=1;}},true);
+ // B: 倒している間、上へ 0.15 秒で開けて入る、下へでやめる。見回しは自動
+ let pt9=0,hold9=0;const pu8=PAD.update;PAD.update=(dt,c,t)=>{pu8(dt,c,t);pt9+=dt;
+  if(PM==='B'&&peeking()){if(mt>2.0){D.PK.yaw=.55*Math.sin((pt9)*.9);D.PK.pit=-.05;}
+   if(f9){const d=Math.hypot(f9.dx,f9.dy);if(d>25&&-f9.dy>1.2*Math.abs(f9.dx)){hold9+=dt;if(hold9>.15){hold9=0;f9=null;fst.classList.remove('on');peekToOpen();}}else if(d>25&&f9.dy>1.2*Math.abs(f9.dx)){hold9=0;ACT.on.rel=1;}else hold9=0;}}};
+ setTimeout(()=>setPM('A'),150);
+ window.__peek={setPM,get pm(){return PM},open:peekToOpen};
+}
+
+{const st5=document.createElement('style');st5.textContent='#dt,#pt,#doorpop,#peekpop{display:none!important}';document.head.appendChild(st5);
+ const ests=e=>e.st||(e.down?'down':'stand');
+ const rectD=b=>{const px=TPS.pos.x,pz=TPS.pos.z;const dx=Math.max(b.x0-px,0,px-b.x1),dz=Math.max(b.z0-pz,0,pz-b.z1);return Math.hypot(dx,dz);};
+ // 段の見た目の部品（当たりの箱と同じ位置・高さの箱）を探しておく
+ const stepMesh=b=>{if(b.__m!==undefined)return b.__m;const cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2;b.__m=null;for(const o of scene.children){if(o.isMesh&&o.geometry&&o.geometry.type==='BoxGeometry'&&Math.abs(o.position.x-cx)<.02&&Math.abs(o.position.z-cz)<.02&&Math.abs(o.position.y-b.h/2)<.02){b.__m=o;break;}}return b.__m;};
+ const crateOf=b=>TPS.crates.find(c=>Math.abs(c.g.position.x-(b.x0+b.x1)/2)<.02&&Math.abs(c.g.position.z-(b.z0+b.z1)/2)<.02);
+ window.__glowMore=()=>{const out=[];if(ACT.on)return out;
+  if(!ACT.carry)for(const e of TPS.enemies){if(ests(e)!=='stand')continue;if(Math.hypot(e.g.position.x-TPS.pos.x,e.g.position.z-TPS.pos.z)<=1.25)out.push(e.g);}
+  for(const dr of TPS.doors){if(dr.busy||dr.ang||ACT.carry)continue;const l=D.doorL(dr,[TPS.pos.x,TPS.pos.z]);if(Math.abs(l[0])<.6&&Math.abs(l[1])<=1.3&&Math.abs(l[1])>.15)out.push(dr.hinge);}
+  for(const b of TPS.boxes){if(b.enemy||b.door)continue;if(b.crate){const cr=crateOf(b);if(!cr)continue;
+    if(ACT.carry){if(!cr.used&&Math.hypot(cr.g.position.x-TPS.pos.x,cr.g.position.z-TPS.pos.z)<=1.3)out.push(cr.g);}
+    else if(rectD(b)<=.9)out.push(cr.g);continue;}
+   if(ACT.carry||b.h<.25||b.h>.6||Math.min(b.x1-b.x0,b.z1-b.z0)>.62)continue;if(rectD(b)<=.9){const m=stepMesh(b);if(m)out.push(m);}}
+  return out;};
+ setTimeout(()=>{window.__peek&&__peek.setPM('B');},200);
+}
 
 window.__trig={get cam(){return camera},scr:i=>sp(TPS.enemies[i].ch.getWorldPosition(new V())),self:()=>sp(B.chest.getWorldPosition(new V())),get mode(){return MODE},setMode,get cur(){return cur&&cur.lb},get me(){return meOn},get hold(){return !!G.hold},get lock(){return AA.lock?TPS.enemies.indexOf(AA.lock):-1}};
 }
