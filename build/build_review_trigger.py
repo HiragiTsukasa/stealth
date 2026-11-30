@@ -628,7 +628,7 @@ FIRE=r"""
  let WK='hg';const ammo={hg:8,rf:30,sr:5};
  const ft=document.createElement('div');ft.id='ft';ft.innerHTML=Object.entries(W).map(([k,o])=>`<div class="t" data-k="${k}">${o.n}</div>`).join('')+'<div class="q">?</div>';document.body.appendChild(ft);
  const fp=document.createElement('div');fp.id='fpop';fp.innerHTML=`<div class="c"><h3>撃ち方</h3><ol><li>敵をタップ＝構える（レティクルが出る）</li><li>レティクルをタップ＝撃つ。ほかの敵をタップ＝狙いを移す</li><li>狙撃銃: レティクルをダブルタップ＝スコープ</li></ol>
- <h3>スコープ</h3><ol><li>ドラッグ＝十字を動かす</li><li>タップ＝撃つ</li><li>長押し＝息を止める（下のゲージが減る）。離すとすぐ撃つ</li><li>下へはらう＝やめる</li></ol>
+ <h3>スコープ</h3><ol><li>ドラッグ＝十字を動かす</li><li>タップ＝撃つ</li><li>指を 0.2 秒止める＝息を止める（下のゲージが減る）。息を止めたままドラッグで照準できる。離すとすぐ撃つ</li><li>下へはらう＝やめる</li></ol>
  <h3>そのほか</h3><ol><li>揺れは 立ち ＞ しゃがみ ＞ 伏せ（自分をタップで姿勢）。歩いたあとは少し大きい</li><li>弾が尽きるとリロード（白い点が残りの弾）</li><li>上のタブは確かめ用の武器の切り替え。右下の ↺ で敵が立ち上がる</li><li>狙撃銃の見た目は、今は小銃で代用</li></ol><div class="x">とじる</div></div>`;document.body.appendChild(fp);
  ft.querySelector('.q').addEventListener('pointerdown',e=>{e.stopPropagation();fp.classList.add('on');});fp.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target===fp||e.target.classList.contains('x'))fp.classList.remove('on');});
  const ssm=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x);};
@@ -666,9 +666,10 @@ FIRE=r"""
  HK.etap=e=>{if(SC.on||reloading)return true;if(aimed()&&AA.lock===e){retTap();return true;}TGT=e;raise(e);lowerIn(3);return true;};
  HK.tap=(x,y,sd)=>{if(SC.on)return true;if(aimed()&&AA.lock){const r=retXY();if(r&&Math.hypot(r[0]-x,r[1]-y)<56){retTap();return true;}}return false;};
  // ---- スコープ中の指: ドラッグ＝十字、タップ＝撃つ、長押し＝息止め → 離すと撃つ、下へはらう＝やめる ----
- addEventListener('pointerdown',e=>{if(!SC.on||isUI(e.target))return;SC.f={id:e.pointerId,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,t:performance.now(),mv:0,hold:0};},true);
+ addEventListener('pointerdown',e=>{if(!SC.on||isUI(e.target))return;const n=performance.now();SC.f={id:e.pointerId,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,t:n,still:n,mv:0,hold:0};},true);
  addEventListener('pointermove',e=>{const f=SC.f;if(!f||e.pointerId!==f.id)return;const dx=e.clientX-f.lx,dy=e.clientY-f.ly;f.lx=e.clientX;f.ly=e.clientY;f.mv=Math.max(f.mv,Math.hypot(e.clientX-f.x,e.clientY-f.y));
-  if(f.mv>=15&&!f.hold){const k=.0006;SC.yaw-=dx*k;SC.pit=Math.max(-.5,Math.min(.5,SC.pit-dy*k));}},true);
+  if(Math.hypot(dx,dy)>1.5)f.still=performance.now();/* 指が止まっている時間を数え直す */
+  if(f.mv>=15||f.hold){const k=.0006;SC.yaw-=dx*k;SC.pit=Math.max(-.5,Math.min(.5,SC.pit-dy*k));}/* 息を止めている間もドラッグで照準できる（揺れを減らすだけ） */},true);
  addEventListener('pointerup',e=>{const f=SC.f;if(!f||e.pointerId!==f.id)return;SC.f=null;const wasHold=f.hold;SC.hold=0;if(!SC.on)return;const ty=e.clientY-f.y,tx=e.clientX-f.x;
   if(ty>120&&ty>1.5*Math.abs(tx)){exitScope();return;}
   if(wasHold){fireOne();return;}
@@ -692,7 +693,7 @@ FIRE=r"""
  const pu4=PAD.update;PAD.update=(dt,c,t)=>{if(SC.on){PAD.sx=PAD.sy=PAD.m=0;SR=0;}pu4(dt,c,t);
   mvK=PAD.m>.3&&!SC.on?1:Math.max(0,mvK-dt/1.0);
   if(TGT&&(TGT.down||TGT.st==='gone'||!aimed()))TGT=null;if(TGT&&aimed()){if(AA.lock!==TGT){AA.lock=TGT;AA.t=0;}AA.lost=0;}
-  if(SC.on){SC.t+=dt;const f=SC.f;if(f&&!f.hold&&f.mv<15&&performance.now()-f.t>200&&SC.breath>0&&!SC.gasp)f.hold=1;
+  if(SC.on){SC.t+=dt;const f=SC.f;if(f&&!f.hold&&performance.now()-f.still>200&&SC.breath>0&&!SC.gasp)f.hold=1;/* 指を 0.2 秒止めたら息止め（押してすぐでも、ドラッグの途中でも） */
    SC.hold=f&&f.hold?1:0;if(SC.hold){SC.breath=Math.max(0,SC.breath-dt/3);if(SC.breath<=0){SC.gasp=2;f.hold=0;}}else SC.breath=Math.min(1,SC.breath+dt/4);
    SC.calm=Math.min(1,Math.max(0,SC.calm+(SC.hold?1:-1)*dt/.3));PAD.Y=PAD.C=PAD.H=PAD.tgt=SC.yaw;PAD.vY=PAD.vC=PAD.vH=0;window.HEADING=SC.yaw;}
   if(SC.gasp>0)SC.gasp=Math.max(0,SC.gasp-dt);};
