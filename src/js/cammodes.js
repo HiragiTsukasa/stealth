@@ -56,9 +56,12 @@ window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back
    // 角で構える間（角へ出る caturn・構える caim）は「角で構える向き」（CA.yaw0+CA.off）でカメラを置く（2026-11-30 壁際の決まった確かめ tests/wall_weapons.py で見つけた）。
    //   銃の向きを使うと、角へ出る途中の 銃を壁と反対の前下へ向けたローレディにつられて、カメラが壁の外へ最大 3m 回り込んでから戻っていた
    const CAI=!!(window.CA&&CA.on&&aiming&&CA.yaw0!=null);
+   // 角で構える間のカメラの基準の位置 PC: キャラの今の位置ではなく、角で構えて落ち着く位置（銃が壁に入らないためのずらし CA.pushE を除いた CA.pos）。
+   //   キャラは構えたあと 銃が壁に入らないよう一歩外へ出て、狙いが壁から離れると角へ戻る（縁に手を当てる）。今の位置を基準にすると カメラもそれに付いて 1.2m 行き来していた（2026-11-30）
+   const PC=CAI&&CA.pos?{x:CA.pos[0]-CA.e[0]*(CA.pushE||0),z:CA.pos[1]-CA.e[1]*(CA.pushE||0)}:P;
    C.ar=aiming?(C.ar||0)+dt:0;{const LK=window.AA&&AA.lock&&aiming&&!(window.CA&&CA.on);const w=(LK||CAI)?0:C.ar<.15?0:C.ar>.5?1:(u=>u*u*(3-2*u))((C.ar-.15)/.35);if(w<1){const hy=Math.hypot(dir.x,dir.z);let yw=hy>.5?Math.atan2(dir.x,dir.z):(window.HEADING||0);
     if(LK){const tp=AA.lock.ch.localToWorld(new THREE.Vector3(0,.08,0));yw=Math.atan2(tp.x-mz.x,tp.z-mz.z);}
-    if(CAI){yw=CA.yaw0+(CA.off||0);if(window.AA&&AA.lock){const tp=AA.lock.ch.localToWorld(new THREE.Vector3(0,.08,0));yw=Math.atan2(tp.x-P.x,tp.z-P.z);}}/* 敵に照準を合わせているときは 角へ出る途中から 敵の方向で置く（構え終わってから敵の方へ回ると、カメラが 2 回動いた） */
+    if(CAI){yw=CA.yaw0+(CA.off||0);if(window.AA&&AA.lock){const tp=AA.lock.ch.localToWorld(new THREE.Vector3(0,.08,0));yw=Math.atan2(tp.x-PC.x,tp.z-PC.z);}}/* 敵に照準を合わせているときは 角へ出る途中から 敵の方向で置く（構え終わってから敵の方へ回ると、カメラが 2 回動いた） */
     let pt=0;const L=window.AA&&AA.lock;if(L&&aiming){const tp=L.ch.localToWorld(new THREE.Vector3(0,.08,0));pt=Math.atan2(tp.y-mz.y,Math.hypot(tp.x-mz.x,tp.z-mz.z));}else if(!aiming&&C.ip!=null)pt=C.ip;
     const it=new THREE.Vector3(Math.sin(yw)*Math.cos(pt),Math.sin(pt),Math.cos(yw)*Math.cos(pt));dir.multiplyScalar(w).addScaledVector(it,1-w).normalize();}
     if(aiming)C.ip=Math.asin(Math.max(-1,Math.min(1,dir.y)));}
@@ -69,7 +72,7 @@ window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back
    // 構えのカメラの位置（案は AIMCAM、選んでいるのは AIMCAMSEL）。角で構えて逆側（壁が右）のときは左肩越し
    // 後ろが壁などでふさがるときは、体の方へまっすぐ寄せる前に、ほかの位置（少し上・中寄り → 頭の真上寄り → 近め高め → 反対の肩）を順に試し、
    // 「さえぎられない」かつ「レティクルのまわり（狙う先の 6° 以内）に体がかぶらない」最初の位置を使う（以前はまっすぐ寄せて、カメラが体の中に入り画面が体で埋まった）
-   const ac=AIMCAM[AIMCAMSEL]||AIMCAM.A,sg=(window.CA&&CA.on&&!CA.nat)?-1:1;const O=new THREE.Vector3(P.x,mzC.y,P.z);
+   const ac=AIMCAM[AIMCAMSEL]||AIMCAM.A,sg=(window.CA&&CA.on&&!CA.nat)?-1:1;const O=new THREE.Vector3(PC.x,mzC.y,PC.z);
    const sph=[['head',.17],['neck',.1],['chest',.21],['pelvis',.19]].map(([n,r])=>[B[n].getWorldPosition(new THREE.Vector3()),r]);
    const clear=pp=>{const d=ap.clone().sub(pp).normalize();for(const[c,r]of sph){const v=c.clone().sub(pp);const t=v.dot(d);if(t<=.05)return false;const perp=v.clone().addScaledVector(d,-t).length();if(Math.atan2(perp,t)<Math.atan2(r,t)+6*Math.PI/180)return false;}return true;};
    const at=c=>O.clone().addScaledVector(dir,-c[0]).addScaledVector(rt,c[1]*sg).add(new THREE.Vector3(0,c[2],0));
@@ -79,15 +82,14 @@ window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back
    // 一度選んだ置き場所は、さえぎられず 体のかぶりも少しの余裕（6° → 3°）で大丈夫な間は使い続ける（2026-11-30: 構えて腕や頭が少し動くと判定が境目で入れ替わり、
    //   構え終わってからカメラが 0.85m 動いていた。tests/wall_weapons.py で見つけた）
    const clearL=pp=>{const d=ap.clone().sub(pp).normalize();for(const[c,r]of sph){const v=c.clone().sub(pp);const t=v.dot(d);if(t<=.05)return false;const perp=v.clone().addScaledVector(d,-t).length();if(Math.atan2(perp,t)<Math.atan2(r,t)+3*Math.PI/180)return false;}return true;};
-   // 角で構える間はさらに: 選んだ置き場所は 壁にさえぎられない限り（体のかぶりは見ない）使い続ける。体の方へ寄せている状態から 肩越しへ戻すのは 0.6 秒続けて使えるようになってから
-   // 角で構え始めは、キャラが角の位置に着き、銃が壁に入らないためのずらし（CA.pushE）が 0.35 秒止まるまで 置き場所を決めない（2026-11-30: 決める前の位置では肩越しがふさがって頭の後ろへ寄り、
-   //   ずれ終わってから肩越しへ回る、と 1.6m 動いていた）。その間カメラは前の位置で止めておき（thumb.js の cs）、決まったら 1 回だけなめらかに移る。長くても 2.5 秒で決める
-   if(CAI&&!C.caSet){C.caHT=(C.caHT||0)+dt;if((PAD.band==='caim'&&(CA.pushT||0)>.35&&Math.hypot(P.x-CA.pos[0],P.z-CA.pos[1])<.06)||C.caHT>2.5)C.caSet=true;}
+   // 角で構える間はさらに: 選んだ置き場所は 壁にさえぎられない限り（体のかぶりは見ない）使い続ける
+   // 角で構え始めは、キャラが角の構える位置に着くまで 置き場所を決めない（2026-11-30: 決める前は 頭の後ろへ寄ってから肩越しへ回る、と 2 回動いていた）。
+   //   その間カメラは前の位置で止めておき（thumb.js の cs）、決まったら 1 回だけなめらかに移る。長くても 2.5 秒で決める。基準は落ち着く位置 PC なので、そのあと キャラが一歩出て戻ってもカメラは動かない
+   if(CAI&&!C.caSet){C.caHT=(C.caHT||0)+dt;if((PAD.band==='caim'&&Math.hypot(P.x-PC.x,P.z-PC.z)<.06)||C.caHT>2.5)C.caSet=true;}
    C.caHold=CAI&&!C.caSet;if(C.caHold){C.lastPick=null;C.pullPick=null;C.acc=null;C.acv=null;C.ap=null;}
-   let pick=null,best=null,bestF=-1;if(C.lastPick){const pp=at(C.lastPick);if(camOccF(pp,P,mz.y-.15)>=1&&(CAI||clearL(pp)))pick=C.lastPick;}
-   if(!pick&&CAI&&C.pullPick){let ok=null;for(const c of cands){for(let ex=0;ex<=.4;ex+=.1){const cc=[c[0],c[1]+(c[1]>=0?ex:-ex),c[2]];const pp=at(cc);if(camOccF(pp,P,mz.y-.15)>=1&&clear(pp)){ok=cc;break;}}if(ok)break;}
-    C.clrT=ok?(C.clrT||0)+dt:0;if(!(ok&&C.clrT>.6)){pick=null;best=C.pullPick;bestF=camOccF(at(best),P,mz.y-.15);}else{pick=ok;C.pullPick=null;C.clrT=0;}}
-   if(!pick&&!best)for(const c of cands){for(let ex=0;ex<=.4;ex+=.1){const cc=[c[0],c[1]+(c[1]>=0?ex:-ex),c[2]];const pp=at(cc),f=camOccF(pp,P,mz.y-.15);if(f>=1&&clear(pp)){pick=cc;break;}if(f>bestF){bestF=f;best=cc;}}if(pick)break;}
+   let pick=null,best=null,bestF=-1;if(C.lastPick){const pp=at(C.lastPick);if(camOccF(pp,PC,mz.y-.15)>=1&&(CAI||clearL(pp)))pick=C.lastPick;}
+   if(!pick&&CAI&&C.pullPick){best=C.pullPick;bestF=camOccF(at(best),PC,mz.y-.15);}/* 体の方へ寄せると決めたら 角で構えている間は寄せたまま（キャラが一歩出て戻る間に 肩越しへ回って戻らない） */
+   if(!pick&&!best)for(const c of cands){for(let ex=0;ex<=.4;ex+=.1){const cc=[c[0],c[1]+(c[1]>=0?ex:-ex),c[2]];const pp=at(cc),f=camOccF(pp,PC,mz.y-.15);if(f>=1&&clear(pp)){pick=cc;break;}if(f>bestF){bestF=f;best=cc;}}if(pick)break;}
    // どこもふさがるときは一番ましな位置で、体から 0.9m より近づけない
    C.lastPick=pick;if(!pick&&CAI)C.pullPick=best;if(!CAI)C.pullPick=null;let pull=1;if(!pick){pick=best;const L=at(pick).distanceTo(O);pull=Math.max(Math.min(1,.9/L),bestF-.1/L);}
    // 位置の切り替えはばねでなめらかに
