@@ -3776,9 +3776,9 @@ setTimeout(()=>{setMode('1');const b=document.querySelector('[data-wp=hg]');b&&b
  const sd0=TPS.shotDir;TPS.shotDir=o=>{if(SC.u>.5){const c=camera.position.clone().addScaledVector(dirNow(),60);return c.sub(o).normalize();}return sd0?sd0(o):null;};
  const fire=()=>{if(!SC.on||SC.shotT>=0)return;SC.shotT=0;PAD.firing=false;PAD.startFire();setTimeout(()=>{PAD.stopFire();},250);};
  // ---- カメラ: いつものカメラからスコープ（目の位置・視野 7°）へ 0.35 秒でなめらかに ----
- {const rig8=window.camRig;window.camRig=dt=>{rig8(dt);SC.u=Math.max(0,Math.min(1,SC.u+(SC.on?1:-1)*dt/.35));const w=ssm(SC.u);scv.style.opacity=ssm((SC.u-.55)/.45);fst.style.visibility=SC.u>.05?'hidden':'';/* スコープの間は指のスティックの輪を出さない */
+ {const rig8=window.camRig;window.camRig=dt=>{rig8(dt);SC.u=Math.max(0,Math.min(1,SC.u+(SC.on?1:-1)*dt/.35));const w=ssm(SC.u);scv.style.opacity=ssm((SC.u-.55)/.45);root.visible=SC.u<.7;/* スコープにほぼ入ったら自分の体は見せない（黒い枠が出てから） */fst.style.visibility=SC.u>.05?'hidden':'';/* スコープの間は指のスティックの輪を出さない */
    if(w<=0){if(camera.fov!==camera.__f0&&camera.__f0){camera.fov=camera.__f0;camera.updateProjectionMatrix();}return;}
-   if(!camera.__f0)camera.__f0=camera.fov;const f0=camera.fov;const o=eye(),d=dirNow();const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(o,o.clone().add(d),new V(0,1,0)));
+   if(!camera.__f0)camera.__f0=camera.fov;const f0=camera.fov;const d=dirNow();const o=eye().addScaledVector(new V(d.x,0,d.z).normalize(),.25);/* 顔の少し前（目の位置だと自分の頭の内側が映って真っ暗だった） */const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(o,o.clone().add(d),new V(0,1,0)));
    camera.position.lerp(o,w);camera.quaternion.slerp(q,w);camera.fov=f0+(7-f0)*w;camera.updateProjectionMatrix();};}
  // ---- 毎フレーム: 体を照準へ向ける、揺れの時間、撃ったあと戻る ----
  const pu6=PAD.update;PAD.update=(dt,c,t)=>{if(SC.on){PAD.sx=PAD.sy=PAD.m=0;}pu6(dt,c,t);
