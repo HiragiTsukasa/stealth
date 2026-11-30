@@ -715,6 +715,7 @@ s=re.sub(r"<title>[^<]*</title>","<title>撃ち方</title>",s,count=1)
 open('dist/review-fire.html','w').write(s);print('ok fire')
 # ---------- 各銃の FPS 視点（照準をのぞく）のプレビュー dist/review-ads.html（2026-11-30 Shuji「各銃でのfps視点も追加しよう。ハンドガンは二股のアイアンサイト、arは四角いドットサイト、srは現行。いずれもレティクルダブルタップで切り替え。切り替えはシームレスにカメラが銃による感じに」） ----------
 # 撃ち方のプレビュー（FIRE）の上に。確かめたいもの: 3 つの銃ののぞき方（タブは確かめ用の武器の切り替え）
+# 2026-11-30 Shuji（平らな絵の照準を見て）「なんでこんなんなの…？もっとちゃんと作ってよ」→ 拳銃・小銃は ゲームの銃のモデルを目の前に置いて立体で見せる（照準は立体、両手で持つ）。狙撃銃はスコープのまま
 #  - レティクルのダブルタップ＝のぞく（どの銃も）。1 回のタップ＝撃つ（ダブルタップか分かるまで 0.28 秒待つ）
 #  - 拳銃: 二股の照門と照星（視野 38°）、小銃: 四角いドットサイト（視野 26°）、狙撃銃: 今のスコープ（視野 7°）
 #  - 切り替え: 0.35 秒で、カメラが目の前（銃の後ろ）へ寄り、視野が狭まり、照準が下から持ち上がってくる。体は のぞき切る手前で見えなくする
@@ -724,13 +725,38 @@ RFSVG='<svg viewBox="0 0 400 400"><rect x="118" y="118" width="164" height="164"
 ADSB=FIRE
 for a1,b1 in [
  ("scp.innerHTML='<div class=\"ring\"></div><div class=\"h\"></div><div class=\"v\"></div><div class=\"g\"><b></b></div><div class=\"am\"></div>'",
-  "scp.innerHTML='<div class=\"s sr\"><div class=\"ring\"></div><div class=\"h\"></div><div class=\"v\"></div></div><div class=\"s hg\">"+HGSVG+"</div><div class=\"s rf\">"+RFSVG+"</div><div class=\"g\"><b></b></div><div class=\"am\"></div>'"),
- (" #rv{position:fixed;", " #scp .s{position:absolute;inset:0;display:none}#scp[data-w=sr] .s.sr,#scp[data-w=hg] .s.hg,#scp[data-w=rf] .s.rf{display:block}\n #scp .s svg{position:absolute;left:50%;top:50%;width:min(92vw,66vh);height:min(92vw,66vh);transform:translate(-50%,-50%)}\n #rv{position:fixed;"),
+  "scp.innerHTML='<div class=\"s sr\"><div class=\"ring\"></div><div class=\"h\"></div><div class=\"v\"></div></div><div class=\"s rf\"><i class=\"rdot\"></i></div><div class=\"g\"><b></b></div><div class=\"am\"></div>'"),
+ (" #rv{position:fixed;", " #scp .s{position:absolute;inset:0;display:none}#scp[data-w=sr] .s.sr,#scp[data-w=rf] .s.rf{display:block}\n #scp .rdot{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#ff3b30;box-shadow:0 0 4px 2px rgba(255,59,48,.55)}\n #rv{position:fixed;"),
  ("const sway=()=>{const k=.022*swayK()","const SWK={hg:.6,rf:.45,sr:1},ADSF={hg:38,rf:26,sr:7};const sway=()=>{const k=.022*(SWK[WK]||1)*swayK()"),
  ("const retTap=()=>{if(WK==='sr'){if(dt2){clearTimeout(dt2);dt2=null;enterScope();return;}dt2=setTimeout(()=>{dt2=null;fireOne();},window.__DTAP_MS||280);return;}fireOne();};",
   "const retTap=()=>{if(dt2){clearTimeout(dt2);dt2=null;enterScope();return;}dt2=setTimeout(()=>{dt2=null;fireOne();},window.__DTAP_MS||280);};/* どの銃も ダブルタップ＝のぞく */"),
- ("scp.style.opacity=ssm((SC.u-.55)/.45);","scp.dataset.w=WK;scp.style.opacity=WK==='sr'?ssm((SC.u-.55)/.45):ssm((SC.u-.25)/.6);{const lift=(1-ssm(SC.u))*55;scp.querySelectorAll('.s.hg,.s.rf').forEach(el=>el.style.transform=`translateY(${lift}%)`);}/* 照準が下から持ち上がってくる */"),
+ ("scp.style.opacity=ssm((SC.u-.55)/.45);","scp.dataset.w=WK;scp.style.opacity=WK==='sr'?ssm((SC.u-.55)/.45):ssm((SC.u-.75)/.25);vmUpd();"),
  ("camera.fov=f0+(7-f0)*w;","camera.fov=f0+((ADSF[WK]||7)-f0)*w;"),
+ ("window.__fire={","""// ---- 目の前の銃（拳銃・小銃）: ゲームの銃のモデルを写して、照準が目の高さに来るように構える。のぞくとき下から持ち上がる ----
+ if(!camera.parent)scene.add(camera);
+ let skin=null;B.handR.traverse(o=>{if(!skin&&o.isMesh&&o.material)skin=o.material;});
+ const hand=(g,p,sc,r)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.028,18,14),skin);m.position.set(...p);m.scale.set(...sc);if(r)m.rotation.set(...r);g.add(m);return m;};
+ const bx=(g,w,h,d,mat,p)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(...p);g.add(m);return m;};
+ const steelM=new THREE.MeshStandardMaterial({color:0x2e3034,metalness:.9,roughness:.32}),blackM=new THREE.MeshStandardMaterial({color:0x17181b,roughness:.6,metalness:.3}),whiteM=new THREE.MeshBasicMaterial({color:0xf2f2f2});
+ const glassM=new THREE.MeshPhysicalMaterial({color:0x9fd0ff,transparent:true,opacity:.14,roughness:.05,metalness:0,clearcoat:1,depthWrite:false});
+ const mkVM=(src,skip)=>{const g=new THREE.Group();for(const c of src.children){if(!c.isMesh||(skip&&skip(c)))continue;const m=c.clone();g.add(m);}return g;};
+ // 拳銃: 後ろの照準を二股に（白い点 2 つ）、前の照準に白い点。両手で握る
+ const VH=new THREE.Group(),vh=mkVM(HG,c=>Math.abs(c.position.y-.048)<.002&&Math.abs(c.position.z+.012)<.002);vh.rotation.y=Math.PI;VH.add(vh);
+ bx(vh,.0065,.009,.007,steelM,[.0062,.0475,-.012]);bx(vh,.0065,.009,.007,steelM,[-.0062,.0475,-.012]);
+ for(const x of[.0062,-.0062]){const d=new THREE.Mesh(new THREE.CircleGeometry(.0011,10),whiteM);d.position.set(x,.0495,-.0157);d.rotation.y=Math.PI;vh.add(d);}
+ {const d=new THREE.Mesh(new THREE.CircleGeometry(.0011,10),whiteM);d.position.set(0,.0495,.1536);d.rotation.y=Math.PI;vh.add(d);}
+ hand(vh,[-.016,-.052,-.006],[1.05,1.45,1.1],[.22,0,0]);hand(vh,[.017,-.06,.004],[1,1.3,1.15],[.22,0,0]);
+ VH.userData.base=[0,-.0515,-.312];
+ // 小銃: スコープを外して、四角いドットサイト（台座・枠・ガラス）を載せる。右手で握り、左手で前を支える
+ const VR=new THREE.Group(),vr=mkVM(RF,c=>c.position.y>.04&&c.position.z>.25&&c.position.z<.45);vr.rotation.y=Math.PI;VR.add(vr);
+ bx(vr,.03,.012,.034,blackM,[0,.047,.32]);bx(vr,.05,.007,.034,blackM,[0,.0985,.32]);bx(vr,.05,.007,.034,blackM,[0,.0525,.32]);bx(vr,.007,.053,.034,blackM,[.0215,.0755,.32]);bx(vr,.007,.053,.034,blackM,[-.0215,.0755,.32]);
+ {const gl=new THREE.Mesh(new THREE.PlaneGeometry(.036,.039),glassM);gl.position.set(0,.0755,.32);vr.add(gl);}
+ hand(vr,[-.01,-.075,.215],[1,1.4,1.1],[.35,0,0]);hand(vr,[.012,-.026,.6],[1.2,.9,1.4]);
+ VR.userData.base=[0,-.0755,.12];
+ [VH,VR].forEach(v=>{v.visible=false;camera.add(v);});
+ const vmUpd=()=>{const v=WK==='hg'?VH:WK==='rf'?VR:null;VH.visible=VR.visible=false;if(!v||SC.u<=.01)return;v.visible=true;const e=ssm(SC.u),b=v.userData.base;
+  v.position.set(b[0],b[1]-(1-e)*.16,b[2]-(1-e)*.04);v.rotation.set(-(1-e)*.35,0,0);camera.near=SC.u>.05?.02:.05;camera.updateProjectionMatrix();};
+ window.__fire={"""),
 ]:
     assert ADSB.count(a1)==1,a1[:60];ADSB=ADSB.replace(a1,b1)  # a は差し込む場所（__padTo();frame();）なので使わない
 ADSB=ADSB.replace("<h3>スコープ</h3>","<h3>のぞく（レティクルをダブルタップ）</h3><p>拳銃＝二股の照門と照星、小銃＝四角いドットサイト、狙撃銃＝スコープ</p>").replace("<li>狙撃銃: レティクルをダブルタップ＝スコープ</li>","<li>どの銃も: レティクルをダブルタップ＝のぞく（1 回なら撃つ）</li>")
