@@ -28,6 +28,12 @@ window.WALLFLOW=(()=>{
   await wait(600);lift();await wait(1500);if(my!==run)return;
   const s=THUMB.dbg.scr(4);if(s)await tap(s[0],s[1]);
   await until(()=>CA.on&&PAD.band==='caim',8000);if(o.onAim)o.onAim();
+  if(o.fire){/* 構えて 2.5 秒おいてから レティクルをタップして撃ち、倒れるまでくり返す */
+   await wait(2500);
+   for(let k=0;k<6&&on&&my===run;k++){
+    if(TPS.enemies[4].down>0)break;
+    const r=THUMB.dbg.retXY();if(!r)break;
+    await tap(r[0],r[1]);await wait(1200);}}
   await wait((o.hold||5)*1000);if(my!==run)return;
   PAD.md='low';PAD.firing=false;await wait(3000);if(my!==run)return;
   await push([-1,0],()=>!walled()&&!CA.on,5000);lift();await wait(800);};
