@@ -208,7 +208,11 @@ const QY=new THREE.Quaternion().setFromAxisAngle(new V(0,1,0),Math.PI);
 const LOFF={hg:new THREE.Matrix4().compose(new V(0,.0515,-.312),QY,new V(1,1,1)),rf:new THREE.Matrix4().compose(new V(0,.086,.09),QY,new V(1,1,1))};
 const GG={hg:HG,rf:RF};
 // もとの銃の形は隠す（拳銃は全部、小銃は上の部分＝照準器・レール・前の覆い・前の照準。銃床・握り・弾倉・銃身は残す）
-const hideOrig=()=>{for(const m of gunList){if(m.parent===HG)m.visible=false;else if(m.parent===RF){const p=m.position;if(p.y>.03||Math.abs(p.z-.6)<.01||(Math.abs(p.z-.88)<.01&&p.y>.01))m.visible=false;}}};hideOrig();
+// 小銃は M4 を模した銃（ads_vm.js）に丸ごと替える。狙撃銃は 同じ銃の形（RF）を使っているので、狙撃銃のときは元の形（スコープ付き）のまま
+// 銃口・薬莢の出る所も M4 の位置へ（狙撃銃のときは元の位置）
+const MUZ0=GUN.rf.muz.slice(),EJ0=GUN.rf.ej.slice(),MUZ4=[0,.004,.805],EJ4=[-.016,.012,.215];
+const hideOrig=()=>{const sr=WK==='sr';for(const m of gunList){if(m.parent===HG)m.visible=false;else if(m.parent===RF)m.visible=sr;}
+ const mz=sr?MUZ0:MUZ4;if(GUN.rf.muz[2]!==mz[2]){GUN.rf.muz=mz.slice();GUN.rf.ej=(sr?EJ0:EJ4).slice();FL.rf.position.set(...mz);}};hideOrig();
 const wm=k=>{const g=GG[k];g.updateWorldMatrix(true,false);return g.matrixWorld.clone().multiply(LOFF[k]);};
 const vmEye=()=>(WK==='hg'||WK==='rf')&&GG[WK].visible?new V().setFromMatrixPosition(wm(WK)):null;
 // キャラの手と なめらかな手: のぞく途中（0.2〜0.7）で透け具合で入れ替える。小銃の右手（握り）は画面の外なのでキャラの手のまま。頭は カメラが近づくにつれて透けて消える
@@ -221,7 +225,7 @@ let kick=0;{const os1=TPS.onShot;TPS.onShot=t=>{os1(t);kick=1;};}
 const vP0=new V(),vQ0=new THREE.Quaternion(),vS0=new V(),vP1=new V(),vQ1=new THREE.Quaternion();
 const vmPlace=rdt=>{kick=Math.max(0,kick-rdt*7);hideOrig();
  const w=ssm(SC.u);
- for(const k of['hg','rf']){const R=VMR[k],g=GG[k];R.visible=g.visible;if(!R.visible)continue;
+ for(const k of['hg','rf']){const R=VMR[k],g=GG[k];R.visible=g.visible&&!(k==='rf'&&WK==='sr');if(!R.visible)continue;
   wm(k).decompose(vP0,vQ0,vS0);
   if(k===WK&&w>0){camera.updateMatrixWorld();camera.matrixWorld.decompose(vP1,vQ1,new V());vP0.lerp(vP1,w);vQ0.slerp(vQ1,w);vS0.lerp(new V(1,1,1),w);}
   R.position.copy(vP0);R.quaternion.copy(vQ0);R.scale.copy(vS0);}

@@ -3706,16 +3706,47 @@ const makeVM=(THREE,skin,suitM)=>{
   const dot=new THREE.Mesh(new THREE.PlaneGeometry(.0055,.0055),dm);dot.position.set(0,0,zr-.0005);dot.renderOrder=4;VR.add(dot);
   VR.userData.dot=dot;
  }
- // レール（溝）・上の本体・後ろの引き手・前の覆い（八角）・前の照準（窓の下の方に柱の先が見える）
- {rbox(VR,.0212,.0045,-.10,-.80,.0012,M.slot,0,yR-.0038);for(let z=-.105;z>-.80;z-=.01)rbox(VR,.0212,.0016,z,z-.0048,.0004,M.rail,0,yR-.0008,.0003);
-  rbox(VR,.030,.03,-.095,-.42,.004,M.rail,0,yR-.021);
-  box(VR,.036,.0055,.008,M.rail,0,yR-.004,-.096);box(VR,.009,.006,.02,M.rail,0,yR-.004,-.106);
-  {const hg=new THREE.Mesh(new THREE.CylinderGeometry(.026,.026,.38,8),M.frame);hg.rotation.x=Math.PI/2;hg.rotation.y=Math.PI/8;hg.position.set(0,yR-.024,-.61);VR.add(hg);
-   for(const s of[-1,1])for(let i=0;i<5;i++)rbox(VR,.001,.0045,-.45-i*.06,-.48-i*.06,.002,M.slot,s*.0242,yR-.024,.0003);}
-  // 前の照準（たためる照準を立てた形）: 土台・左右の守り・真ん中の柱。柱の先は y -.025
-  const zs=-.78;rbox(VR,.022,.007,zs+.012,zs-.012,.002,M.rail,0,yR+.0035);
-  for(const s of[-1,1])pshape(VR,[[s*.011,yR+.006],[s*.0045,yR+.006],[s*.0045,-.0235],[s*.0075,-.0235]],zs-.003,zs+.003,M.sight,.0003);
-  pshape(VR,[[-.0013,yR+.006],[.0013,yR+.006],[.0009,-.025],[-.0009,-.025]],zs-.0025,zs+.0025,M.sight,.0002);
+ // ================= M4（M4A1）を模した小銃（2026-11-30 Shuji「ライフルの見た目m4を模して」） =================
+ // 銃の座標で作る（前＝+z、銃身の中心 y .004、レールの上 y .041。銃床の後ろの端 z 0、銃口 z .805）。のぞく目の位置の座標へは 後ろ向きに回して置く（ホロサイトは レールの上 z .325〜.38 に載る）
+ // 形: 伸び縮みする銃床と付け根の筒、下の本体（握り・引き金の囲い・弾倉を差す所）、少し反った 30 発の弾倉、上の本体（排莢口とふた・押し込みボタン・薬莢よけ・引き手）、
+ //     上下左右にレールの付いた前の覆い、三角の前の照準（柱の先が窓の下の方に見える高さ）、銃身、鳥かご型の銃口
+ const G4=new THREE.Group();G4.rotation.y=Math.PI;G4.position.set(0,-.086,.09);VR.add(G4);
+ // 横から見た形（z, y の点）を 左右の厚み x0〜x1 で押し出す
+ const side=(g,pts,x0,x1,mat,bev=.0006)=>{const sh=new THREE.Shape();pts.forEach(([z,y],i)=>i?sh.lineTo(z,y):sh.moveTo(z,y));const d=Math.abs(x1-x0);
+  const geo=new THREE.ExtrudeGeometry(sh,{depth:Math.max(.0001,d-2*bev),bevelEnabled:bev>0,bevelThickness:bev,bevelSize:bev*.7,bevelSegments:1,curveSegments:6});geo.rotateY(-Math.PI/2);
+  const m=new THREE.Mesh(geo,mat);m.position.x=Math.max(x0,x1)-bev;g.add(m);return m;};
+ const cylZ=(g,r,z0,z1,mat,y=.004,seg=18)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,Math.abs(z1-z0),seg),mat);m.rotation.x=Math.PI/2;m.position.set(0,y,(z0+z1)/2);g.add(m);return m;};
+ {const yb=.004,yt=.041;
+  // レール（上の本体から前の覆いの先まで続く。刻みは凸）
+  rbox(G4,.0212,.0045,.118,.52,.0012,M.slot,0,yt-.0033);for(let z=.122;z<.515;z+=.01)rbox(G4,.0212,.0016,z,z+.0048,.0004,M.rail,0,yt-.0008,.0003);
+  // 上の本体
+  rbox(G4,.025,(yt-.005)-(yb-.013),.118,.335,.003,M.slide,0,((yt-.005)+(yb-.013))/2);
+  box(G4,.0008,.011,.05,M.sight,-.0127,yb+.007,.215);box(G4,.001,.005,.05,M.edge,-.0131,yb-.003,.215);/* 排莢口（右）とふた */
+  {const fa=new THREE.Mesh(new THREE.CylinderGeometry(.005,.005,.012,12),M.edge);fa.rotation.z=Math.PI/2;fa.position.set(-.016,yb+.017,.15);G4.add(fa);}/* 押し込みボタン */
+  box(G4,.004,.012,.014,M.slide,-.0135,yb+.017,.172);/* 薬莢よけ */
+  box(G4,.03,.005,.007,M.rail,0,yt-.008,.122);box(G4,.008,.005,.02,M.rail,0,yt-.008,.13);/* 引き手（T 字） */
+  // 下の本体
+  side(G4,[[.12,yb-.013],[.345,yb-.013],[.345,yb-.03],[.337,yb-.07],[.27,yb-.07],[.262,yb-.038],[.16,yb-.038],[.12,yb-.026]],-.0115,.0115,M.slide);
+  side(G4,[[.2,yb-.045],[.262,yb-.045],[.262,yb-.05],[.2,yb-.05]],-.003,.003,M.slide);side(G4,[[.258,yb-.038],[.263,yb-.038],[.263,yb-.05],[.258,yb-.05]],-.003,.003,M.slide);/* 引き金の囲い */
+  side(G4,[[.232,yb-.038],[.237,yb-.038],[.232,yb-.044],[.226,yb-.043]],-.0015,.0015,M.edge);/* 引き金 */
+  side(G4,[[.165,yb-.036],[.205,yb-.036],[.199,yb-.06],[.19,yb-.122],[.163,yb-.13],[.152,yb-.12],[.158,yb-.06]],-.0125,.0125,M.frame,.002);/* 握り */
+  // 弾倉（30 発。下へ行くほど前へ反る）と底板
+  side(G4,[[.273,yb-.066],[.334,yb-.066],[.344,yb-.12],[.362,yb-.188],[.327,yb-.197],[.312,yb-.13],[.273,yb-.072]],-.011,.011,M.frame,.0015);
+  side(G4,[[.325,yb-.195],[.365,yb-.186],[.367,yb-.194],[.327,yb-.204]],-.012,.012,M.sight);
+  // 銃床（伸び縮みするもの。縮めた位置）と付け根の筒、肩当て
+  cylZ(G4,.0145,.03,.125,M.rail,yb+.002);
+  side(G4,[[0,yb+.03],[.095,yb+.024],[.1,yb+.012],[.07,yb-.035],[.004,yb-.1],[0,yb-.1]],-.0185,.0185,M.frame,.002);
+  side(G4,[[-.012,yb+.032],[0,yb+.032],[0,yb-.103],[-.012,yb-.103]],-.0195,.0195,M.rubber,.002);
+  // 前の覆い（上下左右にレール）
+  rbox(G4,.046,(yt-.004)-(yb-.024),.34,.52,.006,M.frame,0,((yt-.004)+(yb-.024))/2);
+  for(const sg of[-1,1]){rbox(G4,.0045,.0212,.345,.515,.0012,M.slot,sg*.0245,yb);for(let z=.35;z<.51;z+=.01)rbox(G4,.0016,.0212,z,z+.0048,.0004,M.rail,sg*.0272,yb,.0003);}
+  rbox(G4,.0212,.0045,.345,.515,.0012,M.slot,0,yb-.0265);for(let z=.35;z<.51;z+=.01)rbox(G4,.0212,.0016,z,z+.0048,.0004,M.rail,0,yb-.0292,.0003);
+  // 銃身・三角の前の照準（柱の先 y .0715＝のぞくと窓の下の方に見える）・着剣の出っ張り・鳥かご型の銃口
+  cylZ(G4,.0078,.52,.76,M.rail);
+  rbox(G4,.022,.026,.53,.556,.004,M.rail,0,yb);side(G4,[[.531,yb+.01],[.556,yb+.01],[.551,.064],[.537,.064]],-.007,.007,M.rail);
+  for(const sg of[-1,1])box(G4,.0022,.012,.012,M.rail,sg*.0062,.067,.544);box(G4,.0024,.0075,.003,M.sight,0,.068,.544);
+  box(G4,.006,.01,.02,M.rail,0,yb-.017,.548);
+  cylZ(G4,.0105,.76,.805,M.rail);for(const a of[0,1.2,2.4,3.6,4.8])box(G4,.0024,.0024,.03,M.sight,Math.cos(a)*.0104,yb+Math.sin(a)*.0104,.79);
  }
  // 左手: 前の覆いを下から握り、親指を上の左へ（よくある握り方）。右手は握り（画面の外）。腕と袖
  const RO=new THREE.Group();VR.add(RO);
@@ -3786,6 +3817,7 @@ const makeVM=(THREE,skin,suitM)=>{
   L.push(['c',[-.033,-.108,-.43],tip([-.07,-.165,-.35],[-.4,-.6,1],.01),.021,.021]);
   const R=[['e',[.012,-.16,-.165],[.02,.034,.04],[.4,0,0]],['c',[.022,-.18,-.148],tip([.03,-.19,-.13],[.4,-.7,1],.01),.02,.021]];
   RN.push(mkHand(L,.007,[-.1,-.2,-.56],[.045,-.03,-.33],.0019),mkHand(R,.007,[-.03,-.215,-.215],[.06,-.11,-.1],.0022));
+  RN[0].position.set(0,-.015,.08);/* M4 の前の覆い（四角・上下左右にレール）を握る位置へ */
   RN.forEach(m=>VR.add(m));}
  // 手の見せ方: old＝今まで、smooth＝なめらかな素手、glove＝なめらかな革の手袋
  const setHands=md=>{HO.visible=RO.visible=md==='old';[...HN,...RN].forEach(m=>{m.visible=md!=='old';m.material=md==='glove'?gloveM:skin;});};
@@ -4009,7 +4041,11 @@ const QY=new THREE.Quaternion().setFromAxisAngle(new V(0,1,0),Math.PI);
 const LOFF={hg:new THREE.Matrix4().compose(new V(0,.0515,-.312),QY,new V(1,1,1)),rf:new THREE.Matrix4().compose(new V(0,.086,.09),QY,new V(1,1,1))};
 const GG={hg:HG,rf:RF};
 // もとの銃の形は隠す（拳銃は全部、小銃は上の部分＝照準器・レール・前の覆い・前の照準。銃床・握り・弾倉・銃身は残す）
-const hideOrig=()=>{for(const m of gunList){if(m.parent===HG)m.visible=false;else if(m.parent===RF){const p=m.position;if(p.y>.03||Math.abs(p.z-.6)<.01||(Math.abs(p.z-.88)<.01&&p.y>.01))m.visible=false;}}};hideOrig();
+// 小銃は M4 を模した銃（ads_vm.js）に丸ごと替える。狙撃銃は 同じ銃の形（RF）を使っているので、狙撃銃のときは元の形（スコープ付き）のまま
+// 銃口・薬莢の出る所も M4 の位置へ（狙撃銃のときは元の位置）
+const MUZ0=GUN.rf.muz.slice(),EJ0=GUN.rf.ej.slice(),MUZ4=[0,.004,.805],EJ4=[-.016,.012,.215];
+const hideOrig=()=>{const sr=WK==='sr';for(const m of gunList){if(m.parent===HG)m.visible=false;else if(m.parent===RF)m.visible=sr;}
+ const mz=sr?MUZ0:MUZ4;if(GUN.rf.muz[2]!==mz[2]){GUN.rf.muz=mz.slice();GUN.rf.ej=(sr?EJ0:EJ4).slice();FL.rf.position.set(...mz);}};hideOrig();
 const wm=k=>{const g=GG[k];g.updateWorldMatrix(true,false);return g.matrixWorld.clone().multiply(LOFF[k]);};
 const vmEye=()=>(WK==='hg'||WK==='rf')&&GG[WK].visible?new V().setFromMatrixPosition(wm(WK)):null;
 // キャラの手と なめらかな手: のぞく途中（0.2〜0.7）で透け具合で入れ替える。小銃の右手（握り）は画面の外なのでキャラの手のまま。頭は カメラが近づくにつれて透けて消える
@@ -4022,7 +4058,7 @@ let kick=0;{const os1=TPS.onShot;TPS.onShot=t=>{os1(t);kick=1;};}
 const vP0=new V(),vQ0=new THREE.Quaternion(),vS0=new V(),vP1=new V(),vQ1=new THREE.Quaternion();
 const vmPlace=rdt=>{kick=Math.max(0,kick-rdt*7);hideOrig();
  const w=ssm(SC.u);
- for(const k of['hg','rf']){const R=VMR[k],g=GG[k];R.visible=g.visible;if(!R.visible)continue;
+ for(const k of['hg','rf']){const R=VMR[k],g=GG[k];R.visible=g.visible&&!(k==='rf'&&WK==='sr');if(!R.visible)continue;
   wm(k).decompose(vP0,vQ0,vS0);
   if(k===WK&&w>0){camera.updateMatrixWorld();camera.matrixWorld.decompose(vP1,vQ1,new V());vP0.lerp(vP1,w);vQ0.slerp(vQ1,w);vS0.lerp(new V(1,1,1),w);}
   R.position.copy(vP0);R.quaternion.copy(vQ0);R.scale.copy(vS0);}
@@ -4135,7 +4171,7 @@ setTimeout(()=>{
  const QY=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI);
  const LOFF={hg:new THREE.Matrix4().compose(new THREE.Vector3(0,.0515,-.312),QY,new THREE.Vector3(1,1,1)),rf:new THREE.Matrix4().compose(new THREE.Vector3(0,.086,.09),QY,new THREE.Vector3(1,1,1))};
  const GG={hg:HG,rf:RF};
- const hideP=m=>m.parent===HG||(m.parent===RF&&(m.position.y>.03||Math.abs(m.position.z-.6)<.01||(Math.abs(m.position.z-.88)<.01&&m.position.y>.01)));
+ const hideP=m=>m.parent===HG||m.parent===RF;
  // アニメ調: ゲームと同じ toonOf の塗りと、輪郭線（outlineMat）を足す
  const vmMs=[];const skip=new Set([...VMS.ARMS,...VMS.HN,...VMS.RN]);
  [VMS.VH,VMS.VR].forEach(gr=>gr.traverse(o=>{if(o.isMesh&&!skip.has(o)&&o.material.isMeshStandardMaterial){o.userData.m0=o.material;const ol=new THREE.Mesh(o.geometry,outlineMat);ol.visible=false;o.add(ol);o.userData.ol=ol;vmMs.push(o);}}));

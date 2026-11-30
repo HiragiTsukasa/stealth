@@ -18,7 +18,7 @@ setTimeout(()=>{
  const QY=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI);
  const LOFF={hg:new THREE.Matrix4().compose(new THREE.Vector3(0,.0515,-.312),QY,new THREE.Vector3(1,1,1)),rf:new THREE.Matrix4().compose(new THREE.Vector3(0,.086,.09),QY,new THREE.Vector3(1,1,1))};
  const GG={hg:HG,rf:RF};
- const hideP=m=>m.parent===HG||(m.parent===RF&&(m.position.y>.03||Math.abs(m.position.z-.6)<.01||(Math.abs(m.position.z-.88)<.01&&m.position.y>.01)));
+ const hideP=m=>m.parent===HG||m.parent===RF;
  // アニメ調: ゲームと同じ toonOf の塗りと、輪郭線（outlineMat）を足す
  const vmMs=[];const skip=new Set([...VMS.ARMS,...VMS.HN,...VMS.RN]);
  [VMS.VH,VMS.VR].forEach(gr=>gr.traverse(o=>{if(o.isMesh&&!skip.has(o)&&o.material.isMeshStandardMaterial){o.userData.m0=o.material;const ol=new THREE.Mesh(o.geometry,outlineMat);ol.visible=false;o.add(ol);o.userData.ol=ol;vmMs.push(o);}}));

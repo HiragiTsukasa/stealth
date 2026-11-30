@@ -747,7 +747,7 @@ for a1,b1 in [
  const LOFF={hg:new THREE.Matrix4().compose(new V(0,.0515,-.312),QY,new V(1,1,1)),rf:new THREE.Matrix4().compose(new V(0,.086,.09),QY,new V(1,1,1))};
  const GG={hg:HG,rf:RF};
  // もとの銃の形は隠す（拳銃は全部、小銃は上の部分＝照準器・レール・前の覆い・前の照準。銃床・握り・弾倉・銃身は残す）
- const hideOrig=()=>{for(const m of gunList){if(m.parent===HG)m.visible=false;else if(m.parent===RF){const p=m.position;if(p.y>.03||Math.abs(p.z-.6)<.01||(Math.abs(p.z-.88)<.01&&p.y>.01))m.visible=false;}}};hideOrig();
+ const hideOrig=()=>{for(const m of gunList){if(m.parent===HG)m.visible=false;else if(m.parent===RF)m.visible=WK==='sr';/* 小銃は M4 の形に丸ごと替える。狙撃銃は元の形 */}};hideOrig();
  const wm=k=>{const g=GG[k];g.updateWorldMatrix(true,false);return g.matrixWorld.clone().multiply(LOFF[k]);};
  const vmEye=()=>(WK==='hg'||WK==='rf')&&GG[WK].visible?new V().setFromMatrixPosition(wm(WK)):null;
  // キャラの手と、銃に付いたなめらかな手: のぞき始めてから（寄る途中）透け具合で入れ替える（ポンと替えない）。小銃は右手（握り）は画面の外なのでキャラの手のまま
@@ -759,7 +759,7 @@ for a1,b1 in [
  const vP0=new V(),vQ0=new THREE.Quaternion(),vS0=new V(),vP1=new V(),vQ1=new THREE.Quaternion();
  const vmPlace=()=>{const now=performance.now(),dtk=Math.min(.05,(now-kT)/1000);kT=now;kick=Math.max(0,kick-dtk*7);hideOrig();
   const w=ssm(SC.u);
-  for(const k of['hg','rf']){const R=VMR[k],g=GG[k];R.visible=g.visible;if(!R.visible)continue;
+  for(const k of['hg','rf']){const R=VMR[k],g=GG[k];R.visible=g.visible&&!(k==='rf'&&WK==='sr');if(!R.visible)continue;
    wm(k).decompose(vP0,vQ0,vS0);
    if(k===WK&&w>0){camera.updateMatrixWorld();camera.matrixWorld.decompose(vP1,vQ1,new V());vP0.lerp(vP1,w);vQ0.slerp(vQ1,w);vS0.lerp(new V(1,1,1),w);}
    R.position.copy(vP0);R.quaternion.copy(vQ0);R.scale.copy(vS0);}
