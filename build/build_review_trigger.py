@@ -450,3 +450,82 @@ R(a,inj.replace('/*__AMB__*/',WEAPON2+WSCENE)+a)
 s=s.replace("t.closest('#tt,#pop,#me,#at,#ambpop')","t.closest('#tt,#pop,#me,#at,#ambpop,#wt,#wpop,#rv')",1)
 s=re.sub(r"<title>[^<]*</title>","<title>素手と銃の切り替え</title>",s,count=1)
 open('dist/review-weapon.html','w').write(s);print('ok weapon（確かめたいものだけ）')
+# ---------- SR（スナイパーライフル）のスコープの比較ページ dist/review-scope.html（2026-11-30 Shuji「srとかのスコープを入れるしたらどうなる？」） ----------
+# 確かめたいものだけ: 触った所がスティック・自分をタップで姿勢・SR（今はライフルの見た目で代用）・スコープの 3 案（上のタブ）・↺（敵を立たせ直す）
+# 場所: マップの南西の角（いちばん長く見通せる所）に立ち、北へ 敵 3 人（12m・22m・28m）。ほかの敵・ドア・点滅は出さない
+#  A タップで覗く・タップで撃つ: 敵をタップ → スコープ（照準は自動でその敵へ。息で少し揺れる）→ もう一度タップ＝撃つ
+#  B ドラッグで狙う・離して撃つ: 敵をタップ → スコープ → 指を置いてドラッグで照準を動かし（揺れあり）、離すと撃つ
+#  C 長押しで息を止める: 敵をタップ → スコープ（照準は自動、揺れる）→ 指を置いている間は息を止めて揺れが収まる、離すと撃つ
+#  どれも: 撃つと 0.8 秒で元のカメラへ戻る。下へはらう（120px）＝撃たずにやめる。スコープへの出入りは 0.35 秒でなめらかに（視野・カメラの位置）
+SCOPE=r"""
+{const st8=document.createElement('style');st8.textContent=`#st{position:fixed;left:0;right:0;top:calc(6px + env(safe-area-inset-top));z-index:30;display:flex;justify-content:center;gap:5px;font-family:-apple-system,"Hiragino Sans",sans-serif;pointer-events:none}
+ #st .t{pointer-events:auto;padding:6px 10px;border-radius:15px;background:rgba(16,18,23,.7);border:1.5px solid rgba(255,255,255,.22);color:#cfd3da;font-size:12px;font-weight:700;white-space:nowrap}
+ #st .t.on{background:#f0b23a;border-color:#f0b23a;color:#1a1300}
+ #st .q{pointer-events:auto;width:28px;height:28px;border-radius:50%;background:rgba(16,18,23,.7);border:1.5px solid rgba(255,255,255,.3);color:#fff;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center}
+ #spop{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;font-family:-apple-system,"Hiragino Sans",sans-serif}
+ #spop.on{display:flex}#spop .c{width:min(360px,92vw);max-height:84vh;overflow:auto;background:#1b1e25;border:1px solid #3a3f4b;border-radius:14px;padding:14px 16px;color:#e6e8ec;font-size:13px;line-height:1.6}
+ #spop h3{margin:0 0 6px;font-size:15px}#spop ol{margin:4px 0 8px;padding-left:20px}#spop .x{margin-top:8px;text-align:center;padding:8px;border-radius:10px;background:#f0b23a;color:#1a1300;font-weight:700}
+ #scv{position:fixed;inset:0;z-index:15;pointer-events:none;opacity:0}
+ #scv .ring{position:absolute;left:50%;top:50%;width:min(86vw,62vh);height:min(86vw,62vh);transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 200vmax rgba(0,0,0,.96),inset 0 0 18px 6px rgba(0,0,0,.85)}
+ #scv .h,#scv .v{position:absolute;left:50%;top:50%;background:rgba(0,0,0,.85)}#scv .h{width:min(86vw,62vh);height:1.5px;transform:translate(-50%,-50%)}#scv .v{height:min(86vw,62vh);width:1.5px;transform:translate(-50%,-50%)}
+ #scv .dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#e33}
+ #rv{position:fixed;right:10px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:30;width:40px;height:40px;border-radius:50%;background:rgba(16,18,23,.7);border:1.5px solid rgba(255,255,255,.3);color:#fff;font:700 20px -apple-system,sans-serif;display:flex;align-items:center;justify-content:center}`;document.head.appendChild(st8);
+ let SM='A';const stb=document.createElement('div');stb.id='st';stb.innerHTML='<div class="t" data-k="A">A タップで撃つ</div><div class="t" data-k="B">B ドラッグ</div><div class="t" data-k="C">C 息を止める</div><div class="q">?</div>';document.body.appendChild(stb);
+ const sp2=document.createElement('div');sp2.id='spop';sp2.innerHTML=`<div class="c"><h3>SR のスコープ</h3><ol>
+ <li><b>A タップで撃つ</b>: 敵をタップ → スコープを覗く（照準は自動でその敵へ。息で少し揺れる）。もう一度タップ＝撃つ</li>
+ <li><b>B ドラッグ</b>: 敵をタップ → スコープを覗く。指を置いてドラッグで照準を動かす（揺れる）。離すと撃つ</li>
+ <li><b>C 息を止める</b>: 敵をタップ → スコープを覗く（照準は自動、揺れる）。指を置いている間は息を止めて揺れが収まる。離すと撃つ</li></ol>
+ <h3>同じこと</h3><ol><li>撃つと少しして元のカメラへ戻る</li><li>下へはらう＝撃たずにやめる</li><li>敵は北へ 12m・22m・28m。右下の ↺ で倒した敵が立ち上がる</li><li>SR の見た目は、今はライフルで代用</li></ol><div class="x">とじる</div></div>`;document.body.appendChild(sp2);
+ const setSM=k=>{SM=k;stb.querySelectorAll('.t').forEach(t=>t.classList.toggle('on',t.dataset.k===k));exitScope();};
+ stb.querySelectorAll('.t').forEach(t=>t.addEventListener('pointerdown',e=>{e.stopPropagation();setSM(t.dataset.k);}));
+ stb.querySelector('.q').addEventListener('pointerdown',e=>{e.stopPropagation();sp2.classList.add('on');});
+ sp2.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target===sp2||e.target.classList.contains('x'))sp2.classList.remove('on');});
+ const scv=document.createElement('div');scv.id='scv';scv.innerHTML='<div class="ring"></div><div class="h"></div><div class="v"></div><div class="dot"></div>';document.body.appendChild(scv);
+ const ssm=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x);};
+ // ---- スコープの状態 ----
+ const SC={on:false,u:0,yaw:0,pit:0,e:null,t:0,hold:0,calm:0,shotT:-1,f:null};
+ const eye=()=>{root.updateMatrixWorld(true);return B.head.getWorldPosition(new V()).add(new V(0,.05,0));};
+ const aimTo=e=>{const p=e.ch.getWorldPosition(new V()),o=eye();return[Math.atan2(p.x-o.x,p.z-o.z),Math.atan2(p.y-o.y,Math.hypot(p.x-o.x,p.z-o.z))];};
+ const sway=()=>{const k=1-.9*SC.calm;return[(.010*Math.sin(SC.t*1.3)+.005*Math.sin(SC.t*2.9+1))*k,(.008*Math.sin(SC.t*1.7+.6)+.004*Math.sin(SC.t*3.3))*k];};
+ const dirNow=()=>{const s=sway();const y=SC.yaw+s[0],p=SC.pit+s[1];return new V(Math.sin(y)*Math.cos(p),Math.sin(p),Math.cos(y)*Math.cos(p));};
+ const enterScope=e=>{if(!PAD.wp)equipRF();SC.e=e;[SC.yaw,SC.pit]=aimTo(e);SC.on=true;SC.t=0;SC.calm=0;SC.shotT=-1;PAD.md='aim';__padTo();padRefresh();};
+ const exitScope=()=>{SC.on=false;SC.e=null;SC.hold=0;if(PAD.md==='aim'&&!PAD.firing){setTimeout(()=>{if(!SC.on){PAD.md='low';__padTo();padRefresh();}},350);}};
+ const equipRF=()=>{const b=document.querySelector('[data-wp="rf"]');b&&b.onpointerdown();};
+ // 撃つ: 弾はスコープの真ん中（揺れを含む）へ
+ const sd0=TPS.shotDir;TPS.shotDir=o=>{if(SC.u>.5){const c=camera.position.clone().addScaledVector(dirNow(),60);return c.sub(o).normalize();}return sd0?sd0(o):null;};
+ const fire=()=>{if(!SC.on||SC.shotT>=0)return;SC.shotT=0;PAD.firing=false;PAD.startFire();setTimeout(()=>{PAD.stopFire();},250);};
+ // ---- カメラ: いつものカメラからスコープ（目の位置・視野 7°）へ 0.35 秒でなめらかに ----
+ {const rig8=window.camRig;window.camRig=dt=>{rig8(dt);SC.u=Math.max(0,Math.min(1,SC.u+(SC.on?1:-1)*dt/.35));const w=ssm(SC.u);scv.style.opacity=ssm((SC.u-.55)/.45);fst.style.visibility=SC.u>.05?'hidden':'';/* スコープの間は指のスティックの輪を出さない */
+   if(w<=0){if(camera.fov!==camera.__f0&&camera.__f0){camera.fov=camera.__f0;camera.updateProjectionMatrix();}return;}
+   if(!camera.__f0)camera.__f0=camera.fov;const f0=camera.fov;const o=eye(),d=dirNow();const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(o,o.clone().add(d),new V(0,1,0)));
+   camera.position.lerp(o,w);camera.quaternion.slerp(q,w);camera.fov=f0+(7-f0)*w;camera.updateProjectionMatrix();};}
+ // ---- 毎フレーム: 体を照準へ向ける、揺れの時間、撃ったあと戻る ----
+ const pu6=PAD.update;PAD.update=(dt,c,t)=>{if(SC.on){PAD.sx=PAD.sy=PAD.m=0;}pu6(dt,c,t);
+  if(SC.on){SC.t+=dt;if(SM==='C')SC.calm=Math.min(1,Math.max(0,SC.calm+(SC.hold?1:-1)*dt/.3));PAD.Y=PAD.C=PAD.H=PAD.tgt=SC.yaw;PAD.vY=PAD.vC=PAD.vH=0;window.HEADING=SC.yaw;
+   if((SM==='A'||SM==='C')&&SC.e&&!SC.e.down){const a=aimTo(SC.e);SC.yaw+=(a[0]-SC.yaw)*Math.min(1,dt*6);SC.pit+=(a[1]-SC.pit)*Math.min(1,dt*6);}
+   if(SC.shotT>=0){SC.shotT+=dt;if(SC.shotT>.8)exitScope();}}};
+ // ---- 指（スコープの間） ----
+ addEventListener('pointerdown',e=>{if(!SC.on||isUI(e.target))return;SC.f={id:e.pointerId,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY};if(SM==='C')SC.hold=1;},true);
+ addEventListener('pointermove',e=>{const f=SC.f;if(!f||e.pointerId!==f.id)return;const dx=e.clientX-f.lx,dy=e.clientY-f.ly;f.lx=e.clientX;f.ly=e.clientY;
+  if(SM==='B'&&SC.on){const k=.0006;SC.yaw-=dx*k;SC.pit=Math.max(-.5,Math.min(.5,SC.pit-dy*k));}},true);
+ addEventListener('pointerup',e=>{const f=SC.f;if(!f||e.pointerId!==f.id)return;SC.f=null;SC.hold=0;if(!SC.on)return;const ty=e.clientY-f.y,tx=e.clientX-f.x;
+  if(ty>120&&ty>1.5*Math.abs(tx)){exitScope();return;}/* 下へはらう＝やめる */
+  if(SM==='B'||SM==='C')fire();},true);
+ // 敵をタップ: スコープの外 → 覗く、A のスコープの中 → 撃つ。スコープの間は ほかのタップ（姿勢など）を受けない
+ HK.etap=e=>{if(SC.on){if(SM==='A')fire();return true;}if(ACT.carry)return true;enterScope(e);return true;};
+ HK.tap=(x,y,sd)=>{if(SC.on){if(SM==='A')fire();return true;}return false;};
+ // ---- 場所と敵 ----
+ const P0=[-18.3,-18.3];const SPOT=[[-19.3,-6.3],[-17.6,3.7],[-18.6,9.7]];/* 12m・22m・28m（左右に少しずらす） */
+ const place=(e,x,z,ry)=>{e.g.position.set(x,0,z);e.g.quaternion.identity();e.g.rotation.set(0,ry,0);e.down=0;delete e.st;e.fallYaw=undefined;poseD3(e,d3Stand(0,0,0));e.g.visible=true;
+  const c=e.col;if(c){c.x0=x-.16;c.x1=x+.16;c.z0=z-.16;c.z1=z+.16;c.h=1.0;}e.g.updateMatrixWorld(true);};
+ const reset=()=>{TPS.enemies.forEach((e,i)=>{if(i<3){const[x,z]=SPOT[i];place(e,x,z,Math.PI);}else{e.g.visible=false;e.st='gone';if(e.col)e.col.h=0;}});};
+ const rv=document.createElement('div');rv.id='rv';rv.textContent='↺';document.body.appendChild(rv);rv.addEventListener('pointerdown',e=>{e.stopPropagation();exitScope();reset();});
+ setTimeout(()=>{reset();equipRF();TPS.pos.set(P0[0],0,P0[1]);PAD.H=PAD.C=PAD.Y=PAD.tgt=0;__camC.yaw=Math.PI;setSM('A');},320);
+ window.__sc={setSM,get sm(){return SM},get on(){return SC.on},get u(){return SC.u},get calm(){return SC.calm},sway,reset};
+}
+"""
+s=base
+R(a,inj.replace('/*__AMB__*/',SCOPE)+a)
+s=s.replace("t.closest('#tt,#pop,#me,#at,#ambpop')","t.closest('#tt,#pop,#me,#at,#ambpop,#st,#spop,#rv')",1)
+s=re.sub(r"<title>[^<]*</title>","<title>SR のスコープ</title>",s,count=1)
+open('dist/review-scope.html','w').write(s);print('ok scope')
