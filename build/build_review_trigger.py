@@ -523,7 +523,7 @@ SCOPE=r"""
  const reset=()=>{TPS.enemies.forEach((e,i)=>{if(i<3){const[x,z]=SPOT[i];place(e,x,z,Math.PI);}else{e.g.visible=false;e.st='gone';if(e.col)e.col.h=0;}});};
  const rv=document.createElement('div');rv.id='rv';rv.textContent='↺';document.body.appendChild(rv);rv.addEventListener('pointerdown',e=>{e.stopPropagation();exitScope();reset();});
  setTimeout(()=>{reset();equipRF();TPS.pos.set(P0[0],0,P0[1]);PAD.H=PAD.C=PAD.Y=PAD.tgt=0;__camC.yaw=Math.PI;setSM('A');},320);
- window.__sc={setSM,get sm(){return SM},get on(){return SC.on},get u(){return SC.u},get calm(){return SC.calm},sway,reset};
+ window.__sc={ray:()=>{const d=dirNow(),c=camera.position.clone();return rayHit(c,d);},setSM,get sm(){return SM},get on(){return SC.on},get u(){return SC.u},get calm(){return SC.calm},sway,reset};
 }
 """
 s=base
