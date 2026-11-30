@@ -428,3 +428,25 @@ R(a,inj.replace('/*__AMB__*/',PEEK+GLOWALL+WEAPON)+a)
 s=s.replace("t.closest('#tt,#pop,#me,#at,#ambpop')","t.closest('#tt,#pop,#me,#at,#ambpop,#dt,#doorpop,#pt,#peekpop,#wt,#wpop')",1)
 s=re.sub(r"<title>[^<]*</title>","<title>素手と銃の切り替え</title>",s,count=1)
 open('dist/review-weapon.html','w').write(s);print('ok weapon')
+
+# ---------- 素手と銃の切り替えの比較ページを、確かめたいものだけで作り直す（2026-11-30 Shuji「なんでドアのプレビューをそのまま使うの？手抜きしないで」「確認して欲しいものだけをピックアップしてプレビュー作って。ありもので代用してわけわからなくなるのを避けたい」） ----------
+# 入れるもの: 触った所がスティック・自分をタップで姿勢（切り替えの案 A と区別するため）・敵をタップで撃つ・切り替えの 3 案（上のタブ）・敵を立たせ直す ↺
+# 入れないもの: ドア・倒れた敵・木箱・点滅・覗く
+# 場所: 空いた所に立って、前に 敵 3 人（近い 4m・中くらい 8m・遠い 13m。遠い敵は拳銃の届く 12m より先）。ほかの敵は出さない
+WSCENE=r"""
+{const st7=document.createElement('style');st7.textContent=`#rv{position:fixed;right:10px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:30;width:40px;height:40px;border-radius:50%;background:rgba(16,18,23,.7);border:1.5px solid rgba(255,255,255,.3);color:#fff;font:700 20px -apple-system,sans-serif;display:flex;align-items:center;justify-content:center}`;document.head.appendChild(st7);
+ const P0=[0,-2],H0=Math.PI;const SP=[[-1.2,-5.8],[1.6,-9.8],[2.6,-14.8]];/* 前に 近い・中くらい・遠い */
+ const place=(e,x,z,ry)=>{e.g.position.set(x,0,z);e.g.quaternion.identity();e.g.rotation.set(0,ry,0);e.down=0;delete e.st;e.fallYaw=undefined;poseD3(e,d3Stand(0,0,0));e.g.visible=true;
+  const c=e.col;if(c){c.x0=x-.16;c.x1=x+.16;c.z0=z-.16;c.z1=z+.16;c.h=1.0;}e.g.updateMatrixWorld(true);};
+ const reset=()=>{TPS.enemies.forEach((e,i)=>{if(i<3){const[x,z]=SP[i];place(e,x,z,0);}else{e.g.visible=false;e.st='gone';if(e.col)e.col.h=0;}});};
+ const rv=document.createElement('div');rv.id='rv';rv.textContent='↺';document.body.appendChild(rv);rv.addEventListener('pointerdown',e=>{e.stopPropagation();reset();});
+ setTimeout(()=>{reset();TPS.pos.set(P0[0],0,P0[1]);PAD.H=PAD.C=PAD.Y=PAD.tgt=H0;__camC.yaw=0;},320);
+ window.__ws={reset};
+}
+"""
+WEAPON2=WEAPON.replace("<p>はじめは素手です。</p>","<p>はじめは素手です。右下の ↺ で倒した敵が立ち上がります。</p>")
+s=base
+R(a,inj.replace('/*__AMB__*/',WEAPON2+WSCENE)+a)
+s=s.replace("t.closest('#tt,#pop,#me,#at,#ambpop')","t.closest('#tt,#pop,#me,#at,#ambpop,#wt,#wpop,#rv')",1)
+s=re.sub(r"<title>[^<]*</title>","<title>素手と銃の切り替え</title>",s,count=1)
+open('dist/review-weapon.html','w').write(s);print('ok weapon（確かめたいものだけ）')
