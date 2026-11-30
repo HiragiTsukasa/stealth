@@ -726,7 +726,7 @@ ADSB=FIRE
 for a1,b1 in [
  ("scp.innerHTML='<div class=\"ring\"></div><div class=\"h\"></div><div class=\"v\"></div><div class=\"g\"><b></b></div><div class=\"am\"></div>'",
   "scp.innerHTML='<div class=\"s sr\"><div class=\"ring\"></div><div class=\"h\"></div><div class=\"v\"></div></div><div class=\"s rf\"><i class=\"rdot\"></i></div><div class=\"g\"><b></b></div><div class=\"am\"></div>'"),
- (" #rv{position:fixed;", " #scp .s{position:absolute;inset:0;display:none}#scp[data-w=sr] .s.sr,#scp[data-w=rf] .s.rf{display:block}\n #scp .rdot{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#ff3b30;box-shadow:0 0 4px 2px rgba(255,59,48,.55)}\n #rv{position:fixed;"),
+ (" #rv{position:fixed;", " #scp .s{position:absolute;inset:0;display:none}#scp[data-w=sr] .s.sr,#scp[data-w=rf] .s.rf{display:block}\n #scp[data-w=hg] .g,#scp[data-w=rf] .g{top:auto;bottom:calc(84px + env(safe-area-inset-bottom))}#scp[data-w=hg] .am,#scp[data-w=rf] .am{top:auto;bottom:calc(70px + env(safe-area-inset-bottom))}/* 拳銃・小銃は ゲージと弾を画面の下へ（銃に重ねない） */\n #scp .rdot{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#ff3b30;box-shadow:0 0 4px 2px rgba(255,59,48,.55)}\n #rv{position:fixed;"),
  ("const sway=()=>{const k=.022*swayK()","const SWK={hg:.6,rf:.45,sr:1},ADSF={hg:42,rf:34,sr:7};const sway=()=>{const k=.022*(SWK[WK]||1)*swayK()"),
  ("const retTap=()=>{if(WK==='sr'){if(dt2){clearTimeout(dt2);dt2=null;enterScope();return;}dt2=setTimeout(()=>{dt2=null;fireOne();},window.__DTAP_MS||280);return;}fireOne();};",
   "const retTap=()=>{if(dt2){clearTimeout(dt2);dt2=null;enterScope();return;}dt2=setTimeout(()=>{dt2=null;fireOne();},window.__DTAP_MS||280);};/* どの銃も ダブルタップ＝のぞく */"),

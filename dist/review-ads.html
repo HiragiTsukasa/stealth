@@ -3974,6 +3974,7 @@ setTimeout(()=>{setMode('1');const b=document.querySelector('[data-wp=hg]');b&&b
  #scp .g b{position:absolute;left:0;top:0;bottom:0;background:#8fd0ff;border-radius:3px}#scp .g.low b{background:#ff7a5a}
  #scp .am{left:50%;top:calc(50% + min(43vw,31vh) + 26px)}
  #scp .s{position:absolute;inset:0;display:none}#scp[data-w=sr] .s.sr,#scp[data-w=rf] .s.rf{display:block}
+ #scp[data-w=hg] .g,#scp[data-w=rf] .g{top:auto;bottom:calc(84px + env(safe-area-inset-bottom))}#scp[data-w=hg] .am,#scp[data-w=rf] .am{top:auto;bottom:calc(70px + env(safe-area-inset-bottom))}/* 拳銃・小銃は ゲージと弾を画面の下へ（銃に重ねない） */
  #scp .rdot{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#ff3b30;box-shadow:0 0 4px 2px rgba(255,59,48,.55)}
  #rv{position:fixed;right:10px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:30;width:40px;height:40px;border-radius:50%;background:rgba(16,18,23,.7);border:1.5px solid rgba(255,255,255,.3);color:#fff;font:700 20px -apple-system,sans-serif;display:flex;align-items:center;justify-content:center}`;document.head.appendChild(stF);
  const W={hg:{n:'拳銃',wp:'hg',mag:8,e0:4,e1:1.5,rl:'reload_hg'},rf:{n:'小銃',wp:'rf',mag:30,e0:2.5,e1:.6,rl:'reload_rf'},sr:{n:'狙撃銃',wp:'rf',mag:5,e0:3.5,e1:1.2,rl:'reload_rf'}};
