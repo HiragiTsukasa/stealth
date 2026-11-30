@@ -3808,9 +3808,13 @@ setTimeout(()=>{setMode('1');const b=document.querySelector('[data-wp=hg]');b&&b
   if(wasHold){fireOne();return;}
   if(f.mv<15&&performance.now()-f.t<1000)fireOne();},true);
  // ---- カメラ: 最短の向きでなめらかに追う。スコープはその上に 0.35 秒で重ねる ----
- const cq=new THREE.Quaternion(),cp=new V();let cInit=false;
+ const cq=new THREE.Quaternion(),cp=new V();let cInit=false;const hq=new THREE.Quaternion(),hp=new V();let lowT=9,hasH=false;
  {const rig7=window.camRig;window.camRig=dt=>{rig7(dt);
-   if(!cInit){cq.copy(camera.quaternion);cp.copy(camera.position);cInit=true;}const k=1-Math.exp(-dt*9);cq.slerp(camera.quaternion,k);cp.lerp(camera.position,k);camera.quaternion.copy(cq);camera.position.copy(cp);
+   // 構えている間は、銃口ではなく狙っている敵の方を向く（撃った反動でカメラがはねない）。下げても止まっている間は 1.2 秒 構えのカメラのまま待ち、それから 0.8 秒ほどでいつものカメラへ（下げてすぐ構え直してもカメラが行ったり来たりしない）
+   const aimNow=aimed()&&!!AA.lock&&!reloading;
+   if(aimNow){const tp=AA.lock.ch.localToWorld(new V(0,.08,0));const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(camera.position,tp,new V(0,1,0)));camera.quaternion.copy(q);hp.copy(camera.position);hq.copy(q);lowT=0;hasH=true;}
+   else{lowT+=dt;if(PAD.m>.3)lowT=Math.max(lowT,1.2);if(hasH&&lowT<1.2){camera.position.copy(hp);camera.quaternion.copy(hq);}}
+   if(!cInit){cq.copy(camera.quaternion);cp.copy(camera.position);cInit=true;}const k=1-Math.exp(-dt*(aimNow?9:(hasH&&lowT<2.2?4:9)));cq.slerp(camera.quaternion,k);cp.lerp(camera.position,k);camera.quaternion.copy(cq);camera.position.copy(cp);
    SC.u=Math.max(0,Math.min(1,SC.u+(SC.on?1:-1)*dt/.35));const w=ssm(SC.u);scp.style.opacity=ssm((SC.u-.55)/.45);root.visible=SC.u<.7;
    if(w>0){if(!camera.__f0)camera.__f0=camera.fov;const f0=camera.fov;const d=dirNow();const o=eye().addScaledVector(new V(d.x,0,d.z).normalize(),.25);
     const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(o,o.clone().add(d),new V(0,1,0)));camera.position.lerp(o,w);camera.quaternion.slerp(q,w);camera.fov=f0+(7-f0)*w;camera.updateProjectionMatrix();}
