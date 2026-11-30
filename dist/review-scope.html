@@ -3756,7 +3756,7 @@ setTimeout(()=>{setMode('1');const b=document.querySelector('[data-wp=hg]');b&&b
  <li><b>A タップで撃つ</b>: 敵をタップ → スコープを覗く（照準は自動でその敵へ。息で少し揺れる）。もう一度タップ＝撃つ</li>
  <li><b>B ドラッグ</b>: 敵をタップ → スコープを覗く。指を置いてドラッグで照準を動かす（揺れる）。離すと撃つ</li>
  <li><b>C 息を止める</b>: 敵をタップ → スコープを覗く（照準は自動、揺れる）。指を置いている間は息を止めて揺れが収まる。離すと撃つ</li></ol>
- <h3>同じこと</h3><ol><li>撃つと少しして元のカメラへ戻る</li><li>下へはらう＝撃たずにやめる</li><li>敵は北へ 12m・22m・28m。右下の ↺ で倒した敵が立ち上がる</li><li>SR の見た目は、今はライフルで代用</li></ol><div class="x">とじる</div></div>`;document.body.appendChild(sp2);
+ <h3>同じこと</h3><ol><li>撃つと少しして元のカメラへ戻る</li><li>下へはらう＝撃たずにやめる</li><li>敵は前に 11m・21m・26.5m。右下の ↺ で倒した敵が立ち上がる</li><li>SR の見た目は、今はライフルで代用</li></ol><div class="x">とじる</div></div>`;document.body.appendChild(sp2);
  const setSM=k=>{SM=k;stb.querySelectorAll('.t').forEach(t=>t.classList.toggle('on',t.dataset.k===k));exitScope();};
  stb.querySelectorAll('.t').forEach(t=>t.addEventListener('pointerdown',e=>{e.stopPropagation();setSM(t.dataset.k);}));
  stb.querySelector('.q').addEventListener('pointerdown',e=>{e.stopPropagation();sp2.classList.add('on');});
@@ -3796,7 +3796,7 @@ setTimeout(()=>{setMode('1');const b=document.querySelector('[data-wp=hg]');b&&b
  HK.etap=e=>{if(SC.on){if(SM==='A')fire();return true;}if(ACT.carry)return true;enterScope(e);return true;};
  HK.tap=(x,y,sd)=>{if(SC.on){if(SM==='A')fire();return true;}return false;};
  // ---- 場所と敵 ----
- const P0=[-18.3,-18.3];const SPOT=[[-19.3,-6.3],[-17.6,3.7],[-18.6,9.7]];/* 12m・22m・28m（左右に少しずらす） */
+ const P0=[-18.3,-16];const SPOT=[[-19.3,-5],[-17.6,5],[-18.6,10.5]];/* 11m・21m・26.5m（左右に少しずらす）。立つ所は角の壁から 2m 前（後ろが壁だとカメラが回り込んで横を向いた） */
  const place=(e,x,z,ry)=>{e.g.position.set(x,0,z);e.g.quaternion.identity();e.g.rotation.set(0,ry,0);e.down=0;delete e.st;e.fallYaw=undefined;poseD3(e,d3Stand(0,0,0));e.g.visible=true;
   const c=e.col;if(c){c.x0=x-.16;c.x1=x+.16;c.z0=z-.16;c.z1=z+.16;c.h=1.0;}e.g.updateMatrixWorld(true);};
  const reset=()=>{TPS.enemies.forEach((e,i)=>{if(i<3){const[x,z]=SPOT[i];place(e,x,z,Math.PI);}else{e.g.visible=false;e.st='gone';if(e.col)e.col.h=0;}});};
