@@ -295,3 +295,56 @@ R(a,inj.replace('/*__AMB__*/',DOOR)+a)
 s=s.replace("t.closest('#tt,#pop,#me,#at,#ambpop')","t.closest('#tt,#pop,#me,#at,#ambpop,#dt,#doorpop')",1)
 s=re.sub(r"<title>[^<]*</title>","<title>ドアの覗きと開け閉め</title>",s,count=1)
 open('dist/review-door.html','w').write(s);print('ok door')
+# ---------- 覗いている途中から そのまま開けて入る案 dist/review-peekopen.html（2026-11-30 Shuji「タップしたらのぞいて、タップせず突き進んだら開けるわけね」→「その案もプレビューで見せて」） ----------
+# ドアの比較ページの 2（覗いたまま）の上に。覗いている間に…
+#  A 上へはらう: 見回しは今までどおりドラッグ。上へ大きくはらう（90px 以上）＝そのまま開けて入る。下へはらう・タップ＝やめて戻る
+#  B 倒す: 見回しは自動（ゆっくり左右を見る）。指はスティック: 上（ドアの方）へ倒す＝そのまま開けて入る、下（手前）へ倒す・タップ＝やめて戻る
+#  覗いた姿勢から開ける動きへは 0.4 秒でつなぎ、少し開いたドアもそこから開く。目線のカメラは 0.6 秒でいつものカメラへ戻す
+PEEK=DOOR.replace("setDM('1');},120);","setDM('2');},120);")+r"""
+{const st4=document.createElement('style');st4.textContent=`#dt{display:none!important}
+ #pt{position:fixed;left:0;right:0;top:calc(6px + env(safe-area-inset-top));z-index:30;display:flex;justify-content:center;gap:5px;font-family:-apple-system,"Hiragino Sans",sans-serif;pointer-events:none}
+ #pt .t{pointer-events:auto;padding:6px 12px;border-radius:15px;background:rgba(16,18,23,.7);border:1.5px solid rgba(255,255,255,.22);color:#cfd3da;font-size:12.5px;font-weight:700;white-space:nowrap}
+ #pt .t.on{background:#f0b23a;border-color:#f0b23a;color:#1a1300}
+ #pt .q{pointer-events:auto;width:28px;height:28px;border-radius:50%;background:rgba(16,18,23,.7);border:1.5px solid rgba(255,255,255,.3);color:#fff;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center}
+ #peekpop{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;font-family:-apple-system,"Hiragino Sans",sans-serif}
+ #peekpop.on{display:flex}#peekpop .c{width:min(360px,92vw);max-height:84vh;overflow:auto;background:#1b1e25;border:1px solid #3a3f4b;border-radius:14px;padding:14px 16px;color:#e6e8ec;font-size:13px;line-height:1.6}
+ #peekpop h3{margin:0 0 6px;font-size:15px}#peekpop ol{margin:4px 0 8px;padding-left:20px}#peekpop .x{margin-top:8px;text-align:center;padding:8px;border-radius:10px;background:#f0b23a;color:#1a1300;font-weight:700}`;document.head.appendChild(st4);
+ let PM='A';const ptb=document.createElement('div');ptb.id='pt';ptb.innerHTML='<div class="t" data-k="A">A 上へはらう</div><div class="t" data-k="B">B 倒す</div><div class="q">?</div>';document.body.appendChild(ptb);
+ const pp=document.createElement('div');pp.id='peekpop';pp.innerHTML=`<div class="c"><h3>覗いている途中から開けて入る</h3><ol>
+ <li><b>A 上へはらう</b>: 見回しはドラッグ。上へ大きくはらう＝そのまま開けて入る。下へはらう・タップ＝やめて戻る</li>
+ <li><b>B 倒す</b>: 見回しは自動（ゆっくり左右を見る）。指はスティック。上（ドアの方）へ倒す＝そのまま開けて入る。下（手前）へ倒す・タップ＝やめて戻る</li></ol>
+ <h3>同じこと</h3><ol><li>ドアをタップ＝覗く（覗いたまま待つ）、押し込む＝開ける</li><li>タップできる範囲のもの（ドア・倒れた敵）は淡く点滅</li></ol><div class="x">とじる</div></div>`;document.body.appendChild(pp);
+ const setPM=k=>{PM=k;ptb.querySelectorAll('.t').forEach(t=>t.classList.toggle('on',t.dataset.k===k));};
+ ptb.querySelectorAll('.t').forEach(t=>t.addEventListener('pointerdown',e=>{e.stopPropagation();setPM(t.dataset.k);}));
+ ptb.querySelector('.q').addEventListener('pointerdown',e=>{e.stopPropagation();pp.classList.add('on');});
+ pp.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target===pp||e.target.classList.contains('x'))pp.classList.remove('on');});
+ const ssm=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x);};
+ const peeking=()=>ACT.on&&ACT.on.clip==='g_peek'&&!ACT.on.rel;
+ // 覗いている途中から開ける: 覗く行動を終わりの処理なしで降ろし（ドアを閉じた形に戻さない）、開ける行動を今の姿勢からつなぐ
+ let cs=null;
+ const peekToOpen=()=>{const A=ACT.on;if(!A||A.clip!=='g_peek')return;let dr=null,bd=9;for(const d of TPS.doors){const k=Math.hypot(d.x-TPS.pos.x,d.z-TPS.pos.z);if(k<bd){bd=k;dr=d;}}if(!dr)return;
+  const a0=dr.hinge.rotation.y-dr.ry;cs={p:camera.position.clone(),q:camera.quaternion.clone(),t:0};dr.busy=0;ACT.on=null;
+  const B2=D.openD(dr);const af=B2.after;B2.after=(t,P)=>{af(t,P);const k=ssm(t/.45);dr.ang=a0*(1-k)+dr.ang*k;dr.hinge.rotation.y=dr.ry+dr.ang;};B2.Ta=.35;ACT.start(B2);};
+ {const rig9=window.camRig;window.camRig=dt=>{rig9(dt);if(!cs)return;cs.t+=dt;const w=1-ssm(cs.t/.6);if(w<=0){cs=null;return;}camera.position.lerp(cs.p,w);camera.quaternion.slerp(cs.q,w);};}
+ // 指（覗いている間）
+ let f9=null;
+ addEventListener('pointerdown',e=>{if(!peeking()||isUI(e.target))return;f9={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0,t:0};
+  if(PM==='B'){D.PK.d=null;fst.style.left=e.clientX+'px';fst.style.top=e.clientY+'px';fst.classList.add('on');kn.style.transform='';}},true);
+ addEventListener('pointermove',e=>{if(!f9||e.pointerId!==f9.id)return;f9.dx=e.clientX-f9.x;f9.dy=e.clientY-f9.y;
+  if(PM==='B'){D.PK.d=null;const d=Math.hypot(f9.dx,f9.dy),k=d>50?50/d:1;kn.style.transform=`translate(${f9.dx*k}px,${f9.dy*k}px)`;}},true);
+ addEventListener('pointerup',e=>{if(!f9||e.pointerId!==f9.id)return;const{dx,dy}=f9;f9=null;fst.classList.remove('on');if(!peeking())return;
+  if(PM==='A'){if(dy<-90&&Math.abs(dy)>1.5*Math.abs(dx))peekToOpen();else if(dy>90&&Math.abs(dy)>1.5*Math.abs(dx))ACT.on.rel=1;}},true);
+ // B: 倒している間、上へ 0.15 秒で開けて入る、下へでやめる。見回しは自動
+ let pt9=0,hold9=0;const pu8=PAD.update;PAD.update=(dt,c,t)=>{pu8(dt,c,t);pt9+=dt;
+  if(PM==='B'&&peeking()){if(mt>2.0){D.PK.yaw=.55*Math.sin((pt9)*.9);D.PK.pit=-.05;}
+   if(f9){const d=Math.hypot(f9.dx,f9.dy);if(d>25&&-f9.dy>1.2*Math.abs(f9.dx)){hold9+=dt;if(hold9>.15){hold9=0;f9=null;fst.classList.remove('on');peekToOpen();}}else if(d>25&&f9.dy>1.2*Math.abs(f9.dx)){hold9=0;ACT.on.rel=1;}else hold9=0;}}};
+ setTimeout(()=>setPM('A'),150);
+ window.__peek={setPM,get pm(){return PM},open:peekToOpen};
+}
+"""
+s=base
+R(" window.__ACTdbg={ctxOpts,vaultFind,SUP,LIEF,PK,"," window.__ACTdbg={ctxOpts,vaultFind,SUP,LIEF,PK,lift,peek,doorL,openD,")
+R(a,inj.replace('/*__AMB__*/',PEEK)+a)
+s=s.replace("t.closest('#tt,#pop,#me,#at,#ambpop')","t.closest('#tt,#pop,#me,#at,#ambpop,#dt,#doorpop,#pt,#peekpop')",1)
+s=re.sub(r"<title>[^<]*</title>","<title>覗いてから開ける</title>",s,count=1)
+open('dist/review-peekopen.html','w').write(s);print('ok peekopen')
