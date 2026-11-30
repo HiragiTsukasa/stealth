@@ -1,4 +1,4 @@
-// のぞいたとき目の前に出す銃（拳銃・小銃）。build_review_trigger.py が review-ads.html に埋め込む
+// 手に持つ銃（拳銃・小銃。照準器付き）と のぞいたときの手。ゲームでは build_pp.py が thumb.js の前に入れる（review-ads・review-hands にも埋め込む）
 // カメラの座標で作る（前＝-z、上＝+y、x＝右）。照準の線は y 0（照門の切り欠きの底・照星の上・ドットサイトの窓の真ん中）
 // よその FPS のやり方: 照準器は実物より少し大きく・はっきり、手は親指をそろえて前へ（拳銃）、左手で前の覆いを握り親指を上へ（小銃）、
 //   スーツの袖口から白いシャツの袖をのぞかせる、撃つと銃口が跳ね上がり拳銃はスライドが下がって戻る
@@ -96,12 +96,10 @@ const makeVM=(THREE,skin,suitM)=>{
   // 台（高さを上げて下 1/3 にそろえる）と、すぐ外せる留め具のレバー（右）
   rbox(VR,.030,yB-.0135-yR,zr+.004,zf-.008,.003,M.rail,0,(yB-.0135+yR)/2);
   {const q=rbox(VR,.0045,.012,zr-.004,zr-.034,.0018,M.edge,.0175,yR+.007);q.rotation.z=-.08;}
-  // 赤い点: 10m 先に浮かぶ点と、にじむ光（窓の外では見えない）
-  const dotT=(()=>{const cv2=document.createElement('canvas');cv2.width=cv2.height=64;const c2=cv2.getContext('2d');const g2=c2.createRadialGradient(32,32,0,32,32,32);g2.addColorStop(0,'rgba(255,120,100,1)');g2.addColorStop(.14,'rgba(255,40,30,1)');g2.addColorStop(.3,'rgba(255,30,20,0.35)');g2.addColorStop(1,'rgba(255,0,0,0)');c2.fillStyle=g2;c2.fillRect(0,0,64,64);return new THREE.CanvasTexture(cv2);})();
-  const dm=new THREE.MeshBasicMaterial({map:dotT,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
-   // 窓の内側だけに映す（10m 先の点を、目から窓までの距離に縮めて形を切る）
-  });
-  const dot=new THREE.Mesh(new THREE.PlaneGeometry(.06,.06),dm);dot.position.set(0,0,zr-.001);dot.scale.setScalar(-(zr-.001)/10);dot.renderOrder=4;VR.add(dot);
+  // 赤い点: 窓のガラスの上に、はっきりした赤い点（幅 約 1.2mm＝のぞいた画面で 5〜6 ピクセル）と、まわりに少しにじむ光。明るさの調整（トーンマップ）をかけず、色を薄めない
+  const dotT=(()=>{const cv2=document.createElement('canvas');cv2.width=cv2.height=64;const c2=cv2.getContext('2d');const g2=c2.createRadialGradient(32,32,0,32,32,32);g2.addColorStop(0,'rgba(255,150,130,1)');g2.addColorStop(.12,'rgba(255,45,35,1)');g2.addColorStop(.22,'rgba(255,40,30,1)');g2.addColorStop(.32,'rgba(255,40,30,0.3)');g2.addColorStop(.6,'rgba(255,30,20,0.06)');g2.addColorStop(1,'rgba(255,0,0,0)');c2.fillStyle=g2;c2.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(cv2);t.colorSpace=THREE.SRGBColorSpace;return t;})();
+  const dm=new THREE.MeshBasicMaterial({map:dotT,transparent:true,depthWrite:false,toneMapped:false});
+  const dot=new THREE.Mesh(new THREE.PlaneGeometry(.0055,.0055),dm);dot.position.set(0,0,zr-.0005);dot.renderOrder=4;VR.add(dot);
   VR.userData.dot=dot;
  }
  // レール（溝）・上の本体・後ろの引き手・前の覆い（八角）・前の照準（窓の下の方に柱の先が見える）

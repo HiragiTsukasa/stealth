@@ -1604,8 +1604,8 @@ function lowStep(t,P,o=LOWSTEP,f=1,cont=false){if(cont)return lowStepCont(t,P,o,
  P.h=o.h+o.hr*Math.sin(Math.PI*Math.min(1,Math.max(0,(w-.18)/.78)));P.prz=.03*(swR?1:-1)*Math.sin(Math.PI*Math.min(1,Math.max(0,b)));
  return {swR,b};}
 // 普段のしゃがみ歩きの上半身: 背中は水平、顔は前、腕は肩の下で軽く前後に振る
-function lowWalkPose(t,f=1,cont=false){const P={...DEF_POSE,lean:LOWSTEP.lean,ch:[LOWSTEP.ch,0,0],nk:-.02,lv:1,hd:[0,0,0],kL:[.2,0],kR:[-.2,0]};
- const r=lowStep(t,P,LOWSTEP,f,cont);const sw=Math.sin(Math.PI*Math.min(1,Math.max(0,r.b)))*(r.swR?1:-1)*f;
+function lowWalkPose(t,f=1,cont=false,o=LOWSTEP){const P={...DEF_POSE,lean:LOWSTEP.lean,ch:[LOWSTEP.ch,0,0],nk:-.02,lv:1,hd:[0,0,0],kL:[.2,0],kR:[-.2,0]};
+ const r=lowStep(t,P,o,f,cont);const sw=Math.sin(Math.PI*Math.min(1,Math.max(0,r.b)))*(r.swR?1:-1)*f;
  // 手は肩の真下あたりへ楽に下ろし、肘は軽く曲げて外へ。指は軽く握る
  Object.assign(P,{wL:1,wR:1,tL:[.12,.24,.19+.03*sw],tR:[-.12,.24,.19-.03*sw],pL:[.8,-.2,-.6],pR:[-.8,-.2,-.6],hL:[.35,0,.1],hR:[.35,0,-.1],gL:.55,gR:.55});return P;}
 M2.sneak=(s,t)=>{solveP(s,lowWalkPose(t));};
@@ -1762,7 +1762,7 @@ const wp3=(o,p=[0,0,0])=>o.localToWorld(new THREE.Vector3(...p)).toArray();
 // ---------- 背後からチョークスリーパー ----------
 // 忍び寄る → 右腕を首に回し、左手で右手首を握って締める → 後ろへ引いて重心を崩す → 相手がもがく → 力が抜ける → 抱えたまま座らせ、仰向けに寝かせる → 離れる
 const CK={T:6.4};
-const CKD=[[0,d3Stand(0,.2,0,{H:[0,.25,0]})],[.9,d3Stand(0,.2,0,{H:[0,-.2,0]})],[1.35,d3Stand(0,.2,0,{H:[.05,-.1,0]})],
+const CKD=[[0,{...d3Stand(0,.2,0,{H:[0,.25,0]}),grab:0,sit:0,lie:0}],[.9,d3Stand(0,.2,0,{H:[0,-.2,0]})],[1.35,{...d3Stand(0,.2,0,{H:[.05,-.1,0]}),grab:0}],
  // 首に腕が回る: 後ろへ引かれ、のけぞる。頭はプレイヤーの頭の左へ。両手はプレイヤーの腕をつかむ
  [1.7,{P:[.06,.47,.16],R:[-.3,0,-.05],C:[-.12,0,-.2],H:[-.1,0,-.35],LF:[.12,D3.ank,.3],RF:[-.02,D3.ank,.24],LK:[.2,0,1],RK:[-.1,0,1],grab:1}],
  [2.3,{P:[.07,.45,.15],R:[-.34,.05,-.08],C:[-.14,.05,-.22],H:[-.05,.1,-.4],LF:[.15,D3.ank+.05,.36],RF:[0,D3.ank,.3]}],
@@ -1774,22 +1774,24 @@ const CKD=[[0,d3Stand(0,.2,0,{H:[0,.25,0]})],[.9,d3Stand(0,.2,0,{H:[0,-.2,0]})],
  // 仰向けに寝かせる（頭はプレイヤーの方）
  [5.1,{P:[.05,.1,.56],R:[-1.52,0,0],C:[0,0,0],H:[0,.5,0],LF:[.12,.06,.9],RF:[-.03,.06,.91],LK:[0,1,0],RK:[0,1,0],sit:1,lie:1}],[6.4,{}]];
 // 相手役の手: grab の間はプレイヤーの右の前腕（肘と手首の間）をつかむ。ほかは体の横へ垂らす／床へ
-function ckDummy(t,P){window.__P3=P;const K=KD(t,CKD);const g=K.grab||0;
+function ckDummy(t,P){window.__P3=P;const K=KD(t,CKD);const g=K.grab||0,sw=K.sit||0,lw=K.lie||0;
+ // 手はいつも目標位置へ（IK）。体の横に垂らす → 座る・寝るときは床 → 締められている間はプレイヤーの前腕、を重さで混ぜてつなぐ（2026-11-28: 切り替わる瞬間に手が飛んでいた）
+ const nat=d3At({...K,LH:undefined,RH:undefined},d=>[wp3(d.hL),wp3(d.hR)]);const mix=(x,y,w)=>x.map((v,i)=>v+(y[i]-v)*w);
+ let LH=nat[0],RH=nat[1],LP=[.5,-.4,-.7],RP=[-.5,-.4,-.7];
+ if(sw>0){LH=mix(LH,[K.P[0]+.17,.05,K.P[2]+.04],sw);RH=mix(RH,[K.P[0]-.17,.05,K.P[2]+.04],sw);}
+ if(lw>0){LH=mix(LH,[K.P[0]+.2,.05,K.P[2]-.02],lw);RH=mix(RH,[K.P[0]-.2,.05,K.P[2]-.02],lw);LP=mix(LP,[.3,1,0],lw);RP=mix(RP,[-.3,1,0],lw);}
  if(g>0){root.updateMatrixWorld(true);P.n.updateMatrixWorld(true);const e=B.foreR.getWorldPosition(new THREE.Vector3()),h=B.handR.getWorldPosition(new THREE.Vector3());
-  const a=P.n.worldToLocal(e.clone().lerp(h,.35)).toArray(),b=P.n.worldToLocal(e.clone().lerp(h,.85)).toArray();
-  const hang=(sg)=>[K.P[0]+sg*.16,K.P[1]+.02,K.P[2]+.06];const mix=(x,y)=>x.map((v,i)=>v+(y[i]-v)*g);
-  K.LH=mix(hang(1),b);K.RH=mix(hang(-1),a);K.LP=[.6,-.6,.3];K.RP=[-.6,-.6,.3];}
- else if(K.lie){K.LH=[K.P[0]+.2,.05,K.P[2]-.02];K.RH=[K.P[0]-.2,.05,K.P[2]-.02];K.LP=[.3,1,0];K.RP=[-.3,1,0];}
- else if(K.sit){K.LH=[K.P[0]+.17,.05,K.P[2]+.04];K.RH=[K.P[0]-.17,.05,K.P[2]+.04];}
- poseD3(P.d,K);return K;}
+  const a=P.n.worldToLocal(e.clone().lerp(h,.35)).toArray(),b=P.n.worldToLocal(e.clone().lerp(h,.85)).toArray();LH=mix(LH,b,g);RH=mix(RH,a,g);LP=mix(LP,[.6,-.6,.3],g);RP=mix(RP,[-.6,-.6,.3],g);}
+ K.LH=LH;K.RH=RH;K.LP=LP;K.RP=RP;poseD3(P.d,K);return K;}
 clip('choke','制圧','背後からチョークスリーパー',{dur:CK.T,props:withD3()});
+// 2026-11-29: 手の動き（mod）とキー（k）を CK に置いて、ゲーム用（actions.js の g_choke）でも使う
 C2('choke',{dur:CK.T,props:withD3(),
  // 締めている間（1.45〜3.6 秒）、右手は相手ののどを横切って相手の左の首すじへ、左手は右手首へ。相手の首の位置は見えない相手役から読む
- mod:(t,P)=>{const w=t<1.3?0:t<1.6?ss((t-1.3)/.3):t<3.8?1:t<4.6?1-ss((t-3.8)/.8):0;if(w<=0)return;
+ mod:CK.mod=(t,P)=>{const w=t<1.3?0:t<1.6?ss((t-1.3)/.3):t<3.8?1:t<4.6?1-ss((t-3.8)/.8):0;if(w<=0)return;
   const K=KD(t,CKD);const q=d3At(K,d=>{const nk=d.nk;return{th:wp3(nk,[.0,.03,.075]),side:wp3(nk,[.085,.04,.04]),sh:wp3(d.ch,[0,.12,.02])};});
   const lo=t>3.8?1-w:0;const tR=q.side,tL=[(q.side[0]+q.th[0])/2,q.th[1]-.01,q.th[2]-.02];
   P.wR=w;P.wL=w;P.tR=tR;P.tL=tL;P.pR=[-.5,-.3,-.8];P.pL=[.6,-.5,-.4];P.gR=.9;P.gL=.9;P.hR=[0,0,-.4];},
- k:[[0,{...SNEAKP(),pz:-.36,fL:STEP('L',.075,-.3,.2),fR:STEP('R',-.075,-.42,-.2)}],
+ k:CK.k=[[0,{...SNEAKP(),pz:-.36,fL:STEP('L',.075,-.3,.2),fR:STEP('R',-.075,-.42,-.2)}],
   [.4,{pz:-.3,fR:STEP('R',-.075,-.25,-.2,.04)}],[.7,{pz:-.22,fR:STEP('R',-.075,-.16,-.2)}],[1.0,{pz:-.14,fL:STEP('L',.075,-.08,.2,.04)}],[1.25,{pz:-.1,fL:STEP('L',.075,-.04,.2)}],
   // 立ち上がって腕を回す。頭は相手の頭の右へ（左右に並ぶ）、胸は相手の背中へ
   [1.6,{...DEF_POSE,pz:-.06,px:-.02,lean:.0,prz:.04,ch:[.02,0,.1],hd:[0,-.15,.12],fL:STEP('L',.075,-.04,.2),fR:STEP('R',-.075,-.18,-.2),lv:1}],
@@ -1816,7 +1818,7 @@ function utO(ph,r,y,ps,ln,rl,o={}){const x=r*Math.sin(ph),z=r*Math.cos(ph);const
  const gf=(sg,fb)=>[x+sg*.08*c+fb*s,D3.ank,z-sg*.08*s+fb*c];
  const K={P:[x,y,z],R:[ln,ps,rl],S,C:o.C||[0,0,0],H:o.H||[0,0,0],LF:o.lf?W(o.lf):gf(1,o.lfb||0),RF:o.rf?W(o.rf):gf(-1,o.rfb||0),
   LK:o.LK||(o.lf?W([0,0,1]).map((v,i)=>v-[x,y,z][i]):undefined),RK:o.RK||(o.rf?W([0,0,1]).map((v,i)=>v-[x,y,z][i]):undefined),grab:o.grab??1,flat:o.lf?0:1,lie:o.lie||0};
- if(o.lh){K.LHw=W(o.lh);K.RHw=W(o.rh);K.LP=W([0,0,-1]).map((v,i)=>v-[x,y,z][i]);K.RP=K.LP;}
+ if(o.lh){K.LHw=W(o.lh);K.RHw=W(o.rh);K.LH=K.LHw;K.RH=K.RHw;K.LP=W([0,0,-1]).map((v,i)=>v-[x,y,z][i]);K.RP=K.LP;}/* LH/RH: 担ぐの宙の手（d3Mix で混ぜる）。上手投げは utDummy で上書き */
  return K;}
 const UTD=[[0,utO(0,.46,D3.pelY,Math.PI,0,0,{grab:0})],
  [.5,utO(0,.36,.52,Math.PI,.15,0,{grab:0,lfb:.04,rfb:-.04})],
@@ -1943,9 +1945,11 @@ const bump=(t,a,b)=>{const u=(t-a)/(b-a);return u<=0||u>=1?0:Math.sin(Math.PI*u)
   [1.5,{...DEF_POSE,h:.92,lean:.22,fL:[.1,.06,.3,0,'mid'],fR:[-.1,-.06,-.3,0,'mid'],hd:[0,0,0]}],[1.72,{h:.82,lean:.14}],
   [2.0,{h:1.0,lean:-.08,hd:[-.25,0,0],fL:[.1,.06,.3,.55,'toe'],fR:[-.1,-.06,-.3,.55,'toe']}]];
  // 相手（体の座標）。宙の手足は腰に対しての位置
- const AIR=[[1.0,LIE_F],[1.5,utO(Math.PI/2,.02,.4,Math.PI/2,1.3,0,{lf:[.08,-.3,.16],rf:[-.08,-.3,.18],lh:[.2,.05,.2],rh:[-.2,.05,.22],grab:0})],
-  [1.72,utO(Math.PI/2,.02,.36,Math.PI/2,1.38,0,{lf:[.08,-.3,.17],rf:[-.08,-.3,.19],lh:[.2,.04,.21],rh:[-.2,.04,.22],grab:0})],
-  [2.05,utO(Math.PI,.05,1.25,Math.PI/2,1.5,0,{S:.15,lf:[.1,-.28,.12],rf:[-.1,-.3,.06],lh:[.26,.18,.12],rh:[-.26,.2,.1],grab:0})],
+ const AIR=[[1.0,LIE_F],[1.5,utO(0,.3,.42,Math.PI/2,1.3,0,{lf:[.08,-.3,.16],rf:[-.08,-.3,.18],lh:[.2,.05,.2],rh:[-.2,.05,.22],grab:0})],
+  [1.72,utO(0,.28,.38,Math.PI/2,1.38,0,{lf:[.08,-.3,.17],rf:[-.08,-.3,.19],lh:[.2,.04,.21],rh:[-.2,.04,.22],grab:0})],
+  // 顔の前を通って頭の上へ（2026-11-29 Shuji「手が背中まで貫通する瞬間がある」: 前は 1.5〜1.9 秒で相手の胴がプレイヤーの体の真ん中を通り、手が相手の背中側へ抜けていた → 体の前・腰の高さ → 顔の前 → 頭の上）
+  [1.9,utO(0,.3,.95,Math.PI/2,1.45,0,{S:.08,lf:[.09,-.29,.15],rf:[-.09,-.3,.13],lh:[.23,.1,.17],rh:[-.23,.12,.16],grab:0})],
+  [2.05,utO(Math.PI,.05,1.32,Math.PI/2,1.5,0,{S:.15,lf:[.1,-.28,.12],rf:[-.1,-.3,.06],lh:[.26,.18,.12],rh:[-.26,.2,.1],grab:0})],
   [2.22,utO(Math.PI,.12,1.1,Math.PI/2,1.55,-.05,{S:.05,lf:[.1,-.28,.16],rf:[-.1,-.3,.12],lh:[.26,.12,.16],rh:[-.26,.14,.14],grab:0})]];
  const KA=t=>{if(t<=1.0)return LIE_F;for(let i=0;i<AIR.length-1;i++){const[a,A]=AIR[i],[b,Bk]=AIR[i+1];if(t<=b){const u=ss((t-a)/(b-a));return d3Mix(A,Bk,u);}}return AIR[AIR.length-1][1];};
  const grab=(K,sg)=>d3At(K,d=>wp3(d.ch,[sg*.09,.06,-.09]));
@@ -1955,10 +1959,19 @@ const bump=(t,a,b)=>{const u=(t-a)/(b-a);return u<=0||u>=1?0:Math.sin(Math.PI*u)
   PB.h-=.09*bump(t,2.22,2.85);PB.lean+=.1*bump(t,2.22,2.85);
   const u=ss((t-2.05)/.25);const P=lerpP(PA,PB,u);P.wL=0;P.wR=0;solveP(s,P);
   // 手: つかむ → 相手の背中について引き起こし、放り上げる（2.0 秒で離す）→ 頭の上 → 落ちてくる相手を肩の上で受け止める持ち方へ
-  const g=t<.75?0:t<1.0?ss((t-.75)/.25):1;if(g<=0)return;const K=KA(t);const rel=ss((t-1.92)/.15),cat=ss((t-2.12)/.2);const ext=1+.35*bump(t,1.4,2.3);
-  for(const[k,sg]of[['L',1],['R',-1]]){const on=new V3(...grab(K,sg));const up=new V3(sg*.14,1.08,.12);const hold=c2r(s,FMP['h'+k]);
-   let tgt=on.clone().lerp(up,rel).lerp(hold,cat);const rest=c2r(s,[sg*.15,.2,.18]);tgt=rest.lerp(tgt,g);
-   const pole=new V3(sg*.6,-.3,-.4).lerp(new V3(sg*.8,-.2,.3),rel).lerp(new V3(...FMP['p'+k]),cat);const r=arm3(s,k,tgt,pole,ext);s['arm'+k]=slerpE(s['arm'+k],r.arm,g);s['fore'+k]=lerpV2(s['fore'+k],r.fore,g);s['grip'+k]=.95*g*(1-rel*(1-cat));}
+  const g=t<.75?0:t<1.0?ss((t-.75)/.25):1;if(g<=0)return;const K=KA(t);const rel=ss((t-1.92)/.15),cat=ss((t-2.06)/.38);/* 受け止める持ち方へは 0.38 秒で（手が相手を追って伸び切ったところから、肘を急に曲げない） */const ext=1+.35*bump(t,1.4,2.3);
+  for(const[k,sg]of[['L',1],['R',-1]]){const on=new V3(...grab(K,sg));const hold=c2r(s,FMP['h'+k]);
+   let tgt=on.clone().lerp(hold,cat);/* 放る間も手は相手の背中の服の所を追う（届かない高さでは腕を伸ばし切って下で待つ）。2026-11-29 Shuji「手が背中まで貫通する瞬間がある」: 手を頭の上の決まった点へ動かしていたので、上がってくる相手の胴の中を手が通り、背中側へ抜けていた */const rest=c2r(s,[sg*.15,.2,.18]);tgt=rest.lerp(tgt,g);
+   // 手が相手の胴・太ももの中に入るときは、面の外へ押し出す（2026-11-29 Shuji「手が背中まで貫通する瞬間がある」）。
+   // 届かない高さでは手は肩から目標への線の上で止まるので、その「実際に手が来る点」で調べる。押し出す量は入り込みの深さでなめらかに効かせる
+   if(cat<1){const sg2=d3At(K,d=>[[wp3(d.pel),wp3(d.ch,[0,.17,0]),.14],[wp3(d.tL),wp3(d.kL),.09],[wp3(d.tR),wp3(d.kR),.09]]);
+    const S=shoulderW(s,k),D=tgt.clone().sub(S),reach=(LU+LF)*ext*.98;let R=D.length()>reach?S.clone().addScaledVector(D.normalize(),reach):tgt.clone();let dep=0;
+    for(const[a0,b0,r]of sg2){const A=new V3(...a0),ab=new V3(...b0).sub(A),u=Math.max(0,Math.min(1,R.clone().sub(A).dot(ab)/ab.lengthSq()));const c=A.addScaledVector(ab,u),v=R.clone().sub(c),dd=v.length();
+     if(dd<r&&dd>1e-5){dep=Math.max(dep,r-dd);R=c.addScaledVector(v,r/dd);}}
+    if(dep>0)tgt=tgt.clone().lerp(R,ss(dep/.03)*(1-cat));}
+   // 届くぎりぎりでは肘の角度が急に変わる（腕が伸び切る手前はわずかな距離で肘が大きく曲がる）ので、目標の距離を伸び切りの手前でゆるやかに頭打ちにする
+   {const S=shoulderW(s,k),D=tgt.clone().sub(S),L=D.length(),mx=(LU+LF)*ext,a0=.85*mx,w0=.13*mx;if(L>a0)tgt=S.clone().addScaledVector(D.normalize(),a0+w0*Math.tanh((L-a0)/w0));}
+   const pole=new V3(sg*1,-.25,-.1).lerp(new V3(sg*.8,-.2,.3),rel)/* 肘は横へ張る（後ろ下向きだと、引き起こす間に肘が相手の胴に入っていた） */.lerp(new V3(...FMP['p'+k]),cat);const r=arm3(s,k,tgt,pole,ext);s['arm'+k]=slerpE(s['arm'+k],r.arm,g);s['fore'+k]=lerpV2(s['fore'+k],r.fore,g);s['grip'+k]=.95*g*(1-rel*(1-cat));}
   s.armExt=ext;};
  CLIPS.lift.upd=(t,P)=>{const c=ss((t-2.1)/.25);const K=KA(t);if(c<=0){poseD3(P.d,K);return;}const KB=d3OnChest(P,FMC,1);
   // 受け止めた瞬間、相手も少し弾む
@@ -2042,7 +2055,7 @@ const okey=o=>o.st+'|'+o.mv+'|'+(o.wp||'-')+'|'+o.md+'|'+o.ws+(o.hold?'|'+o.hold
 function padLower(s,t,o){const aim=o.wp&&o.md!=='low';const turn=o.mv==='turn';const f=turn?.12:1;
  if(o.st==='stand'){if(o.mv==='walk'||turn)walkLike(s,t,{...WALK,SL:legLen()*(aim?.75:1)*f,...(o.wp?AIMWALK:{})});
   else if(o.mv==='run')walkLike(s,t,{...RUN,SL:legLen()*(RUN.slK||2.2),...(o.wp?{arm:0}:{})});else M2.idle(s,t);}
- else if(o.st==='crouch'){const G=o.mv==='run'?CRUN:SNEAK;if((o.mv==='walk'||turn)&&!aim){solveP(s,lowWalkPose(t,f));}else if(o.mv!=='idle')walkLike(s,t,{...G,SL:legLen()*(G.slK||.72)*f,...(o.wp?{...AIMWALK,lean:o.md==='low'?.62:.5,chestX:o.md==='low'?.12:0,arm:0}:{})});else M2.crouch(s,t);}
+ else if(o.st==='crouch'){const cy=window.ACT&&ACT.carry;/* 担いでいる間（決定 2026-11-28 案D）: 歩きは足の運びを 1.2 倍、いっぱいに倒すと重い小走り（actions.js の CARRYW / CRUNC） */const G=o.mv==='run'?(cy?CRUNC:CRUN):SNEAK;if((o.mv==='walk'||turn)&&!aim){solveP(s,lowWalkPose(t,f,false,cy?CARRYW:LOWSTEP));}else if(o.mv!=='idle')walkLike(s,t,{...G,SL:legLen()*(G.slK||.72)*f,...(o.wp?{...AIMWALK,lean:o.md==='low'?.62:.5,chestX:o.md==='low'?.12:0,arm:0}:{})});else M2.crouch(s,t);}
  else{const P={...DEF_POSE,...PRN};if(o.mv!=='idle'){crawlMod(t,P);if(o.wp)P.scroll*=.45;if(turn)P.scroll=0;}solveP(s,P);}}
 // ---- 振り分け（体）: 壁際・角の帯はそれぞれの姿勢へ、それ以外は普段の姿勢（carry.js の baseLower）へ ----
 function padLower2(s,t,o){switch(o.mv){
@@ -2890,18 +2903,20 @@ function setMode(m){mode=m;allMeshes.forEach(x=>{if(!x.parent)return;if(!x.userD
  let lastTxt='';
  window.padRefresh=()=>{pad.querySelectorAll('[data-st]').forEach(b=>b.classList.toggle('on',b.dataset.st===PAD.st));
   pad.querySelectorAll('[data-wp]').forEach(b=>b.classList.toggle('on',(b.dataset.wp||null)===PAD.wp));
-  const arm=!!PAD.wp;['#fireB','#aimB','#lowB'].forEach(q=>$(q).classList.toggle('off',!arm));
+  const arm=!!PAD.wp&&!busy();['#fireB','#aimB','#lowB'].forEach(q=>$(q).classList.toggle('off',!arm));pad.querySelectorAll('[data-st],[data-wp]').forEach(b=>b.classList.toggle('off',!!busy()));
   $('#aimB').classList.toggle('on',arm&&PAD.md==='aim'&&!PAD.firing);$('#lowB').classList.toggle('on',arm&&PAD.md==='low'&&!PAD.firing);$('#fireB').classList.toggle('on',PAD.firing);
-  let txt;if(curM!=='pad'){const m=MOTIONS.find(x=>x.id===curM);txt='行動：'+(m?m.name:curM);}
+  let txt;if(curM!=='pad'){const m=MOTIONS.find(x=>x.id===curM)||CLIPS[curM];txt='行動：'+(m?m.name:curM);}
   else txt=[STN[PAD.st],MVN[PAD.sst][PAD.band],PAD.wp?WPN[PAD.wp]+(PAD.firing?'で撃つ':PAD.md==='aim'?'を構える':'を下げて'):''].filter(Boolean).join('・');
   if(txt!==lastTxt){ps.textContent=txt;lastTxt=txt;}};
- const toPad=()=>{controls.autoRotate=false;idleT=-1e9;if(curM!=='pad')selectMotion('pad');};
+ const toPad=()=>{controls.autoRotate=false;idleT=-1e9;if(window.ACT&&ACT.on)return;if(curM!=='pad')selectMotion('pad');};
+ // 行動の間・担いでいる間は、姿勢・武器・構え・撃つのボタンを受け付けない（actions.js）
+ const busy=()=>window.ACT&&ACT.busy();
  window.__padTo=toPad;
- pad.querySelectorAll('[data-st]').forEach(b=>b.onpointerdown=()=>{PAD.st=b.dataset.st;toPad();padRefresh();});
- pad.querySelectorAll('[data-wp]').forEach(b=>b.onpointerdown=()=>{PAD.wp=b.dataset.wp||null;PAD.firing=false;PAD.md='low';toPad();padRefresh();});
- $('#aimB').onpointerdown=()=>{PAD.md='aim';toPad();padRefresh();};
+ pad.querySelectorAll('[data-st]').forEach(b=>b.onpointerdown=()=>{if(busy())return;PAD.st=b.dataset.st;toPad();padRefresh();});
+ pad.querySelectorAll('[data-wp]').forEach(b=>b.onpointerdown=()=>{if(busy())return;PAD.wp=b.dataset.wp||null;PAD.firing=false;PAD.md='low';toPad();padRefresh();});
+ $('#aimB').onpointerdown=()=>{if(busy())return;PAD.md='aim';toPad();padRefresh();};
  $('#lowB').onpointerdown=()=>{PAD.md='low';PAD.firing=false;toPad();padRefresh();};
- const fb=$('#fireB');fb.onpointerdown=e=>{fb.setPointerCapture(e.pointerId);toPad();PAD.startFire();padRefresh();};
+ const fb=$('#fireB');fb.onpointerdown=e=>{if(busy())return;fb.setPointerCapture(e.pointerId);toPad();PAD.startFire();padRefresh();};
  const fu=()=>{PAD.stopFire();padRefresh();};fb.onpointerup=fu;fb.onpointercancel=fu;
  // stick
  const sk=$('#stk'),kn=sk.querySelector('i');let sid=null,cx=0,cy=0;const R=50;
@@ -2928,7 +2943,7 @@ function setMode(m){mode=m;allMeshes.forEach(x=>{if(!x.parent)return;if(!x.userD
 // ---------- loop ----------
 const clock=new THREE.Clock(),tmpV=new THREE.Vector3();
 let blinkT=2;
-function frame(){const dt=Math.min(.05,clock.getDelta()),t=clock.elapsedTime;
+function frame(){const dt=Math.min(.05,clock.getDelta())*(window.__ts??1),t=clock.elapsedTime;/* __ts: 時間の速さ（装備帯を出している間はゆっくり。thumb.js） */
  if(!controls.autoRotate){idleT+=dt;if(idleT>6)controls.autoRotate=true;}
  mt+=dt;pt+=dt;bw=Math.min(1,bw+dt/.4);
  PAD.cur=curM;PAD.update(dt,camera,controls.target);if(!document.body.classList.contains('tuning')&&!window.__hedit){/* camera follows the stance so the body stays in the open area above the controls */const ty=PAD.sst==='prone'?.2:PAD.sst==='crouch'?.46:.64;const k=1-Math.exp(-dt*3.5),dy=(ty-controls.target.y)*k;controls.target.y+=dy;camera.position.y+=dy;if(!window.__camDrag){const ph=PAD.sst==='prone'?.98:PAD.sst==='crouch'?1.22:1.36;const off=camera.position.clone().sub(controls.target);const sp=new THREE.Spherical().setFromVector3(off);sp.phi+=(ph-sp.phi)*(1-Math.exp(-dt*2.5));camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(sp));}const W=innerWidth,H=innerHeight;if(camera.view?.offsetY!==Math.round(H*.07)||camera.view?.fullWidth!==W){camera.setViewOffset(W,H,0,Math.round(H*.07),W,H);camera.updateProjectionMatrix();}}if(curM!=='pad'){const c=CLIPS[curM];if(c&&!c.loop&&mt>c.dur+.25)selectMotion('pad');}window.padRefresh&&padRefresh();

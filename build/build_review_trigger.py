@@ -734,7 +734,7 @@ for a1,b1 in [
  ("const o=eye().addScaledVector(new V(d.x,0,d.z).normalize(),.25);","const o=vmEye()||eye().addScaledVector(new V(d.x,0,d.z).normalize(),.25);/* 拳銃・小銃は 手に持っている銃の照準の真後ろへ */"),
  ("camera.fov=f0+(7-f0)*w;","camera.fov=f0+((ADSF[WK]||7)-f0)*w;"),
  ("window.__fire={","""// ---- 手に持っている銃にのぞく（2026-11-30 Shuji「画面の遷移、下から出てくるのはやめて欲しい。できれば今手に持ってるのにシームレスに繋げて欲しい。つまり別シーンで分けないで欲しい」） ----
- // 手に持っている銃（拳銃 HG・小銃 RF）の見た目を build/ads_vm.js の銃（照準器付き）に替える。のぞくときは カメラがその銃の照準の真後ろ（目の位置）へ寄る
+ // 手に持っている銃（拳銃 HG・小銃 RF）の見た目を src/js/ads_vm.js の銃（照準器付き）に替える。のぞくときは カメラがその銃の照準の真後ろ（目の位置）へ寄る
  // 寄るあいだに、銃を 目の前の正しい位置（照準がまっすぐ並ぶ所）へ少しずつ合わせる（キャラの構えの向きと照準の向きの小さなずれを埋める）
  if(!camera.parent)scene.add(camera);
  // 手の肌: 見比べページ（review-hands）と同じ普通の肌の塗り。ゲームのアニメ調の塗り（色を段に分ける）だと なめらかな手の曲面がまだらに見えるため
@@ -775,7 +775,7 @@ for a1,b1 in [
     assert ADSB.count(a1)==1,a1[:60];ADSB=ADSB.replace(a1,b1)  # a は差し込む場所（__padTo();frame();）なので使わない
 ADSB=ADSB.replace("<h3>スコープ</h3>","<h3>のぞく（レティクルをダブルタップ）</h3><p>拳銃＝二股の照門と照星、小銃＝四角いドットサイト、狙撃銃＝スコープ</p>").replace("<li>狙撃銃: レティクルをダブルタップ＝スコープ</li>","<li>どの銃も: レティクルをダブルタップ＝のぞく（1 回なら撃つ）</li>")
 s=base
-R(a,inj.replace('/*__AMB__*/',ADSB.replace('/*__VM__*/',open('build/ads_vm.js').read()))+a)
+R(a,inj.replace('/*__AMB__*/',ADSB.replace('/*__VM__*/','/* makeVM はゲーム本体（ads_vm.js）にある */'))+a)
 s=s.replace("t.closest('#tt,#pop,#me,#at,#ambpop')","t.closest('#tt,#pop,#me,#at,#ambpop,#ft,#fpop,#rv')",1)
 s=re.sub(r"<title>[^<]*</title>","<title>銃ののぞき方</title>",s,count=1)
 open('dist/review-ads.html','w').write(s);print('ok ads')

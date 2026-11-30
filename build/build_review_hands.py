@@ -1,8 +1,8 @@
 # のぞいたときの手の見比べページ（2026-11-30 Shuji「ちょっと手の造形が気持ち悪いな…滑らかにできないか」）→ dist/review-hands.html
 # 見せるもの: のぞいたときの目の前の銃（拳銃・小銃）と手だけ。ほかの物・敵・操作は入れない（CLAUDE.md の 10）
 # 案: 今まで（丸い玉と棒の組み合わせ）／なめらか（指・手のひらを溶け合わせた素手）／手袋（同じ形の黒い革の手袋）
-# 銃と手の作りは build/ads_vm.js（review-ads.html と同じもの）。光・映り込み・肌の色はゲームと同じ
-vm = open('build/ads_vm.js').read()
+# 銃と手の作りは src/js/ads_vm.js（review-ads.html と同じもの）。光・映り込み・肌の色はゲームと同じ
+vm = open('src/js/ads_vm.js').read()
 html = r"""<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>のぞいたときの手</title>
 <style>

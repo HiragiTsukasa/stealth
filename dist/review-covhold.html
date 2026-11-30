@@ -1604,8 +1604,8 @@ function lowStep(t,P,o=LOWSTEP,f=1,cont=false){if(cont)return lowStepCont(t,P,o,
  P.h=o.h+o.hr*Math.sin(Math.PI*Math.min(1,Math.max(0,(w-.18)/.78)));P.prz=.03*(swR?1:-1)*Math.sin(Math.PI*Math.min(1,Math.max(0,b)));
  return {swR,b};}
 // 普段のしゃがみ歩きの上半身: 背中は水平、顔は前、腕は肩の下で軽く前後に振る
-function lowWalkPose(t,f=1,cont=false){const P={...DEF_POSE,lean:LOWSTEP.lean,ch:[LOWSTEP.ch,0,0],nk:-.02,lv:1,hd:[0,0,0],kL:[.2,0],kR:[-.2,0]};
- const r=lowStep(t,P,LOWSTEP,f,cont);const sw=Math.sin(Math.PI*Math.min(1,Math.max(0,r.b)))*(r.swR?1:-1)*f;
+function lowWalkPose(t,f=1,cont=false,o=LOWSTEP){const P={...DEF_POSE,lean:LOWSTEP.lean,ch:[LOWSTEP.ch,0,0],nk:-.02,lv:1,hd:[0,0,0],kL:[.2,0],kR:[-.2,0]};
+ const r=lowStep(t,P,o,f,cont);const sw=Math.sin(Math.PI*Math.min(1,Math.max(0,r.b)))*(r.swR?1:-1)*f;
  // 手は肩の真下あたりへ楽に下ろし、肘は軽く曲げて外へ。指は軽く握る
  Object.assign(P,{wL:1,wR:1,tL:[.12,.24,.19+.03*sw],tR:[-.12,.24,.19-.03*sw],pL:[.8,-.2,-.6],pR:[-.8,-.2,-.6],hL:[.35,0,.1],hR:[.35,0,-.1],gL:.55,gR:.55});return P;}
 M2.sneak=(s,t)=>{solveP(s,lowWalkPose(t));};
@@ -1762,7 +1762,7 @@ const wp3=(o,p=[0,0,0])=>o.localToWorld(new THREE.Vector3(...p)).toArray();
 // ---------- 背後からチョークスリーパー ----------
 // 忍び寄る → 右腕を首に回し、左手で右手首を握って締める → 後ろへ引いて重心を崩す → 相手がもがく → 力が抜ける → 抱えたまま座らせ、仰向けに寝かせる → 離れる
 const CK={T:6.4};
-const CKD=[[0,d3Stand(0,.2,0,{H:[0,.25,0]})],[.9,d3Stand(0,.2,0,{H:[0,-.2,0]})],[1.35,d3Stand(0,.2,0,{H:[.05,-.1,0]})],
+const CKD=[[0,{...d3Stand(0,.2,0,{H:[0,.25,0]}),grab:0,sit:0,lie:0}],[.9,d3Stand(0,.2,0,{H:[0,-.2,0]})],[1.35,{...d3Stand(0,.2,0,{H:[.05,-.1,0]}),grab:0}],
  // 首に腕が回る: 後ろへ引かれ、のけぞる。頭はプレイヤーの頭の左へ。両手はプレイヤーの腕をつかむ
  [1.7,{P:[.06,.47,.16],R:[-.3,0,-.05],C:[-.12,0,-.2],H:[-.1,0,-.35],LF:[.12,D3.ank,.3],RF:[-.02,D3.ank,.24],LK:[.2,0,1],RK:[-.1,0,1],grab:1}],
  [2.3,{P:[.07,.45,.15],R:[-.34,.05,-.08],C:[-.14,.05,-.22],H:[-.05,.1,-.4],LF:[.15,D3.ank+.05,.36],RF:[0,D3.ank,.3]}],
@@ -1774,22 +1774,24 @@ const CKD=[[0,d3Stand(0,.2,0,{H:[0,.25,0]})],[.9,d3Stand(0,.2,0,{H:[0,-.2,0]})],
  // 仰向けに寝かせる（頭はプレイヤーの方）
  [5.1,{P:[.05,.1,.56],R:[-1.52,0,0],C:[0,0,0],H:[0,.5,0],LF:[.12,.06,.9],RF:[-.03,.06,.91],LK:[0,1,0],RK:[0,1,0],sit:1,lie:1}],[6.4,{}]];
 // 相手役の手: grab の間はプレイヤーの右の前腕（肘と手首の間）をつかむ。ほかは体の横へ垂らす／床へ
-function ckDummy(t,P){window.__P3=P;const K=KD(t,CKD);const g=K.grab||0;
+function ckDummy(t,P){window.__P3=P;const K=KD(t,CKD);const g=K.grab||0,sw=K.sit||0,lw=K.lie||0;
+ // 手はいつも目標位置へ（IK）。体の横に垂らす → 座る・寝るときは床 → 締められている間はプレイヤーの前腕、を重さで混ぜてつなぐ（2026-11-28: 切り替わる瞬間に手が飛んでいた）
+ const nat=d3At({...K,LH:undefined,RH:undefined},d=>[wp3(d.hL),wp3(d.hR)]);const mix=(x,y,w)=>x.map((v,i)=>v+(y[i]-v)*w);
+ let LH=nat[0],RH=nat[1],LP=[.5,-.4,-.7],RP=[-.5,-.4,-.7];
+ if(sw>0){LH=mix(LH,[K.P[0]+.17,.05,K.P[2]+.04],sw);RH=mix(RH,[K.P[0]-.17,.05,K.P[2]+.04],sw);}
+ if(lw>0){LH=mix(LH,[K.P[0]+.2,.05,K.P[2]-.02],lw);RH=mix(RH,[K.P[0]-.2,.05,K.P[2]-.02],lw);LP=mix(LP,[.3,1,0],lw);RP=mix(RP,[-.3,1,0],lw);}
  if(g>0){root.updateMatrixWorld(true);P.n.updateMatrixWorld(true);const e=B.foreR.getWorldPosition(new THREE.Vector3()),h=B.handR.getWorldPosition(new THREE.Vector3());
-  const a=P.n.worldToLocal(e.clone().lerp(h,.35)).toArray(),b=P.n.worldToLocal(e.clone().lerp(h,.85)).toArray();
-  const hang=(sg)=>[K.P[0]+sg*.16,K.P[1]+.02,K.P[2]+.06];const mix=(x,y)=>x.map((v,i)=>v+(y[i]-v)*g);
-  K.LH=mix(hang(1),b);K.RH=mix(hang(-1),a);K.LP=[.6,-.6,.3];K.RP=[-.6,-.6,.3];}
- else if(K.lie){K.LH=[K.P[0]+.2,.05,K.P[2]-.02];K.RH=[K.P[0]-.2,.05,K.P[2]-.02];K.LP=[.3,1,0];K.RP=[-.3,1,0];}
- else if(K.sit){K.LH=[K.P[0]+.17,.05,K.P[2]+.04];K.RH=[K.P[0]-.17,.05,K.P[2]+.04];}
- poseD3(P.d,K);return K;}
+  const a=P.n.worldToLocal(e.clone().lerp(h,.35)).toArray(),b=P.n.worldToLocal(e.clone().lerp(h,.85)).toArray();LH=mix(LH,b,g);RH=mix(RH,a,g);LP=mix(LP,[.6,-.6,.3],g);RP=mix(RP,[-.6,-.6,.3],g);}
+ K.LH=LH;K.RH=RH;K.LP=LP;K.RP=RP;poseD3(P.d,K);return K;}
 clip('choke','制圧','背後からチョークスリーパー',{dur:CK.T,props:withD3()});
+// 2026-11-29: 手の動き（mod）とキー（k）を CK に置いて、ゲーム用（actions.js の g_choke）でも使う
 C2('choke',{dur:CK.T,props:withD3(),
  // 締めている間（1.45〜3.6 秒）、右手は相手ののどを横切って相手の左の首すじへ、左手は右手首へ。相手の首の位置は見えない相手役から読む
- mod:(t,P)=>{const w=t<1.3?0:t<1.6?ss((t-1.3)/.3):t<3.8?1:t<4.6?1-ss((t-3.8)/.8):0;if(w<=0)return;
+ mod:CK.mod=(t,P)=>{const w=t<1.3?0:t<1.6?ss((t-1.3)/.3):t<3.8?1:t<4.6?1-ss((t-3.8)/.8):0;if(w<=0)return;
   const K=KD(t,CKD);const q=d3At(K,d=>{const nk=d.nk;return{th:wp3(nk,[.0,.03,.075]),side:wp3(nk,[.085,.04,.04]),sh:wp3(d.ch,[0,.12,.02])};});
   const lo=t>3.8?1-w:0;const tR=q.side,tL=[(q.side[0]+q.th[0])/2,q.th[1]-.01,q.th[2]-.02];
   P.wR=w;P.wL=w;P.tR=tR;P.tL=tL;P.pR=[-.5,-.3,-.8];P.pL=[.6,-.5,-.4];P.gR=.9;P.gL=.9;P.hR=[0,0,-.4];},
- k:[[0,{...SNEAKP(),pz:-.36,fL:STEP('L',.075,-.3,.2),fR:STEP('R',-.075,-.42,-.2)}],
+ k:CK.k=[[0,{...SNEAKP(),pz:-.36,fL:STEP('L',.075,-.3,.2),fR:STEP('R',-.075,-.42,-.2)}],
   [.4,{pz:-.3,fR:STEP('R',-.075,-.25,-.2,.04)}],[.7,{pz:-.22,fR:STEP('R',-.075,-.16,-.2)}],[1.0,{pz:-.14,fL:STEP('L',.075,-.08,.2,.04)}],[1.25,{pz:-.1,fL:STEP('L',.075,-.04,.2)}],
   // 立ち上がって腕を回す。頭は相手の頭の右へ（左右に並ぶ）、胸は相手の背中へ
   [1.6,{...DEF_POSE,pz:-.06,px:-.02,lean:.0,prz:.04,ch:[.02,0,.1],hd:[0,-.15,.12],fL:STEP('L',.075,-.04,.2),fR:STEP('R',-.075,-.18,-.2),lv:1}],
@@ -1816,7 +1818,7 @@ function utO(ph,r,y,ps,ln,rl,o={}){const x=r*Math.sin(ph),z=r*Math.cos(ph);const
  const gf=(sg,fb)=>[x+sg*.08*c+fb*s,D3.ank,z-sg*.08*s+fb*c];
  const K={P:[x,y,z],R:[ln,ps,rl],S,C:o.C||[0,0,0],H:o.H||[0,0,0],LF:o.lf?W(o.lf):gf(1,o.lfb||0),RF:o.rf?W(o.rf):gf(-1,o.rfb||0),
   LK:o.LK||(o.lf?W([0,0,1]).map((v,i)=>v-[x,y,z][i]):undefined),RK:o.RK||(o.rf?W([0,0,1]).map((v,i)=>v-[x,y,z][i]):undefined),grab:o.grab??1,flat:o.lf?0:1,lie:o.lie||0};
- if(o.lh){K.LHw=W(o.lh);K.RHw=W(o.rh);K.LP=W([0,0,-1]).map((v,i)=>v-[x,y,z][i]);K.RP=K.LP;}
+ if(o.lh){K.LHw=W(o.lh);K.RHw=W(o.rh);K.LH=K.LHw;K.RH=K.RHw;K.LP=W([0,0,-1]).map((v,i)=>v-[x,y,z][i]);K.RP=K.LP;}/* LH/RH: 担ぐの宙の手（d3Mix で混ぜる）。上手投げは utDummy で上書き */
  return K;}
 const UTD=[[0,utO(0,.46,D3.pelY,Math.PI,0,0,{grab:0})],
  [.5,utO(0,.36,.52,Math.PI,.15,0,{grab:0,lfb:.04,rfb:-.04})],
@@ -1943,9 +1945,11 @@ const bump=(t,a,b)=>{const u=(t-a)/(b-a);return u<=0||u>=1?0:Math.sin(Math.PI*u)
   [1.5,{...DEF_POSE,h:.92,lean:.22,fL:[.1,.06,.3,0,'mid'],fR:[-.1,-.06,-.3,0,'mid'],hd:[0,0,0]}],[1.72,{h:.82,lean:.14}],
   [2.0,{h:1.0,lean:-.08,hd:[-.25,0,0],fL:[.1,.06,.3,.55,'toe'],fR:[-.1,-.06,-.3,.55,'toe']}]];
  // 相手（体の座標）。宙の手足は腰に対しての位置
- const AIR=[[1.0,LIE_F],[1.5,utO(Math.PI/2,.02,.4,Math.PI/2,1.3,0,{lf:[.08,-.3,.16],rf:[-.08,-.3,.18],lh:[.2,.05,.2],rh:[-.2,.05,.22],grab:0})],
-  [1.72,utO(Math.PI/2,.02,.36,Math.PI/2,1.38,0,{lf:[.08,-.3,.17],rf:[-.08,-.3,.19],lh:[.2,.04,.21],rh:[-.2,.04,.22],grab:0})],
-  [2.05,utO(Math.PI,.05,1.25,Math.PI/2,1.5,0,{S:.15,lf:[.1,-.28,.12],rf:[-.1,-.3,.06],lh:[.26,.18,.12],rh:[-.26,.2,.1],grab:0})],
+ const AIR=[[1.0,LIE_F],[1.5,utO(0,.3,.42,Math.PI/2,1.3,0,{lf:[.08,-.3,.16],rf:[-.08,-.3,.18],lh:[.2,.05,.2],rh:[-.2,.05,.22],grab:0})],
+  [1.72,utO(0,.28,.38,Math.PI/2,1.38,0,{lf:[.08,-.3,.17],rf:[-.08,-.3,.19],lh:[.2,.04,.21],rh:[-.2,.04,.22],grab:0})],
+  // 顔の前を通って頭の上へ（2026-11-29 Shuji「手が背中まで貫通する瞬間がある」: 前は 1.5〜1.9 秒で相手の胴がプレイヤーの体の真ん中を通り、手が相手の背中側へ抜けていた → 体の前・腰の高さ → 顔の前 → 頭の上）
+  [1.9,utO(0,.3,.95,Math.PI/2,1.45,0,{S:.08,lf:[.09,-.29,.15],rf:[-.09,-.3,.13],lh:[.23,.1,.17],rh:[-.23,.12,.16],grab:0})],
+  [2.05,utO(Math.PI,.05,1.32,Math.PI/2,1.5,0,{S:.15,lf:[.1,-.28,.12],rf:[-.1,-.3,.06],lh:[.26,.18,.12],rh:[-.26,.2,.1],grab:0})],
   [2.22,utO(Math.PI,.12,1.1,Math.PI/2,1.55,-.05,{S:.05,lf:[.1,-.28,.16],rf:[-.1,-.3,.12],lh:[.26,.12,.16],rh:[-.26,.14,.14],grab:0})]];
  const KA=t=>{if(t<=1.0)return LIE_F;for(let i=0;i<AIR.length-1;i++){const[a,A]=AIR[i],[b,Bk]=AIR[i+1];if(t<=b){const u=ss((t-a)/(b-a));return d3Mix(A,Bk,u);}}return AIR[AIR.length-1][1];};
  const grab=(K,sg)=>d3At(K,d=>wp3(d.ch,[sg*.09,.06,-.09]));
@@ -1955,10 +1959,19 @@ const bump=(t,a,b)=>{const u=(t-a)/(b-a);return u<=0||u>=1?0:Math.sin(Math.PI*u)
   PB.h-=.09*bump(t,2.22,2.85);PB.lean+=.1*bump(t,2.22,2.85);
   const u=ss((t-2.05)/.25);const P=lerpP(PA,PB,u);P.wL=0;P.wR=0;solveP(s,P);
   // 手: つかむ → 相手の背中について引き起こし、放り上げる（2.0 秒で離す）→ 頭の上 → 落ちてくる相手を肩の上で受け止める持ち方へ
-  const g=t<.75?0:t<1.0?ss((t-.75)/.25):1;if(g<=0)return;const K=KA(t);const rel=ss((t-1.92)/.15),cat=ss((t-2.12)/.2);const ext=1+.35*bump(t,1.4,2.3);
-  for(const[k,sg]of[['L',1],['R',-1]]){const on=new V3(...grab(K,sg));const up=new V3(sg*.14,1.08,.12);const hold=c2r(s,FMP['h'+k]);
-   let tgt=on.clone().lerp(up,rel).lerp(hold,cat);const rest=c2r(s,[sg*.15,.2,.18]);tgt=rest.lerp(tgt,g);
-   const pole=new V3(sg*.6,-.3,-.4).lerp(new V3(sg*.8,-.2,.3),rel).lerp(new V3(...FMP['p'+k]),cat);const r=arm3(s,k,tgt,pole,ext);s['arm'+k]=slerpE(s['arm'+k],r.arm,g);s['fore'+k]=lerpV2(s['fore'+k],r.fore,g);s['grip'+k]=.95*g*(1-rel*(1-cat));}
+  const g=t<.75?0:t<1.0?ss((t-.75)/.25):1;if(g<=0)return;const K=KA(t);const rel=ss((t-1.92)/.15),cat=ss((t-2.06)/.38);/* 受け止める持ち方へは 0.38 秒で（手が相手を追って伸び切ったところから、肘を急に曲げない） */const ext=1+.35*bump(t,1.4,2.3);
+  for(const[k,sg]of[['L',1],['R',-1]]){const on=new V3(...grab(K,sg));const hold=c2r(s,FMP['h'+k]);
+   let tgt=on.clone().lerp(hold,cat);/* 放る間も手は相手の背中の服の所を追う（届かない高さでは腕を伸ばし切って下で待つ）。2026-11-29 Shuji「手が背中まで貫通する瞬間がある」: 手を頭の上の決まった点へ動かしていたので、上がってくる相手の胴の中を手が通り、背中側へ抜けていた */const rest=c2r(s,[sg*.15,.2,.18]);tgt=rest.lerp(tgt,g);
+   // 手が相手の胴・太ももの中に入るときは、面の外へ押し出す（2026-11-29 Shuji「手が背中まで貫通する瞬間がある」）。
+   // 届かない高さでは手は肩から目標への線の上で止まるので、その「実際に手が来る点」で調べる。押し出す量は入り込みの深さでなめらかに効かせる
+   if(cat<1){const sg2=d3At(K,d=>[[wp3(d.pel),wp3(d.ch,[0,.17,0]),.14],[wp3(d.tL),wp3(d.kL),.09],[wp3(d.tR),wp3(d.kR),.09]]);
+    const S=shoulderW(s,k),D=tgt.clone().sub(S),reach=(LU+LF)*ext*.98;let R=D.length()>reach?S.clone().addScaledVector(D.normalize(),reach):tgt.clone();let dep=0;
+    for(const[a0,b0,r]of sg2){const A=new V3(...a0),ab=new V3(...b0).sub(A),u=Math.max(0,Math.min(1,R.clone().sub(A).dot(ab)/ab.lengthSq()));const c=A.addScaledVector(ab,u),v=R.clone().sub(c),dd=v.length();
+     if(dd<r&&dd>1e-5){dep=Math.max(dep,r-dd);R=c.addScaledVector(v,r/dd);}}
+    if(dep>0)tgt=tgt.clone().lerp(R,ss(dep/.03)*(1-cat));}
+   // 届くぎりぎりでは肘の角度が急に変わる（腕が伸び切る手前はわずかな距離で肘が大きく曲がる）ので、目標の距離を伸び切りの手前でゆるやかに頭打ちにする
+   {const S=shoulderW(s,k),D=tgt.clone().sub(S),L=D.length(),mx=(LU+LF)*ext,a0=.85*mx,w0=.13*mx;if(L>a0)tgt=S.clone().addScaledVector(D.normalize(),a0+w0*Math.tanh((L-a0)/w0));}
+   const pole=new V3(sg*1,-.25,-.1).lerp(new V3(sg*.8,-.2,.3),rel)/* 肘は横へ張る（後ろ下向きだと、引き起こす間に肘が相手の胴に入っていた） */.lerp(new V3(...FMP['p'+k]),cat);const r=arm3(s,k,tgt,pole,ext);s['arm'+k]=slerpE(s['arm'+k],r.arm,g);s['fore'+k]=lerpV2(s['fore'+k],r.fore,g);s['grip'+k]=.95*g*(1-rel*(1-cat));}
   s.armExt=ext;};
  CLIPS.lift.upd=(t,P)=>{const c=ss((t-2.1)/.25);const K=KA(t);if(c<=0){poseD3(P.d,K);return;}const KB=d3OnChest(P,FMC,1);
   // 受け止めた瞬間、相手も少し弾む
@@ -2042,7 +2055,7 @@ const okey=o=>o.st+'|'+o.mv+'|'+(o.wp||'-')+'|'+o.md+'|'+o.ws+(o.hold?'|'+o.hold
 function padLower(s,t,o){const aim=o.wp&&o.md!=='low';const turn=o.mv==='turn';const f=turn?.12:1;
  if(o.st==='stand'){if(o.mv==='walk'||turn)walkLike(s,t,{...WALK,SL:legLen()*(aim?.75:1)*f,...(o.wp?AIMWALK:{})});
   else if(o.mv==='run')walkLike(s,t,{...RUN,SL:legLen()*(RUN.slK||2.2),...(o.wp?{arm:0}:{})});else M2.idle(s,t);}
- else if(o.st==='crouch'){const G=o.mv==='run'?CRUN:SNEAK;if((o.mv==='walk'||turn)&&!aim){solveP(s,lowWalkPose(t,f));}else if(o.mv!=='idle')walkLike(s,t,{...G,SL:legLen()*(G.slK||.72)*f,...(o.wp?{...AIMWALK,lean:o.md==='low'?.62:.5,chestX:o.md==='low'?.12:0,arm:0}:{})});else M2.crouch(s,t);}
+ else if(o.st==='crouch'){const cy=window.ACT&&ACT.carry;/* 担いでいる間（決定 2026-11-28 案D）: 歩きは足の運びを 1.2 倍、いっぱいに倒すと重い小走り（actions.js の CARRYW / CRUNC） */const G=o.mv==='run'?(cy?CRUNC:CRUN):SNEAK;if((o.mv==='walk'||turn)&&!aim){solveP(s,lowWalkPose(t,f,false,cy?CARRYW:LOWSTEP));}else if(o.mv!=='idle')walkLike(s,t,{...G,SL:legLen()*(G.slK||.72)*f,...(o.wp?{...AIMWALK,lean:o.md==='low'?.62:.5,chestX:o.md==='low'?.12:0,arm:0}:{})});else M2.crouch(s,t);}
  else{const P={...DEF_POSE,...PRN};if(o.mv!=='idle'){crawlMod(t,P);if(o.wp)P.scroll*=.45;if(turn)P.scroll=0;}solveP(s,P);}}
 // ---- 振り分け（体）: 壁際・角の帯はそれぞれの姿勢へ、それ以外は普段の姿勢（carry.js の baseLower）へ ----
 function padLower2(s,t,o){switch(o.mv){
@@ -2890,18 +2903,20 @@ function setMode(m){mode=m;allMeshes.forEach(x=>{if(!x.parent)return;if(!x.userD
  let lastTxt='';
  window.padRefresh=()=>{pad.querySelectorAll('[data-st]').forEach(b=>b.classList.toggle('on',b.dataset.st===PAD.st));
   pad.querySelectorAll('[data-wp]').forEach(b=>b.classList.toggle('on',(b.dataset.wp||null)===PAD.wp));
-  const arm=!!PAD.wp;['#fireB','#aimB','#lowB'].forEach(q=>$(q).classList.toggle('off',!arm));
+  const arm=!!PAD.wp&&!busy();['#fireB','#aimB','#lowB'].forEach(q=>$(q).classList.toggle('off',!arm));pad.querySelectorAll('[data-st],[data-wp]').forEach(b=>b.classList.toggle('off',!!busy()));
   $('#aimB').classList.toggle('on',arm&&PAD.md==='aim'&&!PAD.firing);$('#lowB').classList.toggle('on',arm&&PAD.md==='low'&&!PAD.firing);$('#fireB').classList.toggle('on',PAD.firing);
-  let txt;if(curM!=='pad'){const m=MOTIONS.find(x=>x.id===curM);txt='行動：'+(m?m.name:curM);}
+  let txt;if(curM!=='pad'){const m=MOTIONS.find(x=>x.id===curM)||CLIPS[curM];txt='行動：'+(m?m.name:curM);}
   else txt=[STN[PAD.st],MVN[PAD.sst][PAD.band],PAD.wp?WPN[PAD.wp]+(PAD.firing?'で撃つ':PAD.md==='aim'?'を構える':'を下げて'):''].filter(Boolean).join('・');
   if(txt!==lastTxt){ps.textContent=txt;lastTxt=txt;}};
- const toPad=()=>{controls.autoRotate=false;idleT=-1e9;if(curM!=='pad')selectMotion('pad');};
+ const toPad=()=>{controls.autoRotate=false;idleT=-1e9;if(window.ACT&&ACT.on)return;if(curM!=='pad')selectMotion('pad');};
+ // 行動の間・担いでいる間は、姿勢・武器・構え・撃つのボタンを受け付けない（actions.js）
+ const busy=()=>window.ACT&&ACT.busy();
  window.__padTo=toPad;
- pad.querySelectorAll('[data-st]').forEach(b=>b.onpointerdown=()=>{PAD.st=b.dataset.st;toPad();padRefresh();});
- pad.querySelectorAll('[data-wp]').forEach(b=>b.onpointerdown=()=>{PAD.wp=b.dataset.wp||null;PAD.firing=false;PAD.md='low';toPad();padRefresh();});
- $('#aimB').onpointerdown=()=>{PAD.md='aim';toPad();padRefresh();};
+ pad.querySelectorAll('[data-st]').forEach(b=>b.onpointerdown=()=>{if(busy())return;PAD.st=b.dataset.st;toPad();padRefresh();});
+ pad.querySelectorAll('[data-wp]').forEach(b=>b.onpointerdown=()=>{if(busy())return;PAD.wp=b.dataset.wp||null;PAD.firing=false;PAD.md='low';toPad();padRefresh();});
+ $('#aimB').onpointerdown=()=>{if(busy())return;PAD.md='aim';toPad();padRefresh();};
  $('#lowB').onpointerdown=()=>{PAD.md='low';PAD.firing=false;toPad();padRefresh();};
- const fb=$('#fireB');fb.onpointerdown=e=>{fb.setPointerCapture(e.pointerId);toPad();PAD.startFire();padRefresh();};
+ const fb=$('#fireB');fb.onpointerdown=e=>{if(busy())return;fb.setPointerCapture(e.pointerId);toPad();PAD.startFire();padRefresh();};
  const fu=()=>{PAD.stopFire();padRefresh();};fb.onpointerup=fu;fb.onpointercancel=fu;
  // stick
  const sk=$('#stk'),kn=sk.querySelector('i');let sid=null,cx=0,cy=0;const R=50;
@@ -2928,7 +2943,7 @@ function setMode(m){mode=m;allMeshes.forEach(x=>{if(!x.parent)return;if(!x.userD
 // ---------- loop ----------
 const clock=new THREE.Clock(),tmpV=new THREE.Vector3();
 let blinkT=2;
-function frame(){const dt=Math.min(.05,clock.getDelta()),t=clock.elapsedTime;
+function frame(){const dt=Math.min(.05,clock.getDelta())*(window.__ts??1),t=clock.elapsedTime;/* __ts: 時間の速さ（装備帯を出している間はゆっくり。thumb.js） */
  if(!controls.autoRotate){idleT+=dt;if(idleT>6)controls.autoRotate=true;}
  mt+=dt;pt+=dt;bw=Math.min(1,bw+dt/.4);
  PAD.cur=curM;PAD.update(dt,camera,controls.target);if(!document.body.classList.contains('tuning')&&!window.__hedit&&!window.camRig){/* camera follows the stance so the body stays in the open area above the controls */const ty=PAD.sst==='prone'?.2:PAD.sst==='crouch'?.46:.64;const k=1-Math.exp(-dt*3.5),dy=(ty-controls.target.y)*k;controls.target.y+=dy;camera.position.y+=dy;if(!window.__camDrag){const ph=PAD.sst==='prone'?.98:PAD.sst==='crouch'?1.22:1.36;const off=camera.position.clone().sub(controls.target);const sp=new THREE.Spherical().setFromVector3(off);sp.phi+=(ph-sp.phi)*(1-Math.exp(-dt*2.5));camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(sp));}const W=innerWidth,H=innerHeight;if(camera.view?.offsetY!==Math.round(H*.07)||camera.view?.fullWidth!==W){camera.setViewOffset(W,H,0,Math.round(H*.07),W,H);camera.updateProjectionMatrix();}}if(curM!=='pad'){const c=CLIPS[curM];if(c&&!c.loop&&mt>c.dur+.25)selectMotion('pad');}window.padRefresh&&padRefresh();
@@ -3061,7 +3076,8 @@ buildBodyChains();chips.children[1].click();renderM();swap(faceL,buildFace('S1')
   const pn=new THREE.Mesh(new THREE.BoxGeometry(W,1.4,.04),DOORM);pn.position.set(-W/2,.7,0);pn.castShadow=pn.receiveShadow=true;hg.add(pn);
   for(const sz of[-1,1]){const k=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.06,12),KNOBM);k.rotation.x=Math.PI/2;k.position.set(-W+.06,.48,sz*.05);hg.add(k);}
   const hw=Math.abs(c)*W/2+Math.abs(s)*.03,hd=Math.abs(s)*W/2+Math.abs(c)*.03;const col={x0:x-hw,x1:x+hw,z0:z-hd,z1:z+hd,h:1.4,door:1};TPS.boxes.push(col);TPS.doors.push({hinge:hg,col,x,z,ry});};
- door(-2,-16,0,3,3);door(-14.5,3,Math.PI/2,3,3);door(14,4,-Math.PI/2,2.5,2.5);
+ // 取っ手の側（ドアの表 = 覗ける側）を広場へ向ける
+ door(-2,-16,Math.PI,3,3);door(-14.5,3,-Math.PI/2,3,3);door(14,4,Math.PI/2,2.5,2.5);
  // 隠せる箱（2026-11-28）: 降ろして隠すモーションと同じ木箱（ふた付き、高さ .34）。ぶつかる（低い遮蔽物と同じ扱い）
  const CRM=new THREE.MeshStandardMaterial({color:0x7a5c3a,roughness:.85}),LIDM=new THREE.MeshStandardMaterial({color:0x8a6a48,roughness:.8});TPS.crates=[];
  const crate=(x,z,ry)=>{const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);const W=1.22,D=.52,H=.34;
@@ -3076,10 +3092,10 @@ buildBodyChains();chips.children[1].click();renderM();swap(faceL,buildFace('S1')
  const spark=(p,big)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(big?.06:.035,8,6),SPM.clone());m.position.copy(p);scene.add(m);sparks.push({m,t:0});};
  const rayBox=(o,d,b,maxT)=>{let t0=0,t1=maxT;for(const[a0,a1,oa,da]of[[b.x0,b.x1,o.x,d.x],[0,b.h,o.y,d.y],[b.z0,b.z1,o.z,d.z]]){if(Math.abs(da)<1e-9){if(oa<a0||oa>a1)return null;continue;}let u0=(a0-oa)/da,u1=(a1-oa)/da;if(u0>u1)[u0,u1]=[u1,u0];t0=Math.max(t0,u0);t1=Math.min(t1,u1);if(t0>t1)return null;}return t0;};
  const raySph=(o,d,c,r)=>{const v=c.clone().sub(o);const t=v.dot(d);if(t<0)return null;const q=v.lengthSq()-t*t;if(q>r*r)return null;return t-Math.sqrt(r*r-q);};
- TPS.onShot=type=>{const G=GUN[type];if(!G||!G.g.visible)return;G.g.updateMatrixWorld(true);const o=G.g.localToWorld(new THREE.Vector3(...G.muz)),bk=G.g.localToWorld(new THREE.Vector3(G.muz[0],G.muz[1],G.muz[2]-.3));const d=o.clone().sub(bk).normalize();
+ TPS.onShot=type=>{const G=GUN[type];if(!G||!G.g.visible)return;G.g.updateMatrixWorld(true);const o=G.g.localToWorld(new THREE.Vector3(...G.muz)),bk=G.g.localToWorld(new THREE.Vector3(G.muz[0],G.muz[1],G.muz[2]-.3));let d=o.clone().sub(bk).normalize();if(TPS.shotDir){const d2=TPS.shotDir(o);if(d2)d=d2;}// 自動エイムで吸い付いているときは的へ（autoaim.js）
   let best=40,hit=null;for(const b of TPS.boxes){if(b.enemy||b.h<.2)continue;const t=rayBox(o,d,b,best);if(t!=null&&t>.02&&t<best){best=t;hit=null;}}
   for(const e of TPS.enemies){if(e.down)continue;e.g.updateMatrixWorld(true);for(const[c,r]of[[e.head.getWorldPosition(new THREE.Vector3()),.17],[e.ch.localToWorld(new THREE.Vector3(0,.08,0)),.13],[e.pel.getWorldPosition(new THREE.Vector3()),.12]]){const t=raySph(o,d,c,r);if(t!=null&&t<best){best=t;hit=e;}}}
-  const P=o.clone().addScaledVector(d,best);if(best<40)spark(P,!!hit);if(hit){hit.down=1e-6;hit.col.h=.12;hit.fallYaw=Math.atan2(d.x,d.z);}};
+  const P=o.clone().addScaledVector(d,best);if(best<40)spark(P,!!hit);if(hit){hit.down=1e-6;hit.st='down';hit.col.h=.12;hit.fallYaw=Math.atan2(d.x,d.z);}};
  // 倒れる: 立ち → 0.6 秒で仰向け（撃たれた向きへ倒れる）
  TPS.updWorld=dt=>{for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];s.t+=dt;s.m.material.opacity=Math.max(0,1-s.t/.25);s.m.scale.setScalar(1+s.t*4);if(s.t>.25){scene.remove(s.m);sparks.splice(i,1);}}
   for(const e of TPS.enemies){if(!e.down||e.down>=1)continue;e.down=Math.min(1,e.down+dt/.6);const u=e.down*e.down;const ST=d3Stand(0,0,0);
@@ -3092,13 +3108,14 @@ buildBodyChains();chips.children[1].click();renderM();swap(faceL,buildFace('S1')
  const R=.17;// body radius for collisions
  TPS.post=(s,dt)=>{TPS.updWorld&&TPS.updWorld(dt);// integrate the ground speed of the current pose into world movement, then resolve collisions
   const a=window.HEADING||0,x0=s.scrollX||0,z0=s.scroll||0;const wx=x0*Math.cos(a)+z0*Math.sin(a),wz=-x0*Math.sin(a)+z0*Math.cos(a);
-  const P=TPS.pos;P.x+=wx*dt;P.z+=wz*dt;
+  const P=TPS.pos;const busy=window.ACT&&ACT.on;// 行動の間は位置を行動の側で決める（当たり判定もしない）（actions.js）
+  if(!busy){P.x+=wx*dt;P.z+=wz*dt;
   for(let it=0;it<2;it++)for(const b of TPS.boxes){if(b.h<.2)continue;const cx=Math.max(b.x0,Math.min(P.x,b.x1)),cz=Math.max(b.z0,Math.min(P.z,b.z1));const dx=P.x-cx,dz=P.z-cz,d=Math.hypot(dx,dz);
    if(d<R){if(d>1e-6){P.x=cx+dx/d*R;P.z=cz+dz/d*R;}else{const l=P.x-b.x0,r=b.x1-P.x,n=P.z-b.z0,f=b.z1-P.z,m=Math.min(l,r,n,f);if(m===l)P.x=b.x0-R;else if(m===r)P.x=b.x1+R;else if(m===n)P.z=b.z0-R;else P.z=b.z1+R;}}}
   // しゃがみは上体を前へ倒すので、体の前（頭・持っている銃）にも当たり判定を置く
   if(PAD.sst==='crouch'&&!(window.CA&&CA.on)){const fx=Math.sin(a),fz=Math.cos(a),FO=window.CRFO??.22;for(let it=0;it<2;it++)for(const b of TPS.boxes){if(b.h<.2)continue;const qx=P.x+fx*FO,qz=P.z+fz*FO;
    const cx=Math.max(b.x0,Math.min(qx,b.x1)),cz=Math.max(b.z0,Math.min(qz,b.z1));const dx=qx-cx,dz=qz-cz,d=Math.hypot(dx,dz);if(d<R&&d>1e-6){P.x+=dx/d*(R-d);P.z+=dz/d*(R-d);}}}
-  wallPost(P,dt);// 壁際の位置合わせ（cover.js）
+  wallPost(P,dt);}// 壁際の位置合わせ（cover.js）
   root.position.x+=P.x;root.position.z+=P.z;
   key.position.set(P.x+KO.x,KO.y,P.z+KO.z);key.target.position.set(P.x,0,P.z);
   // camera follows the body (the user can still orbit by dragging); aiming swings it behind the shoulder
@@ -3128,7 +3145,7 @@ window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back
      for(const b of TPS.boxes){if(b.h<.2)continue;let t0=0,t1=1,ok=true;for(const[a0,a1,oa,da]of[[b.x0,b.x1,o.x,d.x],[0,b.h,o.y,d.y],[b.z0,b.z1,o.z,d.z]]){
       if(Math.abs(da)<1e-9){if(oa<a0||oa>a1){ok=false;break;}continue;}let u0=(a0-oa)/da,u1=(a1-oa)/da;if(u0>u1)[u0,u1]=[u1,u0];t0=Math.max(t0,u0);t1=Math.min(t1,u1);if(t0>t1){ok=false;break;}}
       if(ok&&t0>0&&t0<f)f=t0;}}return f;};
- const PEEKCAM=window.PEEKCAM={e:1.0,n:2.6,y:1.3,le:-.4,ln:-3,ly:.6};window.__camC=C;window.camRig=(dt)=>{const m=MODES[CAMMODE];const P=TPS.pos;const aiming=PAD.wp&&(PAD.md==='aim'||PAD.firing)&&curM==='pad'&&PAD.band!=='caturn';/* 角へ出る・戻る途中は銃を下げているので、構えのカメラにしない */const a=(aiming&&m.aim)?{...m,...m.aim}:m;
+ const PEEKCAM=window.PEEKCAM={e:1.0,n:2.6,y:1.3,le:-.4,ln:-3,ly:.6};window.__camC=C;window.camRig=(dt)=>{const m=MODES[CAMMODE];const P=window.ACT&&ACT.camP?ACT.camP(dt):TPS.pos;/* 行動の終わりに世界の位置を移すとき、カメラは飛ばずになめらかに追う（actions.js） */const aiming=PAD.wp&&(PAD.md==='aim'||PAD.firing)&&curM==='pad'&&PAD.band!=='caturn';/* 角へ出る・戻る途中は銃を下げているので、構えのカメラにしない */const a=(aiming&&m.aim)?{...m,...m.aim}:m;
   const ty=(PAD.sst==='prone'?.22:PAD.sst==='crouch'?.44:.64)+((aiming&&m.aim?m.aim.tyA:0)||0)+(m.tyAdd||0)*(PAD.sst==='prone'?.4:1);const k=1-Math.exp(-dt*6);
   C.ty+=(ty-C.ty)*k;C.dist+=(a.dist-C.dist)*k;C.side+=((a.side||0)-C.side)*k;C.up+=((a.up||0)+(PAD.sst==='prone'?.55:PAD.sst==='crouch'?.12:0)-C.up)*k;{const af=aiming&&(AIMCAM[AIMCAMSEL]||{}).fov;C.fov+=((af||a.fov)-C.fov)*k;}/* 構えの視野は案ごと（AIMCAM の fov） */C.elev+=((a.elev??.25)-C.elev)*k;
   const H=window.HEADING||0;C.manual=Math.max(0,C.manual-dt);const yaw0=C.yaw;
@@ -3158,7 +3175,14 @@ window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back
   // 構えのカメラへの寄り: 進み具合 awl を一定の速さで動かし、なめらかな曲線（動き出しと止まりがゆっくり）で重みにする
   C.awl=Math.max(0,Math.min(1,(C.awl||0)+(aiming?1:-1)*dt/.4));C.aw=C.awl*C.awl*(3-2*C.awl);let look=tgt;
   if(C.aw>.001&&window.lastS&&lastS.gunType){root.updateMatrixWorld(true);const G=GUN[lastS.gunType];const mz=G.g.localToWorld(new THREE.Vector3(...G.muz)),bk=G.g.localToWorld(new THREE.Vector3(G.muz[0],G.muz[1],G.muz[2]-.3));
-   const dir=mz.clone().sub(bk).normalize();const AIMD=15;const ap=mz.clone().addScaledVector(dir,AIMD);
+   const dir=mz.clone().sub(bk).normalize();
+   // 構え始め・下げる間は、銃口がまだ下を向いているので、そのまま銃口の向きを使うとカメラが上へ振れて見下ろしていた（2026-11-29 Shuji「タップした瞬間にカメラが上振れする」）。
+   // 構えてから 0.15〜0.5 秒は「狙うつもりの向き」（左右は体の向き、上下は吸い付いた敵の胸へ、いなければ水平）から銃口の向きへなめらかに移す。下げ始めたら狙うつもりの向きへ戻す
+   C.ar=aiming?(C.ar||0)+dt:0;{const w=C.ar<.15?0:C.ar>.5?1:(u=>u*u*(3-2*u))((C.ar-.15)/.35);if(w<1){const hy=Math.hypot(dir.x,dir.z);const yw=hy>.5?Math.atan2(dir.x,dir.z):(window.HEADING||0);
+    let pt=0;const L=window.AA&&AA.lock;if(L&&aiming){const tp=L.ch.localToWorld(new THREE.Vector3(0,.08,0));pt=Math.atan2(tp.y-mz.y,Math.hypot(tp.x-mz.x,tp.z-mz.z));}else if(!aiming&&C.ip!=null)pt=C.ip;
+    const it=new THREE.Vector3(Math.sin(yw)*Math.cos(pt),Math.sin(pt),Math.cos(yw)*Math.cos(pt));dir.multiplyScalar(w).addScaledVector(it,1-w).normalize();}
+    if(aiming)C.ip=Math.asin(Math.max(-1,Math.min(1,dir.y)));}
+   const AIMD=15;const ap=mz.clone().addScaledVector(dir,AIMD);
    const rt=new THREE.Vector3().crossVectors(dir,new THREE.Vector3(0,1,0)).normalize();
    // 構えのカメラの位置（案は AIMCAM、選んでいるのは AIMCAMSEL）。角で構えて逆側（壁が右）のときは左肩越し
    // 後ろが壁などでふさがるときは、体の方へまっすぐ寄せる前に、ほかの位置（少し上・中寄り → 頭の真上寄り → 近め高め → 反対の肩）を順に試し、
@@ -3231,7 +3255,806 @@ window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back
  const rs=document.createElement('style');rs.textContent='#reticle{position:fixed;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;pointer-events:none;z-index:6;opacity:0;transform:scale(1.6);transition:opacity .2s,transform .25s}#reticle.on{opacity:1;transform:scale(1)}#reticle i{position:absolute;background:#fff;box-shadow:0 0 2px #000,0 0 1px #000}#reticle i:nth-child(1){left:16px;top:0;width:2px;height:10px}#reticle i:nth-child(2){left:16px;bottom:0;width:2px;height:10px}#reticle i:nth-child(3){top:16px;left:0;height:2px;width:10px}#reticle i:nth-child(4){top:16px;right:0;height:2px;width:10px}#reticle b{position:absolute;left:15px;top:15px;width:4px;height:4px;border-radius:50%;background:#ff4d4d;box-shadow:0 0 2px #000}#reticle.fire{transform:scale(1.25)}';document.head.appendChild(rs);
  window.retUpd=()=>{const a=PAD.wp&&(PAD.md==='aim'||PAD.firing)&&curM==='pad'&&PAD.band!=='caturn';ret.classList.toggle('on',!!a);ret.classList.toggle('fire',!!(a&&PAD.firing));};}
 
+// ===================== ゲームの中の行動（2026-11-28 Shuji「チョークスリーパー、上手投げができない」「飛び越しとかもできない」「ドア開ける、覗く、担ぐ、隠すも追加して」） =====================
+// 近くにあるもの（敵・倒れた敵・木箱・ドア・低い遮蔽物）に合わせて、右側に行動ボタンが出る。押すと、モーション一覧と同じ動きをその場で再生する。
+// しくみ:
+//  - 動きの座標（モーションを作った場所）を、相手や物の実際の位置と向きに合わせる。始まりの約 0.4〜0.9 秒で、プレイヤーを相手のまわりを回るように合わせる位置へ寄せる
+//  - 動きの中の相手役（制圧の人形）が世界の敵の代わりをする。始まりは世界の敵の今の姿勢から 0.5 秒かけて動きの姿勢へつなぎ、終わりは相手役の姿勢をそのまま世界の敵へ写す
+//  - 動きの終わりに体がずれている分（腰の位置・向き）は世界の位置へ移し、前の姿勢もその分だけ戻しながら操作の姿勢へつなぐ（体は 1 フレームも飛ばない）
+//  - ドアは動きの中のドアの開く角度で世界のドアを動かし、木箱は動きの中のふたの角度で世界のふたを動かす（動きの中のドア・木箱は見せない）
+{const V=THREE.Vector3,ACT=window.ACT={on:null,carry:null,bake:null,opts:[]};const ss=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x);};
+ const wr=a=>Math.atan2(Math.sin(a),Math.cos(a));
+ const l2w=(O,h,lx,lz)=>[O[0]+lx*Math.cos(h)+lz*Math.sin(h),O[1]-lx*Math.sin(h)+lz*Math.cos(h)];
+ const w2l=(O,h,x,z)=>{const dx=x-O[0],dz=z-O[1];return[dx*Math.cos(h)-dz*Math.sin(h),dx*Math.sin(h)+dz*Math.cos(h)];};
+ const est=e=>e.st||(e.down?'down':'stand');
+ const PARTS=['pel','ch','nk','aL','eL','hL','tL','kL','fL','aR','eR','hR','tR','kR','fR'];
+ // 相手役の姿勢を世界の敵へ写す（位置・向きも）
+ const takePose=(src,dst)=>{src.g.updateMatrixWorld(true);const p=new V(),q=new THREE.Quaternion(),sc=new V();src.g.matrixWorld.decompose(p,q,sc);dst.g.position.copy(p);dst.g.quaternion.copy(q);
+  for(const k of PARTS){dst[k].position.copy(src[k].position);dst[k].quaternion.copy(src[k].quaternion);}dst.g.updateMatrixWorld(true);};
+ // 世界の敵の今の姿勢を覚える（始まりのつなぎ用）
+ const snap=e=>{e.g.updateMatrixWorld(true);const S={M:e.g.matrixWorld.clone()};for(const k of PARTS)S[k]=[e[k].position.clone(),e[k].quaternion.clone()];return S;};
+ // 覚えた姿勢へ w の重さで寄せる（腰は世界での位置・向き、ほかの関節は回転）
+ const blendSnap=(d,S,w)=>{if(w<=0)return;d.g.updateMatrixWorld(true);const pm=new THREE.Matrix4().compose(S.pel[0],S.pel[1],new V(1,1,1));
+  const loc=d.g.matrixWorld.clone().invert().multiply(S.M.clone().multiply(pm));const p=new V(),q=new THREE.Quaternion(),sc=new V();loc.decompose(p,q,sc);
+  d.pel.position.lerp(p,w);d.pel.quaternion.slerp(q,w);for(const k of PARTS){if(k!=='pel')d[k].quaternion.slerp(S[k][1],w);}d.g.updateMatrixWorld(true);};
+ // ---------- ゲーム用のモーション（一覧のものの写し。1 回だけ再生、小道具は世界に合わせて置く） ----------
+ const placeProps=(P,A,c)=>{P.fade=1;P.g.scale.setScalar(GS);P.g.position.set(root.position.x,0,root.position.z);P.g.rotation.y=(c.flip?Math.PI:0)+(window.HEADING||0);P.g.visible=true;P.g.updateMatrixWorld(true);};
+ const gclip=(id,base,o={})=>{const b=CLIPS[base];const c=CLIPS[id]={...b,id,loop:false,_seam:undefined,...o};const up=o.upd||b.upd;
+  c.upd=(t,P,s)=>{const A=ACT.on&&ACT.on.clip===id?ACT.on:null;if(A)placeProps(P,A,c);up&&up(t,P,s);if(A&&A.after)A.after(t,P);};return c;};
+ // 背後から絞める（2026-11-29 Shuji「背後から絞める時の最初の忍足あれけして」）: ゲームでは忍び足（しゃがんで忍び寄る 1.25 秒）を飛ばし、
+ // 立ったまま 2 歩（右・左）で寄り、2 歩目で両手を前へ上げ始めて腕を回す。一覧の動きの 0.6 秒目から始まるように時間をずらす（1.6 秒目からは一覧と同じ）
+ const CKS=.6;
+ // 腕を回す間（1.3〜1.6 秒）、手の目標（相手の首）へ寄せる下の腕は 前へ上げたまま（垂らした腕から一気に寄せると肘が速く曲がるため）。締めている間に下ろしておく（見えない）
+ const CKUP={aL:[-.7,-.1,.3],aR:[-.7,.1,-.3],eL:-1.2,eR:-1.2};
+ gclip('g_choke','choke',{dur:CK.T-CKS,upd:(t,P,s)=>CLIPS.choke.upd(t+CKS,P,s)});
+ C2('g_choke',{mod:CK.mod,k:[[CKS,{pz:-.24,fL:STEP('L',.075,-.22,.2),fR:STEP('R',-.075,-.26,-.2)}],
+  [.85,{pz:-.21,fR:STEP('R',-.075,-.22,-.2,.04)}],[1.05,{pz:-.17,fR:STEP('R',-.075,-.18,-.2)}],
+  [1.3,{pz:-.1,fL:STEP('L',.075,-.12,.2,.04),aL:[-.3,-.1,.22],aR:[-.3,.1,-.22],eL:-.75,eR:-.75,gL:.45,gR:.45}],[1.45,{pz:-.04,lean:.15,fL:STEP('L',.075,-.04,.2),...CKUP}],...CK.k.filter(([t])=>t>=1.6).map(([t,k])=>[t,t===1.6?{...k,...CKUP}:t===2.2?{...k,aL:DEF_POSE.aL,aR:DEF_POSE.aR,eL:DEF_POSE.eL,eR:DEF_POSE.eR,gL:DEF_POSE.gL,gR:DEF_POSE.gR}:k])]});
+ {const p=CLIPS.g_choke.pose;CLIPS.g_choke.pose=(t,s)=>p(t+CKS,s);}
+ if(!MOTIONS.find(m=>m.id==='g_choke'))MOTIONS.push({id:'g_choke',name:'背後から絞める（ゲーム用・忍び足なし）',cat:'制圧'});
+ gclip('g_throw','throw_d');gclip('g_throw','throw_d');gclip('g_stash','stash');gclip('g_peek','door',{flip:0,name:'ドアを少し開けて覗く'});
+ // ---------- 仰向けの相手を転がしてから担ぐ（倒れた敵は仰向けなので、担ぐ前にうつ伏せへ転がす） ----------
+ // 動きの座標: プレイヤーの前を横切って寝ている（頭は左 +x）。仰向けは うつ伏せ（担ぐの始まりの姿勢）を体の縦の軸まわりに半回転したもの
+ const LIEF={P:[-.06,.11,.34],R:[1.52,Math.PI/2,0],C:[0,0,0],H:[0,.6,0],LF:[-.46,.06,.29],RF:[-.47,.06,.39],LK:[0,-1,0],RK:[0,-1,0],LH:[.06,.05,.16],RH:[.06,.05,.52],LP:[0,1,0],RP:[0,1,0],flat:0,fk:1};
+ const SUP={...LIEF,S:Math.PI,H:[0,0,0],LF:[-.46,.06,.39],RF:[-.47,.06,.29],LK:[0,1,0],RK:[0,1,0],LH:[.06,.05,.52],RH:[.06,.05,.16],LP:[0,0,1],RP:[0,0,-1]};
+ const ROLL=1.7;
+ // 転がす: 奥の肩と腰を手前へ引き起こす（奥の側が持ち上がって手前へ回り、うつ伏せになる）。腰は少し浮く
+ const rollK=t=>{const u=ss((t-.75)/.6);if(u<=0)return{...SUP};if(u>=1)return{...LIEF};const K=d3Mix(SUP,LIEF,u);K.S=Math.PI*(1-u);K.P=[K.P[0],K.P[1]+.06*Math.sin(Math.PI*u),K.P[2]-.02*Math.sin(Math.PI*u)];
+  for(const k of['LH','RH','LF','RF']){const a=SUP[k],b=LIEF[k];if(Math.abs(a[2]-b[2])>.05)K[k]=[K[k][0],K[k][1]+(k[1]==='H'?.18:.08)*Math.sin(Math.PI*u),K[k][2]];}K.flat=0;K.fk=1;return K;};
+ const SQ1={...CRCH,lean:.8,h:.52,fL:[.1,.06,.3,.3,'toe'],fR:[-.1,-.06,-.3,.3,'toe'],hd:[.2,0,0]};
+ const RSQ=[[0,{...DEF_POSE}],[.55,SQ1]];
+ clip('g_lift','制圧','仰向けの相手を転がして担ぐ',{dur:ROLL+3.0,loop:false,props:withD3()});
+ CLIPS.g_lift.pose=(t,s)=>{if(t>=ROLL){CLIPS.lift.pose(t-ROLL+1.0,s);return;}const P=KP(t,RSQ);P.wL=0;P.wR=0;solveP(s,P);
+  // 手: 体の横 → 奥の肩（左手）と奥の腰（右手）→ 転がす間はそこについていく → 背中の服をつかむ（担ぐの始まりと同じ持ち方）
+  const g=ss((t-.3)/.4);if(g<=0)return;
+  // 転がす間の手は、奥の肩・腰から 背中のつかむ所へ、上を通る弧でなめらかに動かす（相手の点にぴったり付けると、点が肩の近くを通るときに肘が急に曲がり伸びした）
+  const K0=rollK(.7);const gr=ss((t-.75)/.85);
+  for(const[k,sg]of[['L',1],['R',-1]]){const far=new V(...d3At(K0,d=>k==='L'?wp3(d.ch,[.12,.1,0]):wp3(d.pel,[.1,-.02,0])));const grab=new V(...d3At(LIEF,d=>wp3(d.ch,[sg*.09,.06,-.09])));
+   const rest=c2r(s,[sg*.15,.2,.18]);const tgt=rest.lerp(far.lerp(grab,gr).add(new V(0,.07*Math.sin(Math.PI*gr),0)),g);const pole=new V(sg*1,-.25,-.1);/* 担ぐ（subdue.js の lift）の始まりと同じ肘の向き */const r=arm3(s,k,tgt,pole,1);
+   s['arm'+k]=slerpE(s['arm'+k],r.arm,g);s['fore'+k]=lerpV2(s['fore'+k],r.fore,g);s['grip'+k]=.9*g;}};
+ CLIPS.g_lift.upd=(t,P)=>{if(t>=ROLL){CLIPS.lift.upd(t-ROLL+1.0,P);return;}poseD3(P.d,rollK(t));};
+ gclip('g_lift','g_lift');
+ // ---------- 担いだ相手を降ろす（担ぐを逆に再生: 頭の上へ放り上げ → 受け止めて前へ下ろし、うつ伏せに寝かせる → 立つ） ----------
+ clip('g_drop','制圧','担いだ相手を降ろす',{dur:3.6,loop:false,props:withD3()});
+ CLIPS.g_drop.pose=(t,s)=>CLIPS.lift.pose(4.0-t,s);CLIPS.g_drop.upd=(t,P)=>CLIPS.lift.upd(4.0-t,P);
+ gclip('g_drop','g_drop');
+ // ---------- ドアを押し開ける（新しく作った動き）: 手のひらをドアの端の近くに当てて押す → ドアは向こうへ大きく開く ----------
+ // 動きの座標: プレイヤーは原点で +z を向く。ドアは z=DZ、sg=+1 はちょうつがいが左（+x）で右手で押す、sg=-1 は左右反対（左手）
+ const DZ=.3,PUSHA=t=>.35*ss((t-.55)/.45)+1.1*ss((t-.75)/.9)*(t>.75?1:0),OPA=t=>Math.min(1.45,PUSHA(t));
+ for(const sg of[1,-1]){const H=sg>0?'R':'L',O=sg>0?'L':'R',id='g_open'+(sg>0?'R':'L');
+  const pt=(a,y)=>[sg*(.3-.5*Math.cos(a)),y,DZ+.5*Math.sin(a)-.035];
+  const ft=(x,z,yaw)=>[x,z,yaw,0,'mid'];const fH=(z,lift)=>[-sg*.07,z,-sg*.12,0,'mid',lift||0],fO=(z,lift)=>[sg*.07,z,sg*.12,0,'mid',lift||0];
+  const k0={['f'+H]:fH(-.01),['f'+O]:fO(.01)};
+  clip(id,'操作',sg>0?'ドアを押し開ける（右手）':'ドアを押し開ける（左手）',{dur:2.0,loop:false,props:P=>{const c=0x6b6f78,z=DZ/GS;bx(P.g,.5/GS,1.4/GS,.08/GS,-.55/GS,.7/GS,z,c);bx(P.g,.5/GS,1.4/GS,.08/GS,.55/GS,.7/GS,z,c);bx(P.g,.6/GS,.12/GS,.08/GS,0,1.34/GS,z,c);
+   const dg=new THREE.Group();dg.position.set(sg*.3/GS,0,z);P.g.add(dg);bx(dg,.6/GS,1.28/GS,.03/GS,-sg*.3/GS,.64/GS,0,0x8a6a48);P.door=dg;}});
+  C2(id,{dur:2.0,loop:false,
+   upd:(t,P)=>{P.door.rotation.y=sg*OPA(t);},
+   // 押している手は、ドアの面の上の一点（ちょうつがいから .5）についていく
+   mod:(t,P)=>{if((P['w'+H]||0)>0){const a=Math.min(OPA(t),.42);P['t'+H]=pt(a,.62);}},
+   k:[[0,{...k0}],
+    // 手を伸ばしてドアの端の近くに手のひらを当てる
+    [.35,{lean:.08,['w'+H]:1,['p'+H]:[-sg*.6,-.5,-.3],['h'+H]:[0,0,-sg*.4],['g'+H]:.12,hd:[.05,0,0]}],[.55,{lean:.1}],
+    // 押しながら、押す手の側の足を半歩前へ
+    [.95,{lean:.16,pz:.07,ch:[.04,sg*.12,0],['f'+H]:fH(.15,.03)}],[1.1,{['f'+H]:fH(.16)}],
+    // 手を離す（ドアは向こうへ大きく開いていく）→ 手を下ろし、反対の足をそろえる
+    [1.3,{['w'+H]:0,['g'+H]:.3,lean:.08,ch:[0,0,0]}],[1.6,{pz:.11,['f'+O]:fO(.1,.03)}],[2.0,{lean:.02,hd:[-.02,0,0],pz:.11,['f'+O]:fO(.11),['f'+H]:fH(.12)}]]});
+  gclip(id,id);}
+ // ---------- 乗り越える: 走って片手をつき、脚を横へ振って越える（一覧の「段差を乗り越える」と同じ動き）。高さ hb の段に合わせる ----------
+ const vaultPose=(t,s,hb)=>{const dh=hb-.39,v=RUNV(),bz=.12+v*(1.05-t);const r=S0();walkLike(r,t,{...RUN,SL:legLen()*2.2});const k=dh/standPy(1);
+  const p=S0();solveP(p,{...DEF_POSE,...KP(t,[[.7,{h:1.02,lean:.35,free:1,fL:[.08,.05,.2,.5,'toe',.02],fR:[-.08,-.25,-.2,.6,'toe',.12+dh*.5],wL:1,tL:[.12,.41+dh,bz],pL:[.5,-.4,-.3],gL:.2,aR:[-.9,0,-.4],eR:-.9,lv:1}],
+   [.95,{h:1.38+k,lean:.25,prz:.35,px:-.04,fL:[-.02,.0,.4,-.2,'mid',.46+dh],fR:[-.12,-.02,.1,-.1,'mid',.42+dh],tL:[.12,.41+dh,bz],kL:[-.6,.5],kR:[-.9,.5],aR:[-.6,0,-.9],eR:-.6}],
+   [1.15,{h:1.2+k*.8,lean:.15,prz:.2,px:-.02,fL:[.0,.3,.3,-.2,'mid',.25+dh*.8],fR:[-.1,.24,-.1,-.2,'mid',.3+dh*.8],wL:.0,aL:[-.4,0,.5],eL:-.6}],[1.32,{h:.86,lean:.3,prz:0,px:0,fL:[.07,.18,.12,0,'mid'],fR:[-.07,.04,-.12,.5,'toe',.06],aR:[-.8,0,-.2],eR:-1.2,aL:[.4,0,.2],eL:-1.0}]]),scroll:0});
+  const w=t<.55?0:t<.72?ss((t-.55)/.17):t<1.3?1:t<1.5?1-ss((t-1.3)/.2):0;const o=mixS(r,p,w);Object.assign(s,o);s.scroll=v;s.fin=1;};
+ clip('g_vault','地形','高めの段を乗り越える（腰の高さ）',{dur:2.2,loop:false,props:P=>{P.box=bx(P.g,1.0/GS,.55/GS,.3/GS,0,.275/GS,0,0x8a7a62);}});
+ CLIPS.g_vault.pose=(t,s)=>{const A=ACT.on||ACT.lastA;vaultPose(t,s,A&&A.vh||.55);};CLIPS.g_vault.upd=(t,P)=>{P.box.position.z=(.12+RUNV()*(1.05-t))/GS;};
+ gclip('g_vault','g_vault');
+ for(const id of['g_lift','g_drop','g_openR','g_vault'])if(!MOTIONS.find(m=>m.id===id))MOTIONS.push({id,name:CLIPS[id].name,cat:CLIPS[id].cat});
+ // ---------- 担いでいる間の速さ（決定 2026-11-28 Shuji「dで」: 案D。「担ぎ時の移動、かなり遅いな」）----------
+ // 歩き: しゃがみ歩きの足の運びを 1.2 倍（約 0.45 m/秒）。スティックをいっぱいに倒すと、しゃがみダッシュより歩幅を縮めた重い小走り（約 0.89 m/秒）
+ window.CARRYW={...LOWSTEP,TS:LOWSTEP.TS/1.2};window.CRUNC={...CRUN,T:.52,slK:1.1,bob:.018,lean:.85,h:.64};
+ clip('g_carryrun','制圧','担いで小走り',{dur:2*CRUNC.T,props:withD3()});
+ CLIPS.g_carryrun.pose=(t,s)=>{walkLike(s,t,{...CRUNC,SL:legLen()*CRUNC.slK});fmArms(s);};CLIPS.g_carryrun.upd=(t,P)=>d3OnChest(P,FMC);
+ if(!MOTIONS.find(m=>m.id==='g_carryrun'))MOTIONS.push({id:'g_carryrun',name:'担いで小走り',cat:'制圧'});
+ // ---------- 動きの終わりのずれを世界の位置へ移す（前の姿勢は同じだけ戻す） ----------
+ const motion0=motion;motion=(id,t)=>{const s=motion0(id,t);const B=ACT.bake;
+  if(B&&id===B.id){s.yaw=(s.yaw||0)-B.dyaw;s.rx=(s.rx||0)-B.dx/GS;s.rz=(s.rz||0)-B.dz/GS;}
+  if(id==='pad'){s.rx=s.rx||0;s.rz=s.rz||0;if(ACT.carry||(ACT.on&&ACT.on.fromCarry))fmArms(s);}/* 担いでいる操作の姿勢から隠す・降ろすへつなぐ間も、前の姿勢は担いだ腕のまま */
+  return s;};
+ // ---------- 始める・進める・終える ----------
+ const arcPos=(A,u)=>{const C=A.C||A.O;const r0=Math.hypot(A.p0[0]-C[0],A.p0[1]-C[1]),r1=Math.hypot(A.O[0]-C[0],A.O[1]-C[1]);
+  if(Math.min(r0,r1)<.15)return[A.p0[0]+(A.O[0]-A.p0[0])*u,A.p0[1]+(A.O[1]-A.p0[1])*u];
+  const a0=Math.atan2(A.p0[0]-C[0],A.p0[1]-C[1]),a1=Math.atan2(A.O[0]-C[0],A.O[1]-C[1]);const a=a0+wr(a1-a0)*u,r=r0+(r1-r0)*u;return[C[0]+r*Math.sin(a),C[1]+r*Math.cos(a)];};
+ ACT.start=A=>{A.p0=[TPS.pos.x,TPS.pos.z];A.h0=PAD.Y;const d=Math.hypot(A.O[0]-A.p0[0],A.O[1]-A.p0[1]);A.Ta=A.Ta||Math.max(.4,Math.min(.9,d*.8+Math.abs(wr(A.h-A.h0))*.12));A.drift=[0,0];
+  PAD.md='low';if(PAD.firing)PAD.stopFire();ACT.on=A;if(A.begin)A.begin(A);selectMotion(A.clip);if(A.t0)mt=A.t0;window.padRefresh&&padRefresh();};
+ const actStep=(A,dt)=>{const t=mt,u=ss(Math.min(1,(t-(A.t0||0))/A.Ta));const h=A.h0+wr(A.h-A.h0)*u;
+  if(A.scroll){A.drift[0]+=Math.sin(h)*A.scroll*dt;A.drift[1]+=Math.cos(h)*A.scroll*dt;}
+  const p=arcPos(A,u);TPS.pos.x=p[0]+A.drift[0];TPS.pos.z=p[1]+A.drift[1];
+  PAD.Y=PAD.C=PAD.H=PAD.tgt=h;PAD.vY=PAD.vC=PAD.vH=0;PAD.lk=0;window.HEADING=h;
+  if(A.step)A.step(t,dt);if(t>=A.Tend)actEnd(A);};
+ const actEnd=A=>{const s=motion0(A.clip,A.Tend);const yaw=s.yaw||0,tot=HEADING+yaw,px=s.pxo||0,pz=s.pzo||0;
+  const dx=px*Math.cos(tot)+pz*Math.sin(tot),dz=-px*Math.sin(tot)+pz*Math.cos(tot);
+  if(A.end)A.end(A);
+  ACT.camOff.x-=dx;ACT.camOff.z-=dz;
+  window.__tp=1;// 確かめ用の記録に「ここで世界の位置を移した」と知らせる（体そのものは動かない）
+  TPS.pos.x+=dx;TPS.pos.z+=dz;PAD.Y=PAD.C=PAD.H=PAD.tgt=tot;PAD.vY=PAD.vC=PAD.vH=0;window.HEADING=tot;
+  ACT.bake={id:A.clip,dx,dz,dyaw:yaw,t:0};if(A.st){PAD.st=PAD.sst=A.st;}PAD.L=[];PAD.key=null;
+  ACT.lastA=A;ACT.on=null;selectMotion('pad');window.padRefresh&&padRefresh();};
+ ACT.busy=()=>!!(ACT.on||ACT.carry);
+ // カメラが追う点: 世界の位置を移した分だけ元の所から始めて、0.5 秒ほどで追いつく
+ ACT.camOff=new V();const camPt=new V();ACT.camP=dt=>{ACT.camOff.multiplyScalar(Math.exp(-dt*6));return camPt.copy(TPS.pos).add(ACT.camOff);};
+ // ---------- それぞれの行動 ----------
+ const ePos=e=>[e.g.position.x,e.g.position.z];
+ // 立っている敵: 背後から → チョークスリーパー、正面から → 上手投げ
+ const subdue=(e,back)=>{const ry=e.g.rotation.y,E=ePos(e);const h=back?ry:ry+Math.PI;const O=l2w(E,h,0,back?-.2:-.46);const S=snap(e);
+  return{clip:back?'g_choke':'g_throw',O,h,C:E,Tend:back?CLIPS.g_choke.dur:CLIPS.throw_d.dur,e,
+   begin:()=>{e.g.visible=false;e.st='busy';},after:(t,P)=>{if(t<.5)blendSnap(P.d,S,1-ss(t/.5));},
+   end:()=>{if(PROPS&&PROPS.d)takePose(PROPS.d,e);e.g.visible=true;e.st='down';e.down=1;e.col.h=.12;}};};
+ // 倒れた敵を担ぐ: 腰の位置と頭の向きに、動きの中の寝ている姿勢を合わせる
+ const lift=e=>{e.g.updateMatrixWorld(true);const pp=e.pel.getWorldPosition(new V()),ph=e.head.getWorldPosition(new V());let ux=ph.x-pp.x,uz=ph.z-pp.z;const ul=Math.hypot(ux,uz)||1;ux/=ul;uz/=ul;
+  const h=Math.atan2(-uz,ux);const o=l2w([0,0],h,SUP.P[0],SUP.P[2]);const O=[pp.x-o[0],pp.z-o[1]];const S=snap(e);
+  return{clip:'g_lift',O,h,C:[pp.x,pp.z],Tend:CLIPS.g_lift.dur,e,st:'crouch',
+   begin:()=>{e.g.visible=false;e.st='busy';PAD.wp=null;},after:(t,P)=>{if(t<.6)blendSnap(P.d,S,1-ss(t/.6));},
+   end:()=>{e.g.position.set(0,0,0);e.g.quaternion.identity();e.g.visible=true;e.st='carried';ACT.carry=e;}};};
+ const drop=e=>({fromCarry:1,clip:'g_drop',O:[TPS.pos.x,TPS.pos.z],h:PAD.Y,Ta:.3,Tend:CLIPS.g_drop.dur,e,st:'stand',
+   begin:()=>{e.g.visible=false;ACT.carry=null;e.st='busy';},end:()=>{if(PROPS&&PROPS.d)takePose(PROPS.d,e);e.g.visible=true;e.st='down';}});
+ // 木箱に隠す: 木箱の手前（ふたのちょうつがいの反対側）に立つ。反対側から来たときは、閉じているふたのちょうつがいを反対の辺へ付け替える（閉じている間は見た目は同じ）
+ const CRD=.52,CRH=.34;
+ const crSide=(cr,p)=>{const l=w2l([cr.g.position.x,cr.g.position.z],cr.g.rotation.y,p[0],p[1]);return l[1]<0?1:-1;};
+ const setHinge=(cr,side)=>{cr.side=side;cr.lid.rotation.order='YXZ';if(side>0){cr.lid.position.z=CRD/2;cr.lid.rotation.set(0,0,0);}else{cr.lid.position.z=-CRD/2;cr.lid.rotation.set(0,Math.PI,0);}};
+ const stashO=(cr,side)=>{const h=cr.g.rotation.y+(side>0?0:Math.PI);const o=l2w([0,0],h,.01,.66);return{h,O:[cr.g.position.x-o[0],cr.g.position.z-o[1]]};};
+ const stash=(cr,e)=>{const side=crSide(cr,[TPS.pos.x,TPS.pos.z]);const{h,O}=stashO(cr,side);
+  return{fromCarry:1,clip:'g_stash',O,h,C:[cr.g.position.x,cr.g.position.z],Tend:CLIPS.stash.dur,e,st:'stand',
+   begin:()=>{setHinge(cr,side);e.g.visible=false;ACT.carry=null;e.st='busy';},
+   after:(t,P)=>{if(P.crate)P.crate.visible=false;cr.lid.rotation.x=P.lid.rotation.x;},
+   end:()=>{if(PROPS&&PROPS.d)takePose(PROPS.d,e);e.g.visible=true;e.st='hidden';cr.lid.rotation.x=0;cr.used=1;}};};
+ // ドア: 覗く（取っ手の側＝ドアの表から）・押し開ける（どちらの側からも）
+ const doorL=(dr,p)=>w2l([dr.x,dr.z],dr.ry,p[0],p[1]);
+ const peek=dr=>{const O=l2w([dr.x,dr.z],dr.ry,0,-.32);
+  return{clip:'g_peek',O,h:dr.ry,C:[dr.x,dr.z],Tend:CLIPS.door.dur,
+   begin:()=>{dr.busy=1;},after:(t,P)=>{P.g.visible=false;dr.hinge.rotation.y=dr.ry+(P.door?P.door.rotation.y:0);},end:()=>{dr.busy=0;dr.hinge.rotation.y=dr.ry;}};};
+ const openD=dr=>{const sg=doorL(dr,[TPS.pos.x,TPS.pos.z])[1]<0?1:-1;const h=dr.ry+(sg>0?0:Math.PI);const O=l2w([dr.x,dr.z],h,0,-DZ);
+  return{clip:sg>0?'g_openR':'g_openL',O,h,C:[dr.x,dr.z],Tend:2.0,
+   begin:()=>{dr.busy=1;dr.col.h=0;},after:(t,P)=>{P.g.visible=false;dr.ang=sg*OPA(t);dr.hinge.rotation.y=dr.ry+dr.ang;},
+   end:()=>{dr.busy=0;dr.ang=sg*1.45;dr.hinge.rotation.y=dr.ry+dr.ang;dr.openT=0;setPanelCol(dr);}};};
+ // 開いたドアの板にも当たり判定を置く。開いたドアは 3.5 秒たつと（近くに人がいなければ）ゆっくり閉まる（ドアクローザー）
+ const setPanelCol=dr=>{const b=dr.ry+(dr.ang||0);const hx=dr.hinge.position.x,hz=dr.hinge.position.z;const ex=hx-.6*Math.cos(b),ez=hz+.6*Math.sin(b);
+  if(!dr.pc){dr.pc={h:1.4,door:1};TPS.boxes.push(dr.pc);}Object.assign(dr.pc,{x0:Math.min(hx,ex)-.03,x1:Math.max(hx,ex)+.03,z0:Math.min(hz,ez)-.03,z1:Math.max(hz,ez)+.03,h:Math.abs(dr.ang||0)>.3?1.4:0});};
+ const doorTick=dt=>{for(const dr of TPS.doors){if(dr.busy||!dr.ang)continue;dr.openT=(dr.openT||0)+dt;
+  const near=Math.hypot(TPS.pos.x-dr.x,TPS.pos.z-dr.z)<1.0;if(dr.openT>3.5&&!near){dr.closing=(dr.closing||0)+dt/1.4;const k=1-ss(Math.min(1,dr.closing));const a0=dr.a0??(dr.a0=dr.ang);dr.ang=a0*k;dr.hinge.rotation.y=dr.ry+dr.ang;
+   if(dr.closing>=1){dr.ang=0;dr.closing=0;dr.a0=null;dr.openT=0;dr.col.h=1.4;dr.hinge.rotation.y=dr.ry;}setPanelCol(dr);}}};
+ // ---------- その場から乗り越える（新しく作った動き。2026-11-28 Shuji「段差ベタ付けでも乗り越えるようにして」「3で入れて」）----------
+ // 段の前で前へかがんで両手を段の上につく → 少し沈んでため → 両手で体を支えて跳び、脚をたたんで段の上を越える → 向こう側へ下りてひざで受ける → 立つ
+ // 動きの座標: プレイヤーは原点で +z を向く。段の中心は z=D0（体の半径 + 段の厚さの半分）、高さ hb、厚さ th
+ const vaultSPose=(t,s,hb,th)=>{const D0=.2+th/2,F=D0+th/2,SP=standPy(1),H=y=>y/SP;const ft=(x,z,yaw,lift)=>[x,z,yaw,0,'mid',lift||0];
+  const P=KP(t,[[0,{...DEF_POSE,fL:ft(.07,.01,.12),fR:ft(-.07,-.01,-.12)}],
+   // 前へかがんで両手を段の上へ
+   [.38,{lean:.55,h:.88,ext:1,ch:[.1,0,0],hd:[-.35,0,0],wL:1,wR:1,tL:[.13,hb+.03,D0-.07],tR:[-.13,hb+.03,D0-.07],pL:[.5,-.3,-.6],pR:[-.5,-.3,-.6],gL:.3,gR:.3,lv:1}],
+   // 沈んでため
+   [.58,{lean:.6,h:.74,fL:ft(.07,.03,.12),fR:ft(-.07,0,-.12)}],
+   // 両手で支えて跳び、深く前へかがんで脚をたたみ、足の裏を段の上にかすらせて越える（腰は段より少し上まで。肩が下がるので手は段についたまま届く）
+   // 脚はたたみ切らない（腰と足の間を 20cm ほど残す。たたみ切ると脚の向きが反転して飛んだ）。腕は少しだけ伸ばして支える（担ぐ・隠すと同じ）
+   [.88,{free:1,lean:.9,h:H(hb+.2),pz:D0-.1,ext:1.22,hd:[-.28,0,0],tL:[.13,hb+.03,D0],tR:[-.13,hb+.03,D0],fL:ft(.08,D0-.16,.1,hb+.02),fR:ft(-.08,D0-.2,-.1,hb+.04),kL:[.4,0],kR:[-.4,0]}],
+   // 向こう側へ（手はまだ段の上）
+   [1.1,{lean:.6,h:H(hb+.12),pz:F,ext:1.18,hd:[-.25,0,0],fL:ft(.08,F+.1,.1,.16),fR:ft(-.08,F+.02,-.1,.2),gL:.1,gR:.1}],
+   // 下りてひざで受ける（手は段から離す）
+   [1.32,{free:0,lean:.38,h:.74,pz:F+.26,ext:1,wL:0,wR:0,hd:[0,0,0],fL:ft(.08,F+.3,.12),fR:ft(-.08,F+.2,-.12),kL:[.15,0],kR:[-.15,0]}],
+   // 立つ
+   [1.8,{...DEF_POSE,pz:F+.27,fL:ft(.07,F+.29,.12),fR:ft(-.07,F+.25,-.12)}]]);
+  solveP(s,P);};
+ clip('g_vaultS','地形','その場から段を乗り越える',{dur:1.8,loop:false,props:P=>{P.box=bx(P.g,1.0/GS,.55/GS,.3/GS,0,.275/GS,(.2+.15)/GS,0x8a7a62);}});
+ /* 段の高さ・厚さは、行動の間は ACT.on、終わってから前の姿勢として混ぜる間は ACT.lastA から（2026-11-28: 終わった瞬間に既定の厚さへ戻り、体が 22cm 飛んでいた） */
+ CLIPS.g_vaultS.pose=(t,s)=>{const A=ACT.on||ACT.lastA;vaultSPose(t,s,A&&A.vh||.55,A&&A.vth||.3);};
+ gclip('g_vaultS','g_vaultS');
+ if(!MOTIONS.find(m=>m.id==='g_vaultS'))MOTIONS.push({id:'g_vaultS',name:'その場から段を乗り越える',cat:'地形'});
+ // 乗り越える: 向いている先の、高さ .25〜.6・厚さ .6 以下の段
+ const vaultFind=()=>{const P=TPS.pos,h=PAD.Y,f=[Math.sin(h),Math.cos(h)];let best=null;
+  for(const b of TPS.boxes){if(b.enemy||b.door||b.h<.25||b.h>.6)continue;const cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2,wx=b.x1-b.x0,wz=b.z1-b.z0;
+   for(const ax of[0,1]){const th=ax?wz:wx,len=ax?wx:wz;if(th>.62)continue;const n=ax?[0,Math.sign(cz-P.z)||1]:[Math.sign(cx-P.x)||1,0];if(f[0]*n[0]+f[1]*n[1]<.7)continue;
+    const dc=ax?Math.abs(cz-P.z):Math.abs(cx-P.x),lat=ax?P.x-cx:P.z-cz;if(Math.abs(lat)>len/2-.12)continue;if(dc>2.0)continue;if(!best||dc<best.dc)best={b,n,dc,lat,ax,cx,cz,th};}}
+  return best;};
+ const vault=V0=>{const v=RUNV(),hh=Math.atan2(V0.n[0],V0.n[1]);
+  // 段のすぐ近く（.85m より近い）: その場から両手をついて越える（2026-11-28 Shuji「段差ベタ付けでも乗り越えるようにして」）
+  if(V0.dc<.85){const D0=.2+V0.th/2;const O=V0.ax?[TPS.pos.x,V0.cz-V0.n[1]*D0]:[V0.cx-V0.n[0]*D0,TPS.pos.z];
+   return{clip:'g_vaultS',O,h:hh,C:null,Ta:.3,Tend:CLIPS.g_vaultS.dur,vh:V0.b.h,vth:V0.th,after:(t,P)=>{if(P.box)P.box.visible=false;}};}const t0=Math.max(0,Math.min(.45,1.05-(V0.dc-.12)/v));
+  // 動きの始まり t0 で、段の中心が体の前 .12+v(1.05-t0) に来る位置
+  const ahead=.12+v*(1.05-t0);const O=V0.ax?[TPS.pos.x,V0.cz-V0.n[1]*ahead]:[V0.cx-V0.n[0]*ahead,TPS.pos.z];
+  return{clip:'g_vault',O,h:hh,C:null,Ta:.3,Tend:1.62,t0,scroll:v,vh:V0.b.h,begin:A=>{},after:(t,P)=>{if(P.box)P.box.visible=false;}};};
+ // ---------- 近くのものから、出せる行動を選ぶ ----------
+ const ctxOpts=()=>{const o=[];if(ACT.on)return o;const P=[TPS.pos.x,TPS.pos.z],h=PAD.Y,f=[Math.sin(h),Math.cos(h)];
+  if(ACT.carry){for(const cr of TPS.crates){if(cr.used)continue;const{O}=stashO(cr,crSide(cr,P));if(Math.hypot(O[0]-P[0],O[1]-P[1])<1.1){o.push(['隠す',()=>stash(cr,ACT.carry)]);break;}}
+   o.push(['降ろす',()=>drop(ACT.carry)]);return o;}
+  if(WALL.mode!=='free'||PAD.sst==='prone'||(PAD.wp&&(PAD.md==='aim'||PAD.firing)))return o;
+  // 立っている敵
+  let be=null,bd=1.25;for(const e of TPS.enemies){if(est(e)!=='stand')continue;const E=ePos(e),dx=E[0]-P[0],dz=E[1]-P[1],d=Math.hypot(dx,dz);if(d>=bd||d<.05)continue;if((dx*f[0]+dz*f[1])/d<.2)continue;be=e;bd=d;}
+  if(be){const ry=be.g.rotation.y,E=ePos(be);const back=(P[0]-E[0])*Math.sin(ry)+(P[1]-E[1])*Math.cos(ry)<0;o.push([back?'絞める':'投げる',()=>subdue(be,back)]);}
+  // 倒れた敵
+  for(const e of TPS.enemies){if(est(e)!=='down'||e.down<1)continue;const pp=e.pel.getWorldPosition(new V());if(Math.hypot(pp.x-P[0],pp.z-P[1])<1.25){o.push(['担ぐ',()=>lift(e)]);break;}}
+  if(o.length)return o;
+  // ドア
+  for(const dr of TPS.doors){if(dr.busy||dr.ang)continue;const l=doorL(dr,P);if(Math.abs(l[0])>.45||Math.abs(l[1])>1.3||Math.abs(l[1])<.2)continue;
+   const toD=[dr.x-P[0],dr.z-P[1]],dl=Math.hypot(...toD);if((toD[0]*f[0]+toD[1]*f[1])/dl<.3)continue;
+   if(l[1]<0)o.push(['覗く',()=>peek(dr)]);o.push(['開ける',()=>openD(dr)]);return o;}
+  const vf=vaultFind();if(vf)o.push(['乗り越える',()=>vault(vf)]);
+  return o;};
+ // ---------- 行動ボタン（右側、下げるボタンの上。出る・消えるはふわっと） ----------
+ {const st=document.createElement('style');st.textContent=`#ctx{position:fixed;right:18px;bottom:calc(222px + env(safe-area-inset-bottom));display:flex;flex-direction:column-reverse;gap:8px;z-index:6;pointer-events:none}
+  #ctx .cb{pointer-events:auto;min-width:104px;height:46px;padding:0 14px;border-radius:23px;display:flex;align-items:center;justify-content:center;background:rgba(240,178,58,.92);color:#1a1300;font:700 15px -apple-system,"Hiragino Sans",sans-serif;border:1.5px solid #f0b23a;box-shadow:0 2px 8px rgba(0,0,0,.35);opacity:0;transform:translateX(16px);transition:opacity .22s,transform .22s;touch-action:none}
+  #ctx .cb.on{opacity:1;transform:none}#ctx .cb:active{transform:scale(.94)}`;document.head.appendChild(st);}
+ const ctx=document.createElement('div');ctx.id='ctx';document.body.appendChild(ctx);const btns=[0,1].map(i=>{const b=document.createElement('div');b.className='cb';b.id='ctx'+i;ctx.appendChild(b);
+  b.addEventListener('pointerdown',e=>{e.stopPropagation();const op=ACT.opts[i];if(op&&!ACT.on){const A=op[1]();if(A)ACT.start(A);}});return b;});
+ // 立って段へ押し込むと乗り越える（0.12 秒押し込み続けたら）。しゃがんで押し込むと今までどおり張り付く（2026-11-28 Shuji「3で入れて」）
+ let pushT=0;const autoVault=dt=>{if(ACT.on||ACT.carry||curM!=='pad'||PAD.st!=='stand'||PAD.sst!=='stand'||WALL.mode!=='free'||PAD.m<=.5||(PAD.wp&&(PAD.md==='aim'||PAD.firing))){pushT=0;return;}
+  const vf=vaultFind();if(!vf||vf.dc>vf.th/2+.17+.1){pushT=0;return;}pushT+=dt;if(pushT>.12){pushT=0;ACT.start(vault(vf));}};
+ const ctxUpd=()=>{ACT.opts=ctxOpts();btns.forEach((b,i)=>{const op=ACT.opts[i];if(op){if(b.textContent!==op[0])b.textContent=op[0];b.classList.add('on');}else b.classList.remove('on');});};
+ // ---------- 毎フレーム ----------
+ const up0=PAD.update;PAD.update=(dt,cam,tgt)=>{const A=ACT.on;let sv=null;
+  if(A){sv=[PAD.sx,PAD.sy,PAD.m];PAD.sx=PAD.sy=PAD.m=0;PAD.md='low';PAD.firing=false;}
+  else if(ACT.carry){PAD.st='crouch';PAD.wp=null;PAD.md='low';PAD.firing=false;}
+  up0(dt,cam,tgt);if(sv)[PAD.sx,PAD.sy,PAD.m]=sv;
+  if(ACT.bake&&(ACT.bake.t+=dt)>.6)ACT.bake=null;
+  // 覗いている途中（ドアが開き切っている間）に指で見回している間は、覗いたまま待つ（指を離すと閉めて戻る）
+  if(A&&A.clip==='g_peek'&&PK.d&&mt>2.2&&mt<3.4)mt=Math.max(2.2,mt-dt);
+  if(A)actStep(A,dt);else autoVault(dt);doorTick(dt);ctxUpd();};
+ // 担いでいる相手は、毎フレーム プレイヤーの肩の上に置く（体の位置が決まったあと）
+ const tp0=TPS.post;const WP={n:scene};TPS.post=(s,dt)=>{tp0(s,dt);const e=ACT.carry;if(e&&!ACT.on){WP.d=e;d3OnChest(WP,FMC);}};
+ // ドアを覗いている間のカメラ（決定 2026-11-28 Shuji「bで入れて」: 目線）: ドアが開く 0.9〜1.7 秒でカメラが目の位置へ入り、隙間の向こうを見る。閉め始める 3.7〜4.5 秒で元のカメラへ戻る
+ // 覗いている間は、画面をドラッグして自分で見回せる（2026-11-29 Shuji「覗く時のカメラ移動は自分でさせて」）。左右 ±60°・上下 ±30°。覗いている間のドラッグはいつものカメラを回さない
+ const PK={yaw:0,pit:0,sy:0,sp:0,d:null};const peeking=()=>ACT.on&&ACT.on.clip==='g_peek';
+ addEventListener('pointerdown',e=>{if(!peeking()||e.target!==canvas)return;PK.d={id:e.pointerId,x:e.clientX,y:e.clientY};e.stopPropagation();},true);
+ addEventListener('pointermove',e=>{const D=PK.d;if(!D||e.pointerId!==D.id)return;if(!peeking()){PK.d=null;return;}PK.yaw=Math.max(-1.05,Math.min(1.05,PK.yaw-(e.clientX-D.x)*.006));PK.pit=Math.max(-.52,Math.min(.52,PK.pit-(e.clientY-D.y)*.006));D.x=e.clientX;D.y=e.clientY;e.stopPropagation();},true);
+ const pkUp=e=>{if(PK.d&&e.pointerId===PK.d.id){PK.d=null;e.stopPropagation();}};addEventListener('pointerup',pkUp,true);addEventListener('pointercancel',pkUp,true);
+ {const rig0=window.camRig;window.camRig=dt=>{rig0(dt);const A=ACT.on;if(!A||A.clip!=='g_peek'){PK.yaw=PK.pit=PK.sy=PK.sp=0;return;}const t=mt;const w=ss((t-.9)/.8)*(1-ss((t-3.7)/.8));
+  // 見回す向きは指に少し遅れて付いていく。閉め始めたら正面へ戻す
+  const back=ss((t-3.5)/.6);const k=1-Math.exp(-dt*14);PK.sy+=(PK.yaw*(1-back)-PK.sy)*k;PK.sp+=(PK.pit*(1-back)-PK.sp)*k;if(w<=0)return;
+  root.updateMatrixWorld(true);const eye=B.head.localToWorld(new V(0,.02,.12));const q=B.head.getWorldQuaternion(new THREE.Quaternion());const f=new V(0,0,1).applyQuaternion(q);f.y=0;f.normalize();f.applyAxisAngle(new V(0,1,0),PK.sy);
+  const pos=eye.clone().addScaledVector(f,.08),look=eye.clone().addScaledVector(f,3).add(new V(0,-.15+3*Math.tan(PK.sp),0));const L=controls.target.clone().lerp(look,w);camera.position.lerp(pos,w);camera.lookAt(L);};}
+ window.__ACTdbg={ctxOpts,vaultFind,SUP,LIEF,PK,lift,peek,doorL,openD,get mt(){return mt;}};/* lift・peek・doorL・openD は親指 1 本の操作（thumb.js）が使う */
+}
 
+// ===================== 自動エイム（2026-11-28 Shuji「銃のエイム、壁際と同じ、オートエイムにして」） =====================
+// 比較ページ（build_review_autoaim.py）で決めた形をゲームに入れた: 見せ方は案A「吸い付く円」、切り替えはスティックの左右とフリック（画面を左右に軽くはらう）
+//  - 構えると、範囲の中で向いている向きにいちばん近い、立っている敵に吸い付く（範囲: 普段は正面の左右 30°、角で構えるときは角の向こうの 90°。ライフル 20m・拳銃 12m。壁や箱に隠れた敵は狙わない）
+//  - 撃つと、誤差の円の中のどこかへ飛ぶ（ライフル 3°→0.5°、拳銃 5°→1.5°、構え続けると 0.25 秒ほどで縮む。しゃがむと 0.7 倍）
+//  - 吸い付いている間は体の向きを速い 1 段のばねで回す。狙う向きは銃身の延長の上で体の縦の軸にいちばん近い点から計る（近い敵でカメラが暴れない）
+//  - 範囲に敵がいないときは今までと同じ（スティックで向きを変えられる）。スティックを倒し続けると今までどおり構えたまま歩ける（その間は吸い付きを外す）
+{const V=THREE.Vector3;
+ {const st=document.createElement('style');st.textContent=`#reticle{display:none!important}
+  #aaov{position:fixed;inset:0;pointer-events:none;z-index:4}
+  #aaov .circ{position:absolute;border:2px solid rgba(255,255,255,.95);border-radius:50%;box-shadow:0 0 3px #000,inset 0 0 3px #000;transition:opacity .2s}
+  #aaov .dot{position:absolute;width:6px;height:6px;margin:-3px;border-radius:50%;background:#ff4d4d;box-shadow:0 0 2px #000;transition:opacity .2s}`;document.head.appendChild(st);}
+ const ov=document.createElement('div');ov.id='aaov';document.body.appendChild(ov);
+ const TG=()=>TPS.enemies.filter(e=>!e.down&&!e.st||e.st==='stand');
+ const tpos=e=>e.ch.localToWorld(new V(0,.08,0));
+ const segBlocked=(p0,p1)=>{const d=p1.clone().sub(p0);for(const b of TPS.boxes){if(b.h<.2||b.enemy)continue;let t0=0,t1=1,ok=true;
+  for(const[a0,a1,o,dd]of[[b.x0,b.x1,p0.x,d.x],[0,b.h,p0.y,d.y],[b.z0,b.z1,p0.z,d.z]]){if(Math.abs(dd)<1e-9){if(o<a0||o>a1){ok=false;break;}continue;}let u0=(a0-o)/dd,u1=(a1-o)/dd;if(u0>u1)[u0,u1]=[u1,u0];t0=Math.max(t0,u0);t1=Math.min(t1,u1);if(t0>t1){ok=false;break;}}
+  if(ok&&t1>.02&&t0<.98)return true;}return false;};
+ const AA=window.AA={lock:null,t:0,base:0,lastShot:0};
+ const RANGE={rf:20,hg:12},E0={rf:3,hg:5},EMIN={rf:.5,hg:1.5};
+ const err=()=>{const k=PAD.sst==='crouch'?.7:1,w=PAD.wp||'rf';return(EMIN[w]+(E0[w]-EMIN[w])*Math.exp(-AA.t/.25))*k;};// 度
+ const aimedNow=()=>!!PAD.wp&&(PAD.md!=='low'||PAD.firing)&&(CA.on?PAD.band==='caim':!COV.on&&!CW.on)&&!(window.ACT&&ACT.busy());
+ const muz=()=>{const G=PAD.wp&&GUN[PAD.wp];if(G&&G.g.visible){G.g.updateMatrixWorld(true);return[G.g.localToWorld(new V(...G.muz)),G.g.localToWorld(new V(G.muz[0],G.muz[1],G.muz[2]-.3))];}return null;};
+ const eye=()=>{const m=aimedNow()&&muz();return m?m[0]:new V(TPS.pos.x,PAD.sst==='crouch'?.75:1.05,TPS.pos.z);};
+ const inRange=t=>{const e=eye(),p=tpos(t),dx=p.x-e.x,dz=p.z-e.z,L=Math.hypot(dx,dz);if(L>RANGE[PAD.wp])return false;if(segBlocked(e,p))return false;
+  if(CA.on){const d=[dx/L,dz/L];return d[0]*-CA.n[0]+d[1]*-CA.n[1]>-.05&&d[0]*CA.e[0]+d[1]*CA.e[1]>-.05;}
+  return Math.abs(wrapA(Math.atan2(dx,dz)-AA.base))<30*Math.PI/180;};
+ const yawTo=t=>{const p=tpos(t);return Math.atan2(p.x-TPS.pos.x,p.z-TPS.pos.z);};
+ const pickNearest=()=>{const c=TG().filter(inRange);if(!c.length)return null;c.sort((a,b)=>Math.abs(wrapA(yawTo(a)-PAD.Y))-Math.abs(wrapA(yawTo(b)-PAD.Y)));return c[0];};
+ // dir: +1 = 画面の右の的へ、-1 = 左の的へ（画面の右は向きの角度が小さくなる側）
+ const switchTo=dir=>{const c=TG().filter(inRange);if(c.length<2||!AA.lock)return;const y0=yawTo(AA.lock);let best=null,bd=9;
+  for(const t of c){if(t===AA.lock)continue;const d=wrapA(y0-yawTo(t))*dir;if(d>0&&d<bd){bd=d;best=t;}}if(best){AA.lock=best;AA.t=0;}};
+ const boreBl=()=>{const m=muz();if(!m)return 0;return wrapA(Math.atan2(m[0].x-m[1].x,m[0].z-m[1].z)-PAD.Y);};
+ const borePitch=()=>{const m=muz();if(!m)return null;return Math.asin(Math.max(-1,Math.min(1,(m[0].y-m[1].y)/m[0].distanceTo(m[1]))));};
+ // 狙いの向きを計る起点: 銃身の延長の上で体の縦の軸にいちばん近い点
+ const pivRaw=()=>{const m=aimedNow()&&muz();if(!m)return eye();const[mz,bk]=m;const b=mz.clone().sub(bk).normalize();const h=Math.hypot(b.x,b.z)||1;const k=((mz.x-TPS.pos.x)*b.x+(mz.z-TPS.pos.z)*b.z)/(h*h);return mz.clone().addScaledVector(b,-Math.max(0,k));};
+ const piv=()=>AA.pv?AA.pv.clone():pivRaw();
+ const pivUpd=dt=>{const r=pivRaw();if(!AA.pv||!aimedNow())AA.pv=r;else AA.pv.lerp(r,Math.min(1,dt*8));};
+ const lockYaw=()=>{if(!AA.lock)return PAD.Y;const e=piv(),p=tpos(AA.lock);return Math.atan2(p.x-e.x,p.z-e.z);};
+ const aimYawNow=()=>lockYaw()+(AA.drag?AA.drag.off:0);
+ // フリック: 吸い付いている間、画面を左右に軽くはらうと隣の的へ（はらっている間はカメラが指に少し付く。1 回のはらいで切り替えは 1 回）
+ canvas.addEventListener('pointerdown',e=>{if(!aimedNow()||!AA.lock)return;AA.drag={id:e.pointerId,lx:e.clientX,acc:0,off:0};});
+ addEventListener('pointermove',e=>{const D=AA.drag;if(!D||e.pointerId!==D.id)return;const dx=e.clientX-D.lx;D.lx=e.clientX;
+  D.acc+=dx;D.off=Math.max(-.15,Math.min(.15,-D.acc*.004));if(Math.abs(D.acc)>45&&!D.done){switchTo(D.acc>0?1:-1);D.done=1;D.acc=0;}if(D.done)D.off=0;});
+ const dragEnd=e=>{if(AA.drag&&e.pointerId===AA.drag.id)AA.drag=null;};addEventListener('pointerup',dragEnd);addEventListener('pointercancel',dragEnd);
+ let wasAim=false;
+ const up0=PAD.update;
+ PAD.update=(dt,cam,tgtV)=>{const aim=aimedNow();
+  if(aim&&!wasAim){AA.base=PAD.Y;AA.lock=null;AA.t=0;AA.pc=0;AA.pv=null;}wasAim=aim;pivUpd(dt);let sv=null;
+  if(aim){if(AA.lock&&!inRange(AA.lock))AA.lost=(AA.lost||0)+dt;else AA.lost=0;
+   // 倒した敵からは離れ、0.35 秒おいてから次の敵へ吸い付く（倒れた瞬間に次へ振り向くと急すぎた）
+   if(AA.lock&&!TG().includes(AA.lock)){AA.lock=null;AA.wait=.35;}if(AA.wait>0)AA.wait-=dt;
+   if(!AA.drag&&!AA.mv&&!(AA.wait>0)&&(!AA.lock||AA.lost>.6)){const n=pickNearest();if(n!==AA.lock){AA.lock=n;AA.t=0;}AA.lost=0;}
+   // スティック: 軽く倒して戻す（0.45 秒以内）と隣の的へ。倒し続けると今までどおり構えたまま歩く（その間は吸い付きを外し、戻すとまた吸い付く）
+   const m0=PAD.m;if(m0>.5){AA.sh=(AA.sh||0)+dt;if(Math.abs(PAD.sx)>Math.abs(AA.sxp||0))AA.sxp=PAD.sx;if(AA.sh>.45&&!CA.on){AA.mv=1;AA.lock=null;}}
+   else if(m0<.3){if(AA.sh>0&&AA.sh<=.45&&!AA.mv&&Math.abs(AA.sxp||0)>.6)switchTo(AA.sxp>0?1:-1);AA.sh=0;AA.sxp=0;if(AA.mv){AA.mv=0;AA.base=PAD.Y;}}
+   if(AA.mv)AA.base=PAD.Y;
+   if(AA.lock){sv=[PAD.sx,PAD.sy,PAD.m];if(!CA.on)PAD.sx=PAD.sy=PAD.m=0;else PAD.sx=PAD.sy=0;
+    const e=piv(),p=tpos(AA.lock),yaw=aimYawNow(),bl=boreBl(),pit=Math.atan2(p.y-e.y,Math.hypot(p.x-e.x,p.z-e.z));
+    // 上下は、実際の銃口の上下の向きを見て、ずれを少しずつ詰める（上限 ±0.15 rad）
+    if(CA.on&&CA.lim){CA.off=wrapA(yaw-bl-CA.yaw0);const bp=borePitch();if(bp!=null)AA.pc=Math.max(-.15,Math.min(.15,(AA.pc||0)+(pit-bp)*Math.min(1,dt*4)));CA.pitch=pit+(AA.pc||0);CA.dOff=0;CA.dPit=0;}
+    else if(!CA.on)PAD.tgt=PAD.H+wrapA(yaw-bl-PAD.H);
+    AA.t+=dt;}
+   else if(!AA.mv){AA.base=PAD.Y;}// 範囲に敵がいない: 今までと同じくスティックで向きを変えられる（範囲は向いている向きについていく）
+  }else{AA.lock=null;AA.drag=null;}
+  up0(dt,cam,tgtV);if(sv)[PAD.sx,PAD.sy,PAD.m]=sv;
+  // 吸い付いている間は、体の向きを速い 1 段のばね（w=14、1 フレームを 6 つに分けて計算）
+  if(aim&&AA.lock){const want=CA.on?CA.yaw0+CA.off:PAD.tgt;if(AA.ys==null){AA.ys=PAD.Y;AA.yv=PAD.vY||0;}
+   // 新しい的に吸い付いた直後は、ばねを柔らかく始めて 0.25 秒で硬くする（静かに止まっているところから 1 フレーム目に大きく振れないように）
+   const g=AA.ys+wrapA(want-AA.ys),w=4+10*Math.min(1,AA.t/.25)**2,N=6,h=dt/N;for(let i=0;i<N;i++){const acc=w*w*(g-AA.ys)-2*w*AA.yv;AA.yv+=acc*h;AA.ys+=AA.yv*h;}
+   // 頭と胸の先回り（普段の 3 段のばねのずれ）は一度に消さず、なめらかに体の向きへそろえる（歩いたあと吸い付き直す瞬間に銃が飛んでいた）
+   const kq=1-Math.exp(-dt*12);PAD.Y=AA.ys;PAD.C+=wrapA(AA.ys-PAD.C)*kq;PAD.H+=wrapA(AA.ys-PAD.H)*kq;PAD.vY=PAD.vC=PAD.vH=AA.yv;PAD.lk=(PAD.lk||0)*Math.exp(-dt*10);window.HEADING=PAD.Y;}
+  else AA.ys=null;};
+ // 撃った弾の向き: 吸い付いているときは、銃口から的へ、誤差の円の中のどこか（TPS.onShot が使う）
+ TPS.shotDir=o=>{if(!aimedNow()||!AA.lock)return null;const d=tpos(AA.lock).sub(o).normalize();const up=new V(0,1,0),r1=new V().crossVectors(d,up).normalize(),r2=new V().crossVectors(r1,d);
+  const ang=err()*Math.PI/180*Math.sqrt(Math.random()),th=Math.random()*6.283;return d.addScaledVector(r1,Math.tan(ang)*Math.cos(th)).addScaledVector(r2,Math.tan(ang)*Math.sin(th)).normalize();};
+ // 見せ方 A: 吸い付く円（誤差の大きさ）と赤い点。的がいないときは画面の中央
+ const el=c=>{const d=document.createElement('div');d.className=c;ov.appendChild(d);return d;};const circ=el('circ'),dot=el('dot');
+ const proj=p=>{const v=p.clone().project(camera);return{x:(v.x*.5+.5)*innerWidth,y:(-v.y*.5+.5)*innerHeight};};
+ const pxPerRad=()=>innerHeight/2/Math.tan(camera.fov*Math.PI/360);
+ const sm={x:null,y:null,r:null};
+ (function draw(){requestAnimationFrame(draw);const aim=aimedNow(),L=AA.lock;circ.style.opacity=aim?1:0;dot.style.opacity=aim?1:0;if(!aim){sm.x=null;return;}
+  const m=muz();const c=L?proj(tpos(L)):m?proj(m[0].clone().add(m[0].clone().sub(m[1]).normalize().multiplyScalar(15))):{x:innerWidth/2,y:innerHeight/2};const r=Math.max(6,Math.tan(err()*Math.PI/180)*pxPerRad()*(L?15/Math.max(3,eye().distanceTo(tpos(L))):1));
+  // 的を切り替えたとき円がポンと飛ばないよう、少しだけ追わせる
+  if(sm.x==null){sm.x=c.x;sm.y=c.y;sm.r=r;}else{sm.x+=(c.x-sm.x)*.45;sm.y+=(c.y-sm.y)*.45;sm.r+=(r-sm.r)*.45;}
+  Object.assign(circ.style,{left:(sm.x-sm.r)+'px',top:(sm.y-sm.r)+'px',width:2*sm.r+'px',height:2*sm.r+'px'});Object.assign(dot.style,{left:sm.x+'px',top:sm.y+'px'});})();
+ window.__AAdbg={aimedNow,inRange,TG,tpos,err};
+}
+
+// 手に持つ銃（拳銃・小銃。照準器付き）と のぞいたときの手。ゲームでは build_pp.py が thumb.js の前に入れる（review-ads・review-hands にも埋め込む）
+// カメラの座標で作る（前＝-z、上＝+y、x＝右）。照準の線は y 0（照門の切り欠きの底・照星の上・ドットサイトの窓の真ん中）
+// よその FPS のやり方: 照準器は実物より少し大きく・はっきり、手は親指をそろえて前へ（拳銃）、左手で前の覆いを握り親指を上へ（小銃）、
+//   スーツの袖口から白いシャツの袖をのぞかせる、撃つと銃口が跳ね上がり拳銃はスライドが下がって戻る
+const makeVM=(THREE,skin,suitM)=>{
+ const V=THREE.Vector3;
+ const std=(c,m,r,e)=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r,emissive:e});
+ // 照らす向きで真っ黒にならないよう、どの色にも少し自分の明るさ（emissive）を足す
+ const M={slide:std(0x3a3d43,.3,.4,0x111215),frame:std(0x2a2b30,0,.75,0x0c0c0e),sight:std(0x1d1e22,.15,.6,0x08080a),edge:std(0x575b62,.4,.35,0x16171a),
+  rail:std(0x2a2c31,.1,.78,0x0c0d0f),slot:std(0x17181b,0,.9,0x070708),rubber:std(0x18191b,0,.9,0x060607),
+  dot:new THREE.MeshBasicMaterial({color:0xf0f0e8}),trit:new THREE.MeshBasicMaterial({color:0x9dff70}),cuff:std(0xe9e9e4,0,.85,0x262626)};
+ const add=(g,m)=>{g.add(m);return m;};
+ // 角を丸めた四角を z0〜z1 に押し出す（中心 x,y）
+ const rbox=(g,w,h,z0,z1,r,mat,x=0,y=0,bev=.0007)=>{const s=new THREE.Shape(),a=w/2,b=h/2;r=Math.max(bev,Math.min(r,a*.95,b*.95));
+  s.moveTo(-a+r,-b);s.lineTo(a-r,-b);s.quadraticCurveTo(a,-b,a,-b+r);s.lineTo(a,b-r);s.quadraticCurveTo(a,b,a-r,b);s.lineTo(-a+r,b);s.quadraticCurveTo(-a,b,-a,b-r);s.lineTo(-a,-b+r);s.quadraticCurveTo(-a,-b,-a+r,-b);
+  const d=Math.abs(z1-z0);const geo=new THREE.ExtrudeGeometry(s,{depth:Math.max(.0001,d-2*bev),bevelEnabled:true,bevelThickness:bev,bevelSize:bev*.7,bevelSegments:2,curveSegments:5});
+  const m=new THREE.Mesh(geo,mat);m.position.set(x,y,Math.min(z0,z1)+bev);return add(g,m);};
+ // 点を結んだ形を z0〜z1 に押し出す
+ const pshape=(g,pts,z0,z1,mat,bev=.0004)=>{const s=new THREE.Shape();pts.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));
+  const geo=new THREE.ExtrudeGeometry(s,{depth:Math.abs(z1-z0)-2*bev,bevelEnabled:bev>0,bevelThickness:bev,bevelSize:bev*.7,bevelSegments:1});const m=new THREE.Mesh(geo,mat);m.position.z=Math.min(z0,z1)+bev;return add(g,m);};
+ const box=(g,w,h,d,mat,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);return add(g,m);};
+ const disc=(g,r,mat,x,y,z)=>{const m=new THREE.Mesh(new THREE.CircleGeometry(r,20),mat);m.position.set(x,y,z);return add(g,m);};
+ // 2 点を結ぶ丸い棒（指・手首）
+ const cap=(g,a,b,r,mat=skin)=>{const A=new V(...a),Bv=new V(...b),d=Bv.clone().sub(A);const m=new THREE.Mesh(new THREE.CapsuleGeometry(r,d.length(),6,12),mat);m.position.copy(A).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(new V(0,1,0),d.normalize());return add(g,m);};
+ // 楕円の玉（手のひら）
+ const ell=(g,p,rad,rx=0,ry=0,rz=0,mat=skin)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),mat);m.position.set(...p);m.scale.set(...rad);m.rotation.set(rx,ry,rz);return add(g,m);};
+ // 手首から先の腕: 白いシャツの袖口・スーツの袖
+ const ARMS=[];/* 袖口と袖（手に持っている銃に付けるときは、キャラの腕があるので隠す） */
+ const arm=(g,a,dir,len=.45)=>{const d=new V(...dir).normalize(),A=new V(...a);
+  const c=new THREE.Mesh(new THREE.CylinderGeometry(.0235,.0245,.022,16),M.cuff);c.position.copy(A).addScaledVector(d,.012);c.quaternion.setFromUnitVectors(new V(0,1,0),d);g.add(c);
+  const s=new THREE.Mesh(new THREE.CylinderGeometry(.031,.036,len,16),suitM);s.position.copy(A).addScaledVector(d,.028+len/2);s.quaternion.setFromUnitVectors(new V(0,1,0),d);g.add(s);ARMS.push(c,s);};
+
+ // ================= 拳銃（3 ドットのアイアンサイト） =================
+ // 照門（後ろの照準）は目から 30cm、照星（前）は 47cm。照門の上と照星の上を y 0 にそろえ（照星が切り欠きにちょうど収まる）、白い点 3 つが横一列に並ぶ
+ const HO=new THREE.Group();
+ const VH=new THREE.Group(),PH=new THREE.Group(),H=new THREE.Group(),SL=new THREE.Group();
+ PH.position.set(0,-.10,-.31);H.position.set(0,.10,.31);VH.add(PH);PH.add(H);H.add(SL);/* PH: 撃ったとき跳ね上がる支点（握りのあたり） */
+ {const zr=-.30,zf=-.485,yT=-.0085,sh=.029;
+  // スライド（上の動く部分）
+  rbox(SL,.0255,sh,zr,zf,.0035,M.slide,0,yT-sh/2);
+  // 左右の滑り止めの溝（後ろと前）
+  for(const s of[-1,1]){for(let i=0;i<7;i++)box(SL,.0005,.019,.0016,M.sight,s*.01285,yT-.0165,zr-.006-i*.0036);for(let i=0;i<5;i++)box(SL,.0005,.017,.0014,M.sight,s*.01285,yT-.0175,zf+.012+i*.0034);}
+  // 後ろの面の板・上の排莢口（右寄りの少し暗い所）と銃身の端
+  rbox(SL,.011,.012,zr+.0002,zr+.0010,.0015,M.edge,0,yT-.0185,.0002);
+  box(SL,.011,.0006,.042,M.sight,.0035,yT+.0002,-.353);box(SL,.0095,.0007,.004,M.edge,.0035,yT+.0003,-.334);
+  // 照門: 台形の台＋四角い切り欠き（幅 5.8mm・深さ 4mm）＋白い点 2 つ
+  pshape(SL,[[-.0108,yT-.001],[.0108,yT-.001],[.0096,0],[.0029,0],[.0029,-.004],[-.0029,-.004],[-.0029,0],[-.0096,0]],zr-.0095,zr+.0003,M.sight);
+  disc(SL,.00125,M.dot,-.0062,-.0025,zr+.0005);disc(SL,.00125,M.dot,.0062,-.0025,zr+.0005);
+  // 照星: 細い柱（幅 3.6mm）、白い輪の中に緑に光る点（暗い所でも見える夜光）
+  const zs=-.471;pshape(SL,[[-.002,yT-.001],[.002,yT-.001],[.0018,0],[-.0018,0]],zs-.007,zs,M.sight,.0002);
+  disc(SL,.0014,M.dot,0,-.0039,zs+.0002);disc(SL,.00078,M.trit,0,-.0039,zs+.0003);
+  // 下の枠（樹脂）・引き金の囲い
+  rbox(H,.023,.0135,-.305,-.47,.003,M.frame,0,yT-sh-.0066);
+  box(H,.006,.0035,.05,M.frame,0,-.066,-.362);box(H,.006,.02,.0035,M.frame,0,-.057,-.388);
+  // 握り（少し後ろへ傾く）・上の張り出し・弾倉の底
+  {const gp=new THREE.Group();gp.position.set(0,-.05,-.322);gp.rotation.x=-.33;H.add(gp);
+   const s=new THREE.Shape(),a=.0145,b=.024,r=.008;s.moveTo(-a+r,-b);s.lineTo(a-r,-b);s.quadraticCurveTo(a,-b,a,-b+r);s.lineTo(a,b-r);s.quadraticCurveTo(a,b,a-r,b);s.lineTo(-a+r,b);s.quadraticCurveTo(-a,b,-a,b-r);s.lineTo(-a,-b+r);s.quadraticCurveTo(-a,-b,-a+r,-b);
+   const geo=new THREE.ExtrudeGeometry(s,{depth:.083,bevelEnabled:false,curveSegments:5});geo.rotateX(-Math.PI/2);geo.translate(0,-.083,0);gp.add(new THREE.Mesh(geo,M.frame));
+   rbox(gp,.022,.007,.016,.03,.003,M.frame,0,-.003);rbox(gp,.031,.006,-.026,.026,.002,M.sight,0,-.085);}
+  // 右手: 握りの右と後ろを包む（手の甲・親指の付け根）。人差し指は引き金の囲いの横、残りの指は前へ回す
+ H.add(HO);/* 今までの手（丸い玉と棒の組み合わせ） */
+  ell(HO,[.006,-.09,-.29],[.02,.04,.022],-.33,.25);
+  cap(HO,[.016,-.056,-.333],[.006,-.058,-.36],.0068);
+  for(const y of[-.073,-.091,-.109])cap(HO,[.02,y,-.334+(y+.073)*.33],[-.012,y,-.348+(y+.073)*.33],.0085);
+  // 右の親指: 握りの後ろから左へ回り、枠の左を前へ
+  cap(HO,[.001,-.052,-.297],[-.019,-.044,-.334],.0072);cap(HO,[-.019,-.044,-.334],[-.0195,-.042,-.364],.0066);
+  // 左手: 握りの左の空いた所に手のひら、指は右手の指の上から前を包む、親指は右の親指の下で前へ
+  ell(HO,[-.012,-.094,-.298],[.014,.036,.024],-.33,-.35);
+  for(const y of[-.069,-.086,-.103,-.119])cap(HO,[-.021,y,-.35+(y+.069)*.33],[.026,y,-.337+(y+.069)*.33],.0088);
+  cap(HO,[-.027,-.064,-.315],[-.0215,-.0545,-.352],.0074);cap(HO,[-.0215,-.0545,-.352],[-.0205,-.053,-.385],.0068);
+  // 手首から先
+  cap(HO,[.022,-.105,-.292],[.045,-.16,-.22],.021);arm(H,[.045,-.16,-.22],[.3,-.55,1]);
+  cap(HO,[-.026,-.11,-.302],[-.052,-.165,-.232],.02);arm(H,[-.052,-.165,-.232],[-.36,-.55,1]);
+ }
+ // ================= 小銃（四角いホロサイト型のドットサイト） =================
+ // 照準器の後ろの窓は目から 23.5cm。下 1/3 で前の照準の柱が窓の下の方に見える高さ（台を高くする）
+ const VR=new THREE.Group();
+ const yR=-.045;/* レールの上面 */
+ {const zr=-.235,zf=-.287,W=.030,Hh=.023,yB=-Hh/2;
+  // 窓のガラス: 縁に向かって青み、斜めに光の映り込み
+  const cv=document.createElement('canvas');cv.width=cv.height=128;const c=cv.getContext('2d');const gr=c.createRadialGradient(64,64,24,64,64,92);gr.addColorStop(0,'rgba(150,200,255,0.02)');gr.addColorStop(1,'rgba(80,130,220,0.30)');c.fillStyle=gr;c.fillRect(0,0,128,128);
+  const lg=c.createLinearGradient(0,0,128,128);lg.addColorStop(.22,'rgba(255,255,255,0)');lg.addColorStop(.3,'rgba(255,255,255,0.13)');lg.addColorStop(.36,'rgba(255,255,255,0)');lg.addColorStop(.42,'rgba(255,255,255,0.06)');lg.addColorStop(.46,'rgba(255,255,255,0)');c.fillStyle=lg;c.fillRect(0,0,128,128);
+  const gm=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false});
+  const fm=new THREE.MeshBasicMaterial({color:0x9fc4ff,transparent:true,opacity:.06,depthWrite:false});
+  // 窓の下の本体（電池の箱）・後ろのボタン 2 つ・右の調整つまみ
+  rbox(VR,.040,.0135,zr+.013,zf-.012,.003,M.sight,0,yB-.0135/2);
+  for(const x of[-.0075,.0055]){rbox(VR,.0085,.0062,zr+.0128,zr+.0152,.0022,M.rubber,x,yB-.0068,.0005);}
+  {const k=new THREE.Mesh(new THREE.CylinderGeometry(.0042,.0042,.004,14),M.edge);k.rotation.z=Math.PI/2;k.position.set(.0215,yB-.007,-.27);VR.add(k);}
+  // 窓の囲い（左右の柱・上の屋根）。前と後ろの縁は少し明るく
+  for(const s of[-1,1])rbox(VR,.0065,Hh+.006,zr+.007,zf-.006,.002,M.sight,s*(W/2+.00325),.003-.0001);
+  rbox(VR,W+.013,.0058,zr+.007,zf-.006,.0026,M.sight,0,Hh/2+.0029);
+  for(const z of[zr+.0068,zf-.0058]){box(VR,W+.004,.0012,.0012,M.edge,0,Hh/2+.0006,z);box(VR,.0012,Hh,.0012,M.edge,-W/2-.0006,0,z);box(VR,.0012,Hh,.0012,M.edge,W/2+.0006,0,z);}
+  // ガラス
+  {const m=new THREE.Mesh(new THREE.PlaneGeometry(W,Hh),gm);m.position.set(0,0,zr);m.renderOrder=3;VR.add(m);}
+  {const m=new THREE.Mesh(new THREE.PlaneGeometry(W,Hh),fm);m.position.set(0,0,zf);m.renderOrder=2;VR.add(m);}
+  // 台（高さを上げて下 1/3 にそろえる）と、すぐ外せる留め具のレバー（右）
+  rbox(VR,.030,yB-.0135-yR,zr+.004,zf-.008,.003,M.rail,0,(yB-.0135+yR)/2);
+  {const q=rbox(VR,.0045,.012,zr-.004,zr-.034,.0018,M.edge,.0175,yR+.007);q.rotation.z=-.08;}
+  // 赤い点: 10m 先に浮かぶ点と、にじむ光（窓の外では見えない）
+  const dotT=(()=>{const cv2=document.createElement('canvas');cv2.width=cv2.height=64;const c2=cv2.getContext('2d');const g2=c2.createRadialGradient(32,32,0,32,32,32);g2.addColorStop(0,'rgba(255,120,100,1)');g2.addColorStop(.14,'rgba(255,40,30,1)');g2.addColorStop(.3,'rgba(255,30,20,0.35)');g2.addColorStop(1,'rgba(255,0,0,0)');c2.fillStyle=g2;c2.fillRect(0,0,64,64);return new THREE.CanvasTexture(cv2);})();
+  const dm=new THREE.MeshBasicMaterial({map:dotT,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+   // 窓の内側だけに映す（10m 先の点を、目から窓までの距離に縮めて形を切る）
+  });
+  const dot=new THREE.Mesh(new THREE.PlaneGeometry(.06,.06),dm);dot.position.set(0,0,zr-.001);dot.scale.setScalar(-(zr-.001)/10);dot.renderOrder=4;VR.add(dot);
+  VR.userData.dot=dot;
+ }
+ // レール（溝）・上の本体・後ろの引き手・前の覆い（八角）・前の照準（窓の下の方に柱の先が見える）
+ {rbox(VR,.0212,.0045,-.10,-.80,.0012,M.slot,0,yR-.0038);for(let z=-.105;z>-.80;z-=.01)rbox(VR,.0212,.0016,z,z-.0048,.0004,M.rail,0,yR-.0008,.0003);
+  rbox(VR,.030,.03,-.095,-.42,.004,M.rail,0,yR-.021);
+  box(VR,.036,.0055,.008,M.rail,0,yR-.004,-.096);box(VR,.009,.006,.02,M.rail,0,yR-.004,-.106);
+  {const hg=new THREE.Mesh(new THREE.CylinderGeometry(.026,.026,.38,8),M.frame);hg.rotation.x=Math.PI/2;hg.rotation.y=Math.PI/8;hg.position.set(0,yR-.024,-.61);VR.add(hg);
+   for(const s of[-1,1])for(let i=0;i<5;i++)rbox(VR,.001,.0045,-.45-i*.06,-.48-i*.06,.002,M.slot,s*.0242,yR-.024,.0003);}
+  // 前の照準（たためる照準を立てた形）: 土台・左右の守り・真ん中の柱。柱の先は y -.025
+  const zs=-.78;rbox(VR,.022,.007,zs+.012,zs-.012,.002,M.rail,0,yR+.0035);
+  for(const s of[-1,1])pshape(VR,[[s*.011,yR+.006],[s*.0045,yR+.006],[s*.0045,-.0235],[s*.0075,-.0235]],zs-.003,zs+.003,M.sight,.0003);
+  pshape(VR,[[-.0013,yR+.006],[.0013,yR+.006],[.0009,-.025],[-.0009,-.025]],zs-.0025,zs+.0025,M.sight,.0002);
+ }
+ // 左手: 前の覆いを下から握り、親指を上の左へ（よくある握り方）。右手は握り（画面の外）。腕と袖
+ const RO=new THREE.Group();VR.add(RO);
+ ell(RO,[-.03,-.088,-.47],[.016,.026,.042],.1,0,-.35);
+ for(let i=0;i<4;i++){const z=-.445-i*.018;cap(RO,[-.03,-.1,z],[.006,-.103,z],.0082);cap(RO,[.006,-.103,z],[.024,-.085,z+.002],.0076);}
+ cap(RO,[-.036,-.068,-.445],[-.025,-.053,-.505],.0078);cap(RO,[-.025,-.053,-.505],[-.018,-.049,-.535],.0072);
+ cap(RO,[-.035,-.108,-.43],[-.07,-.165,-.35],.022);arm(VR,[-.07,-.165,-.35],[-.4,-.6,1],.5);
+ ell(RO,[.012,-.16,-.165],[.02,.034,.04],.4);arm(VR,[.03,-.19,-.13],[.4,-.7,1],.4);
+ // ================= なめらかな手（2026-11-30 Shuji「ちょっと手の造形が気持ち悪いな…滑らかにできないか」） =================
+ // 指・手のひらを「表面までの距離」で表し、部品どうしを角を作らずに溶け合わせてから、表面を三角形の網にする（surface nets）。陰影は表面の向きをなめらかに
+ const smin=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25;};
+ const segD=(p,q)=>{const px=p[0]-q.a[0],py=p[1]-q.a[1],pz=p[2]-q.a[2];let h=(px*q.ab[0]+py*q.ab[1]+pz*q.ab[2])/q.l2;h=h<0?0:h>1?1:h;
+  const dx=px-q.ab[0]*h,dy=py-q.ab[1]*h,dz=pz-q.ab[2]*h;return Math.sqrt(dx*dx+dy*dy+dz*dz)-(q.r1+(q.r2-q.r1)*h);};
+ const ellD=(p,q)=>{const x=p[0]-q.c[0],y=p[1]-q.c[1],z=p[2]-q.c[2],m=q.m;const lx=m[0]*x+m[1]*y+m[2]*z,ly=m[3]*x+m[4]*y+m[5]*z,lz=m[6]*x+m[7]*y+m[8]*z;
+  const ax=lx/q.r[0],ay=ly/q.r[1],az=lz/q.r[2],k0=Math.sqrt(ax*ax+ay*ay+az*az),bx=ax/q.r[0],by=ay/q.r[1],bz=az/q.r[2],k1=Math.sqrt(bx*bx+by*by+bz*bz);return k0*(k0-1)/(k1||1e-9);};
+ // parts: ['c', 始点, 終点, 半径, 終点の半径]（手首）／['e', 中心, 半径xyz, 回転]（手のひら・親指の付け根）／{g:[...]}（指 1 本。節どうしは溶かさない＝節がふくらまない）
+ // k: 手のひらと指を溶け合わせる幅、k2: 指どうし（小さくして水かきにしない）
+ const mkPrim=t=>{if(t[0]==='c'){const ab=[t[2][0]-t[1][0],t[2][1]-t[1][1],t[2][2]-t[1][2]];return {f:segD,a:t[1],ab,l2:ab[0]*ab[0]+ab[1]*ab[1]+ab[2]*ab[2]||1e-9,r1:t[3],r2:t[4]??t[3]};}
+   else{const e=new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...(t[3]||[0,0,0]))).elements;return {f:ellD,c:t[1],r:t[2],m:[e[0],e[1],e[2],e[4],e[5],e[6],e[8],e[9],e[10]]};}};
+ const mkHand=(parts,k,lo,hi,step,k2=.0018)=>{
+  const P=parts.filter(t=>!t.g).map(mkPrim),FG=parts.filter(t=>t.g).map(t=>t.g.map(mkPrim));
+  const F=p=>{let d=P[0].f(p,P[0]);for(let i=1;i<P.length;i++)d=smin(d,P[i].f(p,P[i]),k);
+   let f=1e9;for(const g of FG){let e=1e9;for(const q of g){const v=q.f(p,q);if(v<e)e=v;}f=f>=1e8?e:smin(f,e,k2);}return FG.length?smin(d,f,k):d;};
+  const nx=Math.ceil((hi[0]-lo[0])/step)+1,ny=Math.ceil((hi[1]-lo[1])/step)+1,nz=Math.ceil((hi[2]-lo[2])/step)+1;
+  const G=new Float32Array(nx*ny*nz),id=(i,j,k)=>i+nx*(j+ny*k),q=[0,0,0];
+  for(let c=0;c<nz;c++)for(let b=0;b<ny;b++)for(let a=0;a<nx;a++){q[0]=lo[0]+a*step;q[1]=lo[1]+b*step;q[2]=lo[2]+c*step;G[id(a,b,c)]=F(q);}
+  const cx=nx-1,cy=ny-1,vi=new Int32Array(cx*cy*(nz-1)).fill(-1),cid=(i,j,k)=>i+cx*(j+cy*k),pos=[],nor=[],idx=[];
+  const E=[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]],cv=new Float32Array(8),h=step*.5;
+  for(let c=0;c<nz-1;c++)for(let b=0;b<ny-1;b++)for(let a=0;a<nx-1;a++){let m=0;for(let n=0;n<8;n++){cv[n]=G[id(a+(n&1),b+((n>>1)&1),c+((n>>2)&1))];if(cv[n]<0)m|=1<<n;}
+   if(m===0||m===255)continue;let sx=0,sy=0,sz=0,cnt=0;
+   for(const[e0,e1]of E){const v0=cv[e0],v1=cv[e1];if((v0<0)===(v1<0))continue;const t=v0/(v0-v1);
+    sx+=(e0&1)+((e1&1)-(e0&1))*t;sy+=((e0>>1)&1)+(((e1>>1)&1)-((e0>>1)&1))*t;sz+=((e0>>2)&1)+(((e1>>2)&1)-((e0>>2)&1))*t;cnt++;}
+   const X=lo[0]+(a+sx/cnt)*step,Y=lo[1]+(b+sy/cnt)*step,Z=lo[2]+(c+sz/cnt)*step;
+   const gx=F([X+h,Y,Z])-F([X-h,Y,Z]),gy=F([X,Y+h,Z])-F([X,Y-h,Z]),gz=F([X,Y,Z+h])-F([X,Y,Z-h]),gl=Math.hypot(gx,gy,gz)||1;
+   vi[cid(a,b,c)]=pos.length/3;pos.push(X,Y,Z);nor.push(gx/gl,gy/gl,gz/gl);}
+  const tri=(i0,i1,i2)=>{const A=i0*3,B=i1*3,C=i2*3;const ux=pos[B]-pos[A],uy=pos[B+1]-pos[A+1],uz=pos[B+2]-pos[A+2],wx=pos[C]-pos[A],wy=pos[C+1]-pos[A+1],wz=pos[C+2]-pos[A+2];
+   const nx_=uy*wz-uz*wy,ny_=uz*wx-ux*wz,nz_=ux*wy-uy*wx;const d=nx_*(nor[A]+nor[B]+nor[C])+ny_*(nor[A+1]+nor[B+1]+nor[C+1])+nz_*(nor[A+2]+nor[B+2]+nor[C+2]);if(d>=0)idx.push(i0,i1,i2);else idx.push(i0,i2,i1);};
+  const quad=(c0,c1,c2,c3)=>{const v=[c0,c1,c2,c3].map(([i,j,k])=>vi[cid(i,j,k)]);if(v.some(x=>x<0))return;tri(v[0],v[1],v[2]);tri(v[0],v[2],v[3]);};
+  for(let c=0;c<nz;c++)for(let b=0;b<ny;b++)for(let a=0;a<nx;a++){const s0=G[id(a,b,c)]<0;
+   if(a<nx-1&&b>0&&c>0&&b<ny-1&&c<nz-1&&s0!==(G[id(a+1,b,c)]<0))quad([a,b-1,c-1],[a,b,c-1],[a,b,c],[a,b-1,c]);
+   if(b<ny-1&&a>0&&c>0&&a<nx-1&&c<nz-1&&s0!==(G[id(a,b+1,c)]<0))quad([a-1,b,c-1],[a,b,c-1],[a,b,c],[a-1,b,c]);
+   if(c<nz-1&&a>0&&b>0&&a<nx-1&&b<ny-1&&s0!==(G[id(a,b,c+1)]<0))quad([a-1,b-1,c],[a,b-1,c],[a,b,c],[a-1,b,c]);}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));geo.setIndex(idx);
+  return new THREE.Mesh(geo,skin);};
+ // 指 1 本: 点を順に結ぶ（根元から先へ細く）
+ const fing=(pts,r0,r1)=>{const o=[];for(let i=0;i<pts.length-1;i++)o.push(['c',pts[i],pts[i+1],r0+(r1-r0)*i/(pts.length-1),r0+(r1-r0)*(i+1)/(pts.length-1)]);return [{g:o}];};
+ const tip=(a,d,l)=>{const v=new V(...d).normalize();return[a[0]+v.x*l,a[1]+v.y*l,a[2]+v.z*l];};
+ const gloveM=std(0x1d1d20,0,.48,0x060607);
+ const HN=[],RN=[];
+ {// 拳銃: 握りに沿った座標（s=上から下への距離、xo=横、fo=前への距離）
+  const gp=(s,xo,fo)=>[xo,-.05-.946*s-.324*fo,-.322+.324*s-.946*fo];
+  let R=[['e',[.006,-.09,-.29],[.02,.04,.022],[-.33,.25,0]],['e',[.02,-.083,-.31],[.01,.034,.02],[-.33,0,0]],['e',[-.002,-.066,-.296],[.012,.017,.013],[-.33,0,0]]];
+  [[.024,.0086],[.041,.0084],[.058,.0074]].forEach(([s,r])=>R.push(...fing([gp(s,.021,.004),gp(s,.014,.03),gp(s,-.006,.035),gp(s,-.017,.022)],r,r*.86)));
+  R.push(...fing([gp(.006,.021,.006),[.019,-.052,-.343],[.018,-.0495,-.366],[.017,-.0485,-.386]],.0078,.0066));/* 人差し指: 引き金にかけず、引き金の囲いの上で枠の横にまっすぐ沿わせる */
+  R.push(...fing([[.002,-.059,-.289],[-.016,-.052,-.296],[-.0205,-.0445,-.318],[-.0205,-.0435,-.337]],.0092,.0072));/* 親指: 握りの後ろの外側から左の角を回って、枠の左を前へ（握りの中を通らない） */
+  R.push(['c',[.016,-.112,-.282],tip([.045,-.16,-.22],[.3,-.55,1],.01),.02,.021]);
+  // 左手: 銃には触れず、右手の指の外側から包むだけ
+  const L=[['e',[-.028,-.094,-.304],[.011,.035,.026],[-.33,-.35,0]],['e',[-.031,-.087,-.33],[.009,.028,.02],[-.33,0,0]]];
+  [[.022,.0088],[.038,.0086],[.054,.0082],[.069,.0072]].forEach(([s,r])=>L.push(...fing([gp(s,-.026,.016),gp(s,-.016,.053),gp(s,.012,.056),gp(s,.029,.038)],r,r*.86)));
+  L.push(...fing([[-.031,-.074,-.312],[-.029,-.063,-.33],[-.027,-.0575,-.347]],.0098,.0078));
+  L.push(['c',[-.027,-.118,-.3],tip([-.052,-.165,-.232],[-.36,-.55,1],.01),.02,.0205]);
+  HN.push(mkHand(R,.007,[-.04,-.18,-.39],[.065,-.025,-.205],.0017),mkHand(L,.007,[-.075,-.185,-.4],[.045,-.035,-.215],.0017));
+  HN.forEach(m=>H.add(m));}
+ {// 小銃: 左手は前の覆い（中心 y -.069・半径 .026）を下から、右手は握り（画面の外）
+  const L=[['e',[-.029,-.088,-.468],[.011,.024,.036],[0,0,-.55]]];
+  [[-.447,.0086],[-.466,.0086],[-.485,.0082],[-.503,.0072]].forEach(([z,r])=>L.push(...fing([[-.026,-.1,z],[-.006,-.106,z],[.017,-.1,z+.002],[.029,-.081,z+.004]],r,r*.86)));
+  L.push(...fing([[-.037,-.077,-.45],[-.031,-.061,-.472],[-.0255,-.0545,-.496],[-.021,-.0515,-.515]],.0095,.0074));
+  L.push(['c',[-.033,-.108,-.43],tip([-.07,-.165,-.35],[-.4,-.6,1],.01),.021,.021]);
+  const R=[['e',[.012,-.16,-.165],[.02,.034,.04],[.4,0,0]],['c',[.022,-.18,-.148],tip([.03,-.19,-.13],[.4,-.7,1],.01),.02,.021]];
+  RN.push(mkHand(L,.007,[-.1,-.2,-.56],[.045,-.03,-.33],.0019),mkHand(R,.007,[-.03,-.215,-.215],[.06,-.11,-.1],.0022));
+  RN.forEach(m=>VR.add(m));}
+ // 手の見せ方: old＝今まで、smooth＝なめらかな素手、glove＝なめらかな革の手袋
+ const setHands=md=>{HO.visible=RO.visible=md==='old';[...HN,...RN].forEach(m=>{m.visible=md!=='old';m.material=md==='glove'?gloveM:skin;});};
+ setHands('smooth');
+ // 撃ったとき: 跳ね上がる・後ろへ下がる（拳銃はスライドが下がって戻る）。k=1 で撃った瞬間、0 へ減っていく
+ const upd=(wk,e,kick)=>{const v=wk==='hg'?VH:wk==='rf'?VR:null;VH.visible=VR.visible=false;if(!v||e<=.001)return;v.visible=true;
+  const k=kick*kick;
+  v.position.set(0,-(1-e)*.16,-(1-e)*.04+k*(wk==='hg'?.022:.016));v.rotation.set(-(1-e)*.35,0,0);
+  if(wk==='hg'){PH.rotation.x=k*.16;const p=1-kick;SL.position.z=kick>0?.02*(p<.12?p/.12:Math.max(0,1-(p-.12)/.4)):0;}
+  else VR.rotation.x+=k*.035;};
+ return {VH,VR,upd,setHands,ARMS,HN,RN};
+};
+
+// ===================== 親指 1 本の操作（2026-11-30 Shuji「装備帯と共に実装して」→「全部まとめて入れる」） =====================
+// 試作ページで決めたものを全部まとめてゲームに入れた（docs/SPEC.md 7-12 の 6・8・10・11 の 2・12 の B・13・16・17）。ボタンは出さない
+//  - 触った所がスティック（少し倒す＝歩く、大きく倒す＝走る）。カメラは自動で後ろへ回る
+//  - 自分をタップ＝姿勢を 立ち → しゃがみ → 伏せ → 立ち… と順に（担いでいるときは降ろす）
+//  - 押し込み: 敵の背後＝絞める、正面＝投げる、ドア＝開ける、担いで木箱へ＝隠す。段・壁は今までの押し込み（立って段へ＝乗り越える、しゃがんで・高い壁＝張り付く）。倒れた敵へ押し込む＝通り過ぎる
+//  - タップ: 倒れた敵＝担ぐ、ドア（取っ手の側）＝覗く。遠くからタップしても何もしない。関われるものは範囲に入ると淡く点滅
+//  - ドアを覗くと、もう一度タップするまで少し開けたまま、自動でゆっくり左右を見る。覗いている間 指はスティック: 上へ倒す＝そのまま開けて入る、下へ倒す・タップ＝やめる
+//  - 撃ち方: 敵をタップ＝構える（レティクル）、レティクルをタップ＝撃つ。狙撃銃はレティクルのダブルタップ＝スコープ（十字だけ。ドラッグ＝照準、タップ＝撃つ、指を 0.2 秒止める＝息止め（ゲージ）、離すとすぐ撃つ、下へはらう＝やめる）
+//  - 揺れ: 立ち 1・しゃがみ 0.55・伏せ 0.28、歩いたあとは 1.35 倍まで（1 秒で戻る）。弾: 拳銃 8・小銃 30・狙撃銃 5、尽きたらリロードの動き
+//  - 装備帯: 自分を上下にすばやくはらう（0.25 秒以内に 40px 以上）＝帯（体と同じ大きさ、縦のカルーセル、時間 1/4）。帯を上下にはらって回し、大きな枠をタップ＝装備、帯の外をタップ＝閉じる。担いでいる間は出さない
+//  - カメラ: 最短の向きでなめらかに追う。構えている間は狙っている敵の方を向く。下げても止まっている間は 1.2 秒 構えのカメラのまま
+// 確かめ用・比較用のページ（tests/mk.sh・build_review_*.py）は window.__classic=1 で前の操作（ボタン・固定スティック）のまま
+setTimeout(()=>{if(window.__classic||location.hash==='#classic')return;
+const V=THREE.Vector3,D=__ACTdbg,ssm=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x);},wr=a=>Math.atan2(Math.sin(a),Math.cos(a));
+// ---------- 見た目 ----------
+{const st=document.createElement('style');st.textContent=`
+ #stG,#wpG,#fireB,#aimB,#lowB,#actB,#ctx,#stk,#pstate,#aaov{display:none!important}
+ #fst{position:fixed;z-index:20;left:0;top:0;width:110px;height:110px;margin:-55px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.06);opacity:0;transition:opacity .15s;pointer-events:none}
+ #fst.on{opacity:1}#fst i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:rgba(255,255,255,.28);border:2px solid rgba(255,255,255,.6)}
+ #ret{position:fixed;z-index:14;left:0;top:0;pointer-events:none;opacity:0;transition:opacity .15s}
+ #ret .c{position:absolute;border:2px solid rgba(255,255,255,.95);border-radius:50%;box-shadow:0 0 3px #000,inset 0 0 3px #000;transform:translate(-50%,-50%)}
+ #ret .d{position:absolute;width:6px;height:6px;border-radius:50%;background:#ff4d4d;transform:translate(-50%,-50%);box-shadow:0 0 2px #000}
+ .am{position:absolute;display:flex;gap:3px;transform:translateX(-50%)}.am i{width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 0 2px #000}.am i.e{background:rgba(255,255,255,.2)}
+ #scp{position:fixed;inset:0;z-index:15;pointer-events:none;opacity:0}
+ #scp .ring{position:absolute;left:50%;top:50%;width:min(86vw,62vh);height:min(86vw,62vh);transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 200vmax rgba(0,0,0,.96),inset 0 0 18px 6px rgba(0,0,0,.85)}
+ #scp .h,#scp .v{position:absolute;left:50%;top:50%;background:rgba(0,0,0,.85)}#scp .h{width:min(86vw,62vh);height:1.5px;transform:translate(-50%,-50%)}#scp .v{height:min(86vw,62vh);width:1.5px;transform:translate(-50%,-50%)}
+ #scp .g{position:absolute;left:50%;top:calc(50% + min(43vw,31vh) + 14px);width:min(50vw,36vh);height:5px;transform:translateX(-50%);border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}
+ #scp .g b{position:absolute;left:0;top:0;bottom:0;background:#8fd0ff;border-radius:3px}#scp .g.low b{background:#ff7a5a}
+ #scp .am{left:50%;top:calc(50% + min(43vw,31vh) + 26px)}
+ #scp .s{position:absolute;inset:0;display:none}#scp[data-w=sr] .s.sr{display:block}
+ #scp[data-w=hg] .g,#scp[data-w=rf] .g{top:auto;bottom:calc(84px + env(safe-area-inset-bottom))}#scp[data-w=hg] .am,#scp[data-w=rf] .am{top:auto;bottom:calc(70px + env(safe-area-inset-bottom))}/* 拳銃・小銃でのぞく間は ゲージと弾を画面の下へ（銃に重ねない） */
+ #band{position:fixed;z-index:24;left:0;top:0;overflow:hidden;border-radius:14px;transform:translate(-50%,-50%) scale(.92);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;font-family:-apple-system,"Hiragino Sans",sans-serif;touch-action:none}
+ #band.on{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
+ #band .bg{position:absolute;inset:0;border-radius:14px;background:rgba(12,14,18,.55);border:1px solid rgba(255,255,255,.18)}
+ #band .it{position:absolute;left:50%;top:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:10px;color:#e9ebef;transform-origin:center}
+ #band .it svg{width:62%;height:62%}#band .it span{font-size:11px;font-weight:700;margin-top:2px;white-space:nowrap}
+ #band .fr{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:2.5px solid #f0b23a;border-radius:12px;box-shadow:0 0 0 1px rgba(0,0,0,.4),0 0 14px rgba(240,178,58,.35);pointer-events:none}
+ #fst svg{position:absolute;inset:-6px;width:calc(100% + 12px);height:calc(100% + 12px);transform:rotate(-90deg);pointer-events:none}`;document.head.appendChild(st);}
+const sp=w=>{const v=w.clone().project(camera);return v.z>1?null:[(v.x*.5+.5)*innerWidth,(-v.y*.5+.5)*innerHeight];};
+const dpt=(pts,x,y)=>{let m=1e9;for(const w of pts){const q=sp(w);if(q)m=Math.min(m,Math.hypot(q[0]-x,q[1]-y));}return m;};
+const selfD=(x,y)=>dpt([B.head.getWorldPosition(new V()),B.chest.getWorldPosition(new V()),B.pelvis.getWorldPosition(new V())],x,y);
+const est=e=>e.st||(e.down?'down':'stand');
+const standE=()=>TPS.enemies.filter(e=>est(e)==='stand'&&e.g.visible!==false);
+const enemyAt=(x,y)=>{let best=null,bd=64;for(const e of standE()){e.g.updateMatrixWorld(true);const d=dpt([e.head,e.ch,e.pel,e.kL,e.kR].map(o=>o.getWorldPosition(new V())),x,y);if(d<bd){bd=d;best=e;}}return best?[best,bd]:null;};
+const yawTo=e=>Math.atan2(e.g.position.x-TPS.pos.x,e.g.position.z-TPS.pos.z);
+const fw=()=>[Math.sin(PAD.Y),Math.cos(PAD.Y)];
+const facing=(x,z,k=.3)=>{const dx=x-TPS.pos.x,dz=z-TPS.pos.z,d=Math.hypot(dx,dz)||1,f=fw();return(dx*f[0]+dz*f[1])/d>k;};
+const isUI=t=>t&&t.closest&&t.closest('#band,#mpop,.pb,#pop');
+const TH=window.THUMB={};
+// ---------- 触った所がスティック ----------
+const fst=document.createElement('div');fst.id='fst';fst.innerHTML='<i></i>';document.body.appendChild(fst);const kn=fst.querySelector('i');
+const RS=50;let F=null,SR=0,needUp=false;
+// 壁の端でのぞいたまま指を離したら、のぞいたまま止める（2026-11-30 Shuji「壁張り付き壁際覗き中に敵に照準合わせたい時があるからカメラすぐ戻るのではなく、ドラッグされたっきりにして」）。
+// 指を離した時の倒し方を覚えて、指を離している間もそのまま倒しておく。敵をタップすると角で構える。もう一度 指で倒して動かす（14px 以上）とやめる
+let latch=null;const wallPeek=()=>(window.COV&&COV.on&&COV.peek>.5)||(window.CW&&CW.on&&CW.end&&CW.ep>.5);
+const mv=(x,y)=>{const d=Math.hypot(x,y),k=d>RS?RS/d:1;x*=k;y*=k;kn.style.transform=`translate(${x}px,${y}px)`;const r=Math.hypot(x,y)/RS;
+ SR=r;const m=r<.1?r*2:.5+.5*Math.min(1,(r-.1)/.75);const u=r>1e-6?m/r:0;PAD.sx=x/RS*u;PAD.sy=y/RS*u;PAD.m=m;};
+// ---------- 武器・構える・撃つ ----------
+const W={'':{n:'素手'},hg:{n:'拳銃',wp:'hg',mag:8,e0:4,e1:1.5,rl:'reload_hg'},rf:{n:'小銃',wp:'rf',mag:30,e0:2.5,e1:.6,rl:'reload_rf'},sr:{n:'狙撃銃',wp:'rf',mag:5,e0:3.5,e1:1.2,rl:'reload_rf'}};
+let WK='';const ammo={hg:8,rf:30,sr:5};let reloading=false,TGT=null,lowT0=null;
+const equip=k=>{WK=k;const b=document.querySelector(`[data-wp="${k?W[k].wp:''}"]`);b&&b.onpointerdown();};
+const aimed=()=>PAD.md==='aim'||PAD.firing;
+const lockOn=e=>{const lk=()=>{if(!aimed()||!e)return;AA.base=yawTo(e);if(AA.lock!==e){AA.lock=e;AA.t=0;}AA.lost=0;};lk();setTimeout(lk,200);setTimeout(lk,450);};
+const raise=e=>{if(!PAD.wp||ACT.on||ACT.carry||reloading)return;clearTimeout(lowT0);TGT=e;if(!aimed()){PAD.md='aim';__padTo();padRefresh();}lockOn(e);};
+const lower=()=>{clearTimeout(lowT0);if(aimed()){PAD.md='low';PAD.firing=false;__padTo();padRefresh();}};
+const lowerIn=s=>{clearTimeout(lowT0);lowT0=setTimeout(()=>{if(!PAD.firing&&!SC.on&&!(window.CA&&CA.on))lower();},s*1000);};/* 壁の端で構えている（角で構える）間は自動で下げない（2026-11-30 Shuji「壁際で銃構えても自動解除される」）。やめるのは指で倒して動かす */
+const shot=()=>{if(!PAD.wp||!aimed())return;PAD.firing=false;PAD.startFire();padRefresh();setTimeout(()=>{PAD.stopFire();padRefresh();},250);};
+let mvK=0;const postK=()=>PAD.sst==='prone'?.28:PAD.sst==='crouch'?.55:1;const swayK=()=>postK()*(1+.35*mvK);
+const errDeg=()=>{const o=W[WK];if(!o||!o.mag)return 3;return(o.e1+(o.e0-o.e1)*Math.exp(-(AA.t||0)/.25))*swayK();};
+// レティクル（誤差の円＋赤い点＋残りの弾）
+const ret=document.createElement('div');ret.id='ret';ret.innerHTML='<div class="c"></div><div class="d"></div><div class="am"></div>';document.body.appendChild(ret);const rc=ret.querySelector('.c'),rd=ret.querySelector('.d'),ram=ret.querySelector('.am');
+const ammoDots=el=>{const o=W[WK];if(!o||!o.mag)return;const n=o.mag,a=ammo[WK];let h='';if(n<=10){for(let i=0;i<n;i++)h+=`<i class="${i<a?'':'e'}"></i>`;}else{const f=Math.round(a/n*10);for(let i=0;i<10;i++)h+=`<i class="${i<f?'':'e'}"></i>`;}if(el.__h!==h){el.innerHTML=h;el.__h=h;}};
+const retXY=()=>AA.lock?sp(AA.lock.ch.localToWorld(new V(0,.08,0))):null;
+// のぞく: 狙撃銃はスコープ、拳銃・小銃は手に持っている銃の照準器（2026-11-30。SPEC.md 7-12 の 18）
+const scp=document.createElement('div');scp.id='scp';scp.innerHTML='<div class="s sr"><div class="ring"></div><div class="h"></div><div class="v"></div></div><div class="g"><b></b></div><div class="am"></div>';document.body.appendChild(scp);const gb=scp.querySelector('.g b'),gw=scp.querySelector('.g'),sam=scp.querySelector('.am');
+const SC={on:false,u:0,yaw:0,pit:0,t:0,calm:0,hold:0,breath:1,gasp:0,f:null};
+const eye=()=>{root.updateMatrixWorld(true);return B.head.getWorldPosition(new V()).add(new V(0,.05,0));};
+const aimTo=e=>{const p=e.ch.getWorldPosition(new V()),o=eye();return[Math.atan2(p.x-o.x,p.z-o.z),Math.atan2(p.y-o.y,Math.hypot(p.x-o.x,p.z-o.z))];};
+const SWK={hg:.6,rf:.45,sr:1},ADSF={hg:42,rf:40,sr:7};/* 揺れの倍率・のぞいたときの視野（縦） */
+const sway=()=>{const k=.022*(SWK[WK]||1)*swayK()*(1-.92*SC.calm)*(1+.6*ssm(SC.gasp));return[(Math.sin(SC.t*1.3)+.5*Math.sin(SC.t*2.9+1))*k,(.8*Math.sin(SC.t*1.7+.6)+.4*Math.sin(SC.t*3.3))*k];};
+const dirNow=()=>{const s=sway();const y=SC.yaw+s[0],p=SC.pit+s[1];return new V(Math.sin(y)*Math.cos(p),Math.sin(p),Math.cos(y)*Math.cos(p));};
+const rayHit=(o,d)=>{let best=60;for(const e of TPS.enemies){if(e.down||e.st==='gone')continue;for(const[c,r]of[[e.head.getWorldPosition(new V()),.17],[e.ch.localToWorld(new V(0,.08,0)),.13],[e.pel.getWorldPosition(new V()),.12]]){const L=c.clone().sub(o);const t=L.dot(d);if(t<0)continue;const d2=L.lengthSq()-t*t;if(d2>r*r)continue;const t0=t-Math.sqrt(r*r-d2);if(t0>0&&t0<best)best=t0;}}return best;};
+const enterScope=()=>{if(!AA.lock||reloading)return;[SC.yaw,SC.pit]=aimTo(AA.lock);SC.on=true;SC.t=0;SC.calm=0;SC.hold=0;clearTimeout(lowT0);};
+const exitScope=()=>{if(!SC.on)return;SC.on=false;SC.hold=0;SC.f=null;lowerIn(3);};
+TPS.shotDir=o=>{if(SC.u>.5){const d=dirNow();const c=camera.position.clone();return c.clone().addScaledVector(d,rayHit(c,d)).sub(o).normalize();}
+ if(!AA.lock)return null;const d=AA.lock.ch.localToWorld(new V(0,.08,0)).sub(o).normalize();const up=new V(0,1,0),r1=new V().crossVectors(d,up).normalize(),r2=new V().crossVectors(r1,d);
+ const ang=errDeg()*Math.PI/180*Math.sqrt(Math.random()),th=Math.random()*6.283;return d.addScaledVector(r1,Math.tan(ang)*Math.cos(th)).addScaledVector(r2,Math.tan(ang)*Math.sin(th)).normalize();};
+{const os0=TPS.onShot;TPS.onShot=t=>{os0(t);if(!W[WK]||!W[WK].mag)return;ammo[WK]=Math.max(0,ammo[WK]-1);if(ammo[WK]===0)setTimeout(reload,SC.on?420:250);};}
+const fireOne=()=>{if(reloading||!W[WK]||!W[WK].mag||ammo[WK]<=0||!aimed())return;shot();if(!SC.on)lowerIn(3);};
+const reload=()=>{if(reloading||!W[WK]||!W[WK].mag)return;exitScope();reloading=true;const k=WK;const go=()=>{if(ACT.on){setTimeout(go,100);return;}PAD.md='low';PAD.firing=false;const id=W[k].rl;
+  ACT.start({clip:id,O:[TPS.pos.x,TPS.pos.z],h:PAD.Y,Ta:.2,Tend:CLIPS[id].dur,end:()=>{ammo[k]=W[k].mag;reloading=false;}});};setTimeout(go,SC.u>0?380:0);};
+let dt2=null;const retTap=()=>{if(dt2){clearTimeout(dt2);dt2=null;enterScope();return;}dt2=setTimeout(()=>{dt2=null;fireOne();},window.__DTAP_MS||280);};/* どの銃も レティクルのダブルタップ＝のぞく、1 回＝撃つ */
+// ---------- 自分をタップ: 姿勢を順に（担いでいるときは降ろす） ----------
+const ST=['stand','crouch','prone'];
+const selfTap=()=>{lower();if(ACT.carry){const op=(ACT.opts||[]).find(o=>o[0]==='降ろす');if(op)ACT.start(op[1]());return;}
+ const i=ST.indexOf(PAD.st);document.querySelector(`[data-st=${ST[(i+1)%3]}]`).onpointerdown();};
+// ---------- ドアを覗く・覗いてから開ける ----------
+const downedOK=e=>est(e)==='down'&&e.down>=1&&(()=>{const p=e.pel.getWorldPosition(new V());return Math.hypot(p.x-TPS.pos.x,p.z-TPS.pos.z)<=1.5;})();
+const doorPeekOK=dr=>{if(dr.busy||dr.ang||ACT.carry)return false;const l=D.doorL(dr,[TPS.pos.x,TPS.pos.z]);return l[1]<-.2&&l[1]>-1.6&&Math.abs(l[0])<.6;};
+const doorPts=dr=>{const p=[];dr.hinge.updateMatrixWorld(true);for(const yy of[.3,.7,1.1])for(const f of[.2,.5,.8])p.push(dr.hinge.localToWorld(new V(-.6*f,yy,0)));return p;};
+const peeking=()=>ACT.on&&ACT.on.clip==='g_peek'&&!ACT.on.rel;
+let cs=null;/* 覗いてから開けるときのカメラのつなぎ */
+const peekToOpen=()=>{const A=ACT.on;if(!A||A.clip!=='g_peek')return;let dr=null,bd=9;for(const d of TPS.doors){const k=Math.hypot(d.x-TPS.pos.x,d.z-TPS.pos.z);if(k<bd){bd=k;dr=d;}}if(!dr)return;
+ const a0=dr.hinge.rotation.y-dr.ry;cs={p:camera.position.clone(),q:camera.quaternion.clone(),t:0};dr.busy=0;ACT.on=null;
+ const B2=D.openD(dr);const af=B2.after;B2.after=(t,P)=>{af(t,P);const k=ssm(t/.45);dr.ang=a0*(1-k)+dr.ang*k;dr.hinge.rotation.y=dr.ry+dr.ang;};B2.Ta=.35;ACT.start(B2);};
+// 覗いている間の指: タップ＝やめる、上へ倒す＝開けて入る、下へ倒す＝やめる（見回しは自動）
+let f9=null,hold9=0,pt9=0;
+addEventListener('pointerdown',e=>{if(!peeking()||isUI(e.target))return;D.PK.d=null;f9={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0,t:performance.now()};fst.style.left=e.clientX+'px';fst.style.top=e.clientY+'px';fst.classList.add('on');kn.style.transform='';},true);
+addEventListener('pointermove',e=>{if(!f9||e.pointerId!==f9.id)return;D.PK.d=null;f9.dx=e.clientX-f9.x;f9.dy=e.clientY-f9.y;const d=Math.hypot(f9.dx,f9.dy),k=d>50?50/d:1;kn.style.transform=`translate(${f9.dx*k}px,${f9.dy*k}px)`;},true);
+addEventListener('pointerup',e=>{if(!f9||e.pointerId!==f9.id)return;const q=f9;f9=null;fst.classList.remove('on');if(!peeking())return;if(Math.hypot(q.dx,q.dy)<14&&performance.now()-q.t<1000)ACT.on.rel=1;},true);
+// ---------- 装備帯 ----------
+const ICON={'':'<svg viewBox="0 0 40 40"><path d="M12 22c0-5 2-9 5-9h9c3 0 5 2 5 5v6c0 6-4 10-10 10h-2c-4 0-7-3-7-7z" fill="none" stroke="#e9ebef" stroke-width="2.4"/><path d="M17 13v6M21 13v6M25 13v6" stroke="#e9ebef" stroke-width="2"/></svg>',
+ hg:'<svg viewBox="0 0 40 40"><path d="M6 13h26v6H18l-2 13h-6l2-13H6z" fill="#e9ebef"/></svg>',
+ rf:'<svg viewBox="0 0 40 40"><path d="M2 17h30l4-2v5H24l-2 8h-5l1-6H8l-3 4H2z" fill="#e9ebef"/></svg>',
+ sr:'<svg viewBox="0 0 40 40"><path d="M1 20h33l4-2v4H24l-2 8h-4l1-6H8l-3 4H1z" fill="#e9ebef"/><rect x="12" y="13" width="12" height="4" rx="2" fill="#e9ebef"/><path d="M15 17v3M21 17v3" stroke="#e9ebef" stroke-width="1.6"/></svg>'};
+const WL=['','hg','rf','sr'];const N=WL.length;
+const band=document.createElement('div');band.id='band';band.innerHTML='<div class="bg"></div>'+WL.map((k,i)=>`<div class="it" data-i="${i}">${ICON[k]}<span>${W[k].n}</span></div>`).join('')+'<div class="fr"></div>';document.body.appendChild(band);
+const its=[...band.querySelectorAll('.it')],fr=band.querySelector('.fr');
+let bOpen=false,off=0,offV=0,bdrag=null,tsT=1;window.__ts=1;
+const layout=()=>{root.updateMatrixWorld(true);const a=sp(B.head.getWorldPosition(new V()).add(new V(0,.22,0))),b=sp(B.footL.getWorldPosition(new V()).lerp(B.footR.getWorldPosition(new V()),.5));if(!a||!b)return;
+ const H=Math.max(160,Math.min(innerHeight*.7,b[1]-a[1]+20)),Wd=H*.52,cx=(a[0]+b[0])/2,cy=(a[1]+b[1])/2;
+ Object.assign(band.style,{left:cx+'px',top:cy+'px',width:Wd+'px',height:H+'px'});const big=Wd*.86,pitch=H*.3;Object.assign(fr.style,{width:big+'px',height:big+'px'});
+ its.forEach((el,i)=>{let d=((i-off)%N+N)%N;if(d>N/2)d-=N;const ad=Math.abs(d);const sc=ad<1?1-.42*ad:.58-.1*(ad-1);const op=ad<1?1-.45*ad:Math.max(0,.55-.45*(ad-1));
+  Object.assign(el.style,{width:big+'px',height:big+'px',transform:`translate(-50%,-50%) translateY(${d*pitch}px) scale(${sc})`,opacity:op,zIndex:String(10-Math.round(ad*3))});});};
+const openBand=()=>{if(ACT.on||ACT.carry||bOpen||SC.on)return;lower();bOpen=true;off=WL.indexOf(WK);offV=0;band.classList.add('on');tsT=.25;layout();};
+const closeBand=()=>{if(!bOpen)return;bOpen=false;band.classList.remove('on');tsT=1;bdrag=null;};
+band.addEventListener('pointerdown',e=>{e.stopPropagation();bdrag={id:e.pointerId,y:e.clientY,ly:e.clientY,mv:0,o0:off};},true);
+addEventListener('pointermove',e=>{if(!bdrag||e.pointerId!==bdrag.id)return;e.stopPropagation();const pitch=parseFloat(band.style.height)*.3;const dy=e.clientY-bdrag.y;bdrag.mv=Math.max(bdrag.mv,Math.abs(dy));off=bdrag.o0-dy/pitch;offV=-(e.clientY-bdrag.ly)/pitch;bdrag.ly=e.clientY;},true);
+addEventListener('pointerup',e=>{if(!bdrag||e.pointerId!==bdrag.id)return;e.stopPropagation();const d=bdrag;bdrag=null;
+ if(d.mv<10){const r=fr.getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){equip(WL[((Math.round(off)%N)+N)%N]);closeBand();}return;}
+ off=Math.round(off+Math.max(-.6,Math.min(.6,offV)));},true);
+// 自分を上下にすばやくはらう → 帯
+let fk=null;const FLK=()=>window.__FLICK_MS||250;
+addEventListener('pointerdown',e=>{if(bOpen||isUI(e.target)||ACT.on||SC.on)return;fk={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),self:selfD(e.clientX,e.clientY)<70};},true);
+addEventListener('pointerup',e=>{if(!fk||e.pointerId!==fk.id)return;const q=fk;fk=null;const dt=performance.now()-q.t,dx=e.clientX-q.x,dy=e.clientY-q.y;
+ if(q.self&&dt<=FLK()&&Math.abs(dy)>=40&&Math.abs(dy)>1.5*Math.abs(dx))openBand();},true);
+// ---------- スコープ中の指 ----------
+addEventListener('pointerdown',e=>{if(!SC.on||isUI(e.target))return;const n=performance.now();SC.f={id:e.pointerId,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,t:n,still:n,mv:0,hold:0};},true);
+addEventListener('pointermove',e=>{const f=SC.f;if(!f||e.pointerId!==f.id)return;const dx=e.clientX-f.lx,dy=e.clientY-f.ly;f.lx=e.clientX;f.ly=e.clientY;f.mv=Math.max(f.mv,Math.hypot(e.clientX-f.x,e.clientY-f.y));
+ if(Math.hypot(dx,dy)>1.5)f.still=performance.now();
+ if(f.mv>=15||f.hold){const k=.0006;SC.yaw-=dx*k;SC.pit=Math.max(-.5,Math.min(.5,SC.pit-dy*k));}},true);
+addEventListener('pointerup',e=>{const f=SC.f;if(!f||e.pointerId!==f.id)return;SC.f=null;const wasHold=f.hold;SC.hold=0;if(!SC.on)return;const ty=e.clientY-f.y,tx=e.clientX-f.x;
+ if(ty>120&&ty>1.5*Math.abs(tx)){exitScope();return;}if(wasHold){fireOne();return;}if(f.mv<15&&performance.now()-f.t<1000)fireOne();},true);
+// ---------- スティック（触った所） ----------
+addEventListener('pointerdown',e=>{if(isUI(e.target)||F||ACT.on||SC.on||bOpen)return;e.stopPropagation();F={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),mx:0};fst.style.left=e.clientX+'px';fst.style.top=e.clientY+'px';fst.classList.add('on');kn.style.transform='';if(!aimed())__padTo();},true);
+addEventListener('pointermove',e=>{if(!F||e.pointerId!==F.id)return;e.stopPropagation();const dx=e.clientX-F.x,dy=e.clientY-F.y;F.mx=Math.max(F.mx,Math.hypot(dx,dy));if(F.mx>=14){latch=null;if(window.CA&&CA.on&&aimed())lower();}/* 角で構えている間に指で倒して動かす＝下げて壁際へ */if(!ACT.on)mv(dx,dy);},true);
+const upF=e=>{if(!F||e.pointerId!==F.id)return;e.stopPropagation();const tap=F.mx<14&&performance.now()-F.t<1000;const x=F.x,y=F.y;if(!tap&&wallPeek()&&!(window.CA&&CA.on))latch={sx:PAD.sx,sy:PAD.sy,m:PAD.m};F=null;SR=0;needUp=false;fst.classList.remove('on');PAD.sx=PAD.sy=PAD.m=0;if(tap)onTap(x,y);};
+addEventListener('pointerup',upF,true);addEventListener('pointercancel',upF,true);
+// 帯を開いている間の画面のタップ（帯の外）＝閉じる
+addEventListener('pointerdown',e=>{if(!bOpen||isUI(e.target))return;e.stopPropagation();closeBand();},true);
+// ---------- タップを振り分ける ----------
+const onTap=(x,y)=>{if(ACT.on||SC.on)return;
+ const sd=selfD(x,y),en=enemyAt(x,y);
+ if(en&&en[1]<sd&&!ACT.carry){const e=en[0];if(WK&&W[WK].mag){if(aimed()&&AA.lock===e)retTap();else if(!reloading){raise(e);lowerIn(3);}}return;}
+ // 倒れた敵＝担ぐ（近くにいるときだけ）
+ for(const e of TPS.enemies){if(!downedOK(e)||ACT.carry)continue;const d=dpt([e.head,e.ch,e.pel,e.kL,e.kR].map(o=>o.getWorldPosition(new V())),x,y);if(d<64&&d<sd+24){if(F)needUp=true;ACT.start(D.lift(e));return;}}/* 倒れた敵は足元に重なりやすいので、自分より少し優先 */
+ // ドア（取っ手の側）＝覗く
+ for(const dr of TPS.doors){if(!doorPeekOK(dr))continue;const d=dpt(doorPts(dr),x,y);if(d<64&&d<sd+24){ACT.start(D.peek(dr));return;}}
+ // レティクル＝撃つ
+ if(aimed()&&AA.lock){const r=retXY();if(r&&Math.hypot(r[0]-x,r[1]-y)<56){retTap();return;}}
+ if(sd<70)selfTap();};
+// ---------- 押し込み ----------
+const opF=l=>(ACT.opts||[]).find(o=>o[0]===l);const push={t:0};
+const pushTick=dt=>{if(ACT.on||!F||needUp||PAD.m<=.3){push.t=0;return;}const L=(ACT.opts||[]).map(o=>o[0]);let op=null;
+ if(L.includes('絞める')||L.includes('投げる')){const lb=L.includes('絞める')?'絞める':'投げる';const A=opF(lb)[1]();if(A&&A.e&&Math.hypot(A.e.g.position.x-TPS.pos.x,A.e.g.position.z-TPS.pos.z)<.95)op=lb;}
+ else if(L.includes('開ける'))op='開ける';
+ else if(L.includes('隠す')){const A=opF('隠す')[1]();const C=A&&(A.C||A.O);if(C&&facing(C[0],C[1]))op='隠す';}
+ if(!op){push.t=0;return;}push.t+=dt;if(push.t>.15){push.t=0;const A=opF(op)[1]();if(A){needUp=true;lower();ACT.start(A);}}};
+// ---------- 関われるものを淡く点滅 ----------
+const glow=new Map();const own=o=>{if(o.__own)return;o.traverse(m=>{if(m.isMesh&&m.material&&m.material.emissive){m.material=m.material.clone();}});o.__own=1;};
+const setGlow=(o,w)=>{o.traverse(m=>{if(m.isMesh&&m.material&&m.material.emissive){m.material.emissive.setRGB(1,.82,.5);m.material.emissiveIntensity=w;}});};
+const rectD=b=>{const px=TPS.pos.x,pz=TPS.pos.z;const dx=Math.max(b.x0-px,0,px-b.x1),dz=Math.max(b.z0-pz,0,pz-b.z1);return Math.hypot(dx,dz);};
+const stepMesh=b=>{if(b.__m!==undefined)return b.__m;const cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2;b.__m=null;for(const o of scene.children){if(o.isMesh&&o.geometry&&o.geometry.type==='BoxGeometry'&&Math.abs(o.position.x-cx)<.02&&Math.abs(o.position.z-cz)<.02&&Math.abs(o.position.y-b.h/2)<.02){b.__m=o;break;}}return b.__m;};
+const crateOf=b=>TPS.crates.find(c=>Math.abs(c.g.position.x-(b.x0+b.x1)/2)<.02&&Math.abs(c.g.position.z-(b.z0+b.z1)/2)<.02);
+let gt=0;const glowTick=dt=>{gt+=dt;const want=new Set();
+ if(!ACT.on&&!SC.on){for(const e of TPS.enemies){if(downedOK(e)&&!ACT.carry)want.add(e.g);if(!ACT.carry&&est(e)==='stand'&&e.g.visible!==false&&Math.hypot(e.g.position.x-TPS.pos.x,e.g.position.z-TPS.pos.z)<=1.25)want.add(e.g);}
+  for(const dr of TPS.doors){if(dr.busy||dr.ang||ACT.carry)continue;const l=D.doorL(dr,[TPS.pos.x,TPS.pos.z]);if(doorPeekOK(dr)||(Math.abs(l[0])<.6&&Math.abs(l[1])<=1.3&&Math.abs(l[1])>.15))want.add(dr.hinge);}
+  for(const b of TPS.boxes){if(b.enemy||b.door)continue;if(b.crate){const cr=crateOf(b);if(!cr)continue;if(ACT.carry){if(!cr.used&&Math.hypot(cr.g.position.x-TPS.pos.x,cr.g.position.z-TPS.pos.z)<=1.3)want.add(cr.g);}else if(rectD(b)<=.9)want.add(cr.g);continue;}
+   if(ACT.carry||b.h<.25||b.h>.6||Math.min(b.x1-b.x0,b.z1-b.z0)>.62)continue;if(rectD(b)<=.9){const m=stepMesh(b);if(m)want.add(m);}}}
+ for(const o of want)if(!glow.has(o)){own(o);glow.set(o,0);}
+ const pulse=.16+.12*Math.sin(gt*4.2);
+ for(const[o,w]of glow){const tw=want.has(o)?pulse:0;const nw=w+(tw-w)*(1-Math.exp(-dt*(want.has(o)?14:6)));glow.set(o,nw);setGlow(o,nw);if(!want.has(o)&&nw<.003){setGlow(o,0);glow.delete(o);}}};
+// ---------- カメラ: 最短の向きでなめらかに。構えている間は敵の方。下げても 1.2 秒は構えのカメラのまま。覗いてから開けるつなぎ。スコープ ----------
+const cq=new THREE.Quaternion(),cp=new V(),hq=new THREE.Quaternion(),hp=new V();let cInit=false,lowT=9,hasH=false;
+{const rig0=window.camRig;window.camRig=dt=>{rig0(dt);const rdt=dt/(window.__ts||1);
+  const aimNow=aimed()&&!!AA.lock&&!reloading&&!ACT.on;
+  if(aimNow&&!(window.CA&&CA.on)){/* 角で構えている間は、角で構えるカメラ（cammodes.js）のまま */const tp=AA.lock.ch.localToWorld(new V(0,.08,0));const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(camera.position,tp,new V(0,1,0)));camera.quaternion.copy(q);hp.copy(camera.position);hq.copy(q);lowT=0;hasH=true;}
+  else if(aimNow){hasH=false;lowT=9;}
+  else if(!ACT.on){lowT+=rdt;if(PAD.m>.3)lowT=Math.max(lowT,1.2);if(hasH&&lowT<1.2){camera.position.copy(hp);camera.quaternion.copy(hq);}}else{lowT=9;}
+  if(!cInit){cq.copy(camera.quaternion);cp.copy(camera.position);cInit=true;}const k=1-Math.exp(-rdt*(aimNow?9:(hasH&&lowT<2.2?4:9)));cq.slerp(camera.quaternion,k);cp.lerp(camera.position,k);camera.quaternion.copy(cq);camera.position.copy(cp);
+  if(cs){cs.t+=rdt;const w=1-ssm(cs.t/.6);if(w<=0)cs=null;else{camera.position.lerp(cs.p,w);camera.quaternion.slerp(cs.q,w);}}
+  SC.u=Math.max(0,Math.min(1,SC.u+(SC.on?1:-1)*rdt/.35));const w=ssm(SC.u);scp.dataset.w=WK;scp.style.opacity=WK==='sr'?ssm((SC.u-.55)/.45):ssm((SC.u-.75)/.25);root.visible=WK!=='sr'||SC.u<.7;/* 拳銃・小銃は体を隠さない（手に持っている銃と腕がそのまま見える） */fst.style.visibility=SC.u>.05?'hidden':'';
+  if(w>0){if(!camera.__f0)camera.__f0=camera.fov;const f0=camera.fov;const d=dirNow();const o=vmEye()||eye().addScaledVector(new V(d.x,0,d.z).normalize(),.25);/* 拳銃・小銃は 手に持っている銃の照準の真後ろへ */
+   const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(o,o.clone().add(d),new V(0,1,0)));camera.position.lerp(o,w);camera.quaternion.slerp(q,w);camera.fov=f0+((ADSF[WK]||7)-f0)*w;camera.updateProjectionMatrix();}
+  const show=aimed()&&AA.lock&&SC.u<.05&&!reloading&&!ACT.on;ret.style.opacity=show?1:0;if(show){const r=retXY();if(r){const pxr=innerHeight/2/Math.tan(camera.fov*Math.PI/360);const dist=eye().distanceTo(AA.lock.ch.getWorldPosition(new V()));
+    const rad=Math.max(7,Math.tan(errDeg()*Math.PI/180)*pxr*(15/Math.max(3,dist)));Object.assign(rc.style,{left:r[0]+'px',top:r[1]+'px',width:2*rad+'px',height:2*rad+'px'});Object.assign(rd.style,{left:r[0]+'px',top:r[1]+'px'});Object.assign(ram.style,{left:r[0]+'px',top:(r[1]+rad+8)+'px'});ammoDots(ram);}}
+  if(SC.u>0){gb.style.width=(SC.breath*100)+'%';gw.classList.toggle('low',SC.breath<.25||SC.gasp>0);ammoDots(sam);}};}
+// ---------- 手に持っている銃にのぞく（2026-11-30 Shuji「画面の遷移、下から出てくるのはやめて欲しい。できれば今手に持ってるのにシームレスに繋げて欲しい。つまり別シーンで分けないで欲しい」） ----------
+// 手に持っている銃（拳銃 HG・小銃 RF）の見た目を ads_vm.js の銃（照準器付き）にする。のぞくときは カメラがその銃の照準の真後ろ（目の位置）へ寄る
+// 寄るあいだに 銃を 照準がまっすぐ並ぶ位置へ少しずつ合わせる（構えの向きと照準の向きの小さなずれを埋める）
+if(!camera.parent)scene.add(camera);
+// 手の肌は普通の肌の塗り（ゲームのアニメ調の塗りだと なめらかな手の曲面がまだらに見える）
+const skinV=new THREE.MeshPhysicalMaterial({color:0xd8a88c,roughness:0.52,sheen:0.3,sheenColor:new THREE.Color(0xffc4a8),sheenRoughness:0.5,envMapIntensity:0.5});
+const suitV=new THREE.MeshStandardMaterial({color:0x1b1d23,roughness:.8,emissive:0x07080a});
+const VMS=makeVM(THREE,skinV,suitV);const VMR={hg:new THREE.Group(),rf:new THREE.Group()};VMR.hg.add(VMS.VH);VMR.rf.add(VMS.VR);scene.add(VMR.hg,VMR.rf);VMS.ARMS.forEach(m=>m.visible=false);
+// 銃の座標で、ads_vm.js の原点（のぞく目の位置）がどこに来るか。拳銃: 照門の上（.0515, -.012）の 30cm 後ろ。小銃: レールの上（.041）にホロサイトの台を載せ、窓の 23.5cm 後ろ
+const QY=new THREE.Quaternion().setFromAxisAngle(new V(0,1,0),Math.PI);
+const LOFF={hg:new THREE.Matrix4().compose(new V(0,.0515,-.312),QY,new V(1,1,1)),rf:new THREE.Matrix4().compose(new V(0,.086,.09),QY,new V(1,1,1))};
+const GG={hg:HG,rf:RF};
+// もとの銃の形は隠す（拳銃は全部、小銃は上の部分＝照準器・レール・前の覆い・前の照準。銃床・握り・弾倉・銃身は残す）
+const hideOrig=()=>{for(const m of gunList){if(m.parent===HG)m.visible=false;else if(m.parent===RF){const p=m.position;if(p.y>.03||Math.abs(p.z-.6)<.01||(Math.abs(p.z-.88)<.01&&p.y>.01))m.visible=false;}}};hideOrig();
+const wm=k=>{const g=GG[k];g.updateWorldMatrix(true,false);return g.matrixWorld.clone().multiply(LOFF[k]);};
+const vmEye=()=>(WK==='hg'||WK==='rf')&&GG[WK].visible?new V().setFromMatrixPosition(wm(WK)):null;
+// キャラの手と なめらかな手: のぞく途中（0.2〜0.7）で透け具合で入れ替える。小銃の右手（握り）は画面の外なのでキャラの手のまま。頭は カメラが近づくにつれて透けて消える
+// 透けさせる部分は 色の設定を自分用に複製してから変える（ほかの部分と共有している設定を透けさせない。表示の切り替えで設定が差し替えられても複製し直す）
+const fadeList=bone=>{const L=[];bone.traverse(o=>{if(o.isMesh)L.push(o);});return L;};
+const ownR=fadeList(B.handR),ownL=fadeList(B.handL),headMs=fadeList(B.head);
+const setOp=(L,a)=>{for(const m of L){if(a<.999&&!m.material.__fade){const c=m.material.clone();c.__fade=1;m.userData.fade0=m.material;m.material=c;}
+ if(m.material.__fade){if(a>=.999&&m.userData.fade0){m.material=m.userData.fade0;}else{m.material.transparent=true;m.material.opacity=a;m.material.depthWrite=a>.5;}}m.visible=a>.01;}};
+let kick=0;{const os1=TPS.onShot;TPS.onShot=t=>{os1(t);kick=1;};}
+const vP0=new V(),vQ0=new THREE.Quaternion(),vS0=new V(),vP1=new V(),vQ1=new THREE.Quaternion();
+const vmPlace=rdt=>{kick=Math.max(0,kick-rdt*7);hideOrig();
+ const w=ssm(SC.u);
+ for(const k of['hg','rf']){const R=VMR[k],g=GG[k];R.visible=g.visible;if(!R.visible)continue;
+  wm(k).decompose(vP0,vQ0,vS0);
+  if(k===WK&&w>0){camera.updateMatrixWorld();camera.matrixWorld.decompose(vP1,vQ1,new V());vP0.lerp(vP1,w);vQ0.slerp(vQ1,w);vS0.lerp(new V(1,1,1),w);}
+  R.position.copy(vP0);R.quaternion.copy(vQ0);R.scale.copy(vS0);}
+ VMS.upd(WK==='rf'?'rf':'hg',1,kick);VMS.VH.visible=VMS.VR.visible=true;
+ const f=(WK==='hg'||WK==='rf')?ssm((SC.u-.2)/.5):0;
+ VMS.HN.forEach(m=>m.visible=WK==='hg'&&f>.01);VMS.RN[0].visible=WK==='rf'&&f>.01;VMS.RN[1].visible=false;skinV.transparent=f<.999;skinV.opacity=f;skinV.depthWrite=f>.5;
+ setOp(ownL,1-f);setOp(ownR,WK==='hg'?1-f:1);
+ const hs=PROP.head*headScale,dh=camera.position.distanceTo(B.head.getWorldPosition(new V()));setOp(headMs,SC.u>0?Math.max(0,Math.min(1,(dh-.22*hs)/(.3*hs))):1);
+ const nr=SC.u>.05?.02:.05;if(camera.near!==nr){camera.near=nr;camera.updateProjectionMatrix();}};
+{const rig9=window.camRig;window.camRig=dt=>{rig9(dt);vmPlace(dt/(window.__ts||1));};}
+// ---------- 毎フレーム ----------
+const pu=PAD.update;PAD.update=(dt,c,t)=>{const rdt=dt/(window.__ts||1);
+ if(latch&&(!(window.COV&&COV.on||window.CW&&CW.on)||(window.CA&&CA.on)||ACT.on))latch=null;if(latch&&!F){PAD.sx=latch.sx;PAD.sy=latch.sy;PAD.m=latch.m;}/* 壁の端でのぞいたまま */
+ if(SC.on||bOpen||(fk&&fk.self&&performance.now()-fk.t<FLK())){PAD.sx=PAD.sy=PAD.m=0;SR=0;}/* スコープ・帯の間、自分の上から始めた指（フリックか決まるまで）は歩かない */
+ pu(dt,c,t);
+ window.__ts+=(tsT-window.__ts)*Math.min(1,rdt*10);if(bOpen){if(!bdrag)off+=(Math.round(off)-off)*Math.min(1,rdt*14);layout();}
+ if(!PAD.wp&&WK&&!ACT.on&&!reloading)WK='';/* 担ぐと武器を下ろす（素手に） */
+ mvK=PAD.m>.3&&!SC.on?1:Math.max(0,mvK-dt/1.0);
+ if(TGT&&(TGT.down||TGT.st==='gone'||!aimed()))TGT=null;if(TGT&&aimed()){if(AA.lock!==TGT){AA.lock=TGT;AA.t=0;}AA.lost=0;}
+ if(SC.on){SC.t+=dt;const f=SC.f;if(f&&!f.hold&&performance.now()-f.still>200&&SC.breath>0&&!SC.gasp)f.hold=1;
+  SC.hold=f&&f.hold?1:0;if(SC.hold){SC.breath=Math.max(0,SC.breath-dt/3);if(SC.breath<=0){SC.gasp=2;f.hold=0;}}else SC.breath=Math.min(1,SC.breath+dt/4);
+  SC.calm=Math.min(1,Math.max(0,SC.calm+(SC.hold?1:-1)*dt/.3));PAD.Y=PAD.C=PAD.H=PAD.tgt=SC.yaw;PAD.vY=PAD.vC=PAD.vH=0;window.HEADING=SC.yaw;}
+ if(SC.gasp>0)SC.gasp=Math.max(0,SC.gasp-dt);
+ // 覗いたまま待つ・自動で見回す・倒すと開けて入る
+ const A=ACT.on;if(A&&A.clip==='g_peek'){if(!A.rel&&mt>2.6)mt=2.6;pt9+=dt;if(!A.rel&&mt>2.0){D.PK.yaw=.55*Math.sin(pt9*.9);D.PK.pit=-.05;}
+  if(f9&&!A.rel){const d=Math.hypot(f9.dx,f9.dy);if(d>25&&-f9.dy>1.2*Math.abs(f9.dx)){hold9+=dt;if(hold9>.15){hold9=0;f9=null;fst.classList.remove('on');peekToOpen();}}else if(d>25&&f9.dy>1.2*Math.abs(f9.dx)){hold9=0;A.rel=1;}else hold9=0;}}
+ pushTick(rdt);glowTick(rdt);};
+setTimeout(()=>{equip('');},200);
+TH.dbg={get wk(){return WK},get ammo(){return ammo[WK]},get scope(){return SC.on},get u(){return SC.u},get breath(){return SC.breath},get calm(){return SC.calm},get reloading(){return reloading},get band(){return bOpen},get ads(){return{u:SC.u,eye:vmEye(),headVis:headMs.some(m=>m.visible),vm:VMR[WK]?VMR[WK].visible:false}},get ts(){return window.__ts},
+ retXY,self:()=>sp(B.chest.getWorldPosition(new V())),scr:i=>sp(TPS.enemies[i].ch.getWorldPosition(new V())),doorPts:i=>doorPts(TPS.doors[i]).map(p=>sp(p)),get cam(){return camera},get latch(){return !!latch},equip,sway,glowN:()=>glow.size};
+},0);
+
+window.__classic=1;/* 比較・試作ページは前の操作のまま（親指 1 本の操作 thumb.js を使わない） */
 {const st=document.createElement('style');st.textContent=`#cvbar{position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));z-index:50;display:flex;flex-direction:column;gap:5px;font-family:-apple-system,"Hiragino Sans",sans-serif}
  #cvbar .row{display:grid;gap:5px}#cvbar .r3{grid-template-columns:repeat(3,1fr)}#cvbar .r2{grid-template-columns:repeat(2,1fr)}
  #cvbar .b{padding:8px 3px;border-radius:10px;background:rgba(20,22,27,.8);border:1px solid #4a505c;color:#e8eaee;font-size:12px;text-align:center;transition:background .2s,border-color .2s}

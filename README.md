@@ -4,6 +4,7 @@
 
 ## 操作
 - ゲーム本体の操作は 親指 1 本（src/js/thumb.js、docs/SPEC.md 7-13）。tests/mk.sh で作る確かめ用のページと build/build_review_*.py の比較ページは、前の操作（ボタン・固定スティック、window.__classic=1）のまま。ゲームの URL の最後に #classic を付けても前の操作になる
+- 手に持つ拳銃・小銃（照準器付き）と のぞいたときの手は src/js/ads_vm.js（build_pp.py が thumb.js の前に入れる。のぞくと カメラが手に持っている銃の照準の真後ろへ寄る）
 
 ## フォルダ
 - `src/base/disguise-v20.html` … 土台（モデル・骨格・モーション一覧の画面）。ビルドでここに JS を差し込む
@@ -45,6 +46,7 @@ python3 build/build_review_tap.py  # → dist/review-tap.html（タップで吹�
 python3 build/build_review_thumb.py  # → dist/review-thumb.html（親指 1 本の操作 の試作）
 python3 build/build_review_crouchturn.py  # → dist/review-crouchturn.html（しゃがみの向き変えの首・胸の傾き 今まで／直した案）
 python3 build/build_review_trigger.py  # → dist/review-trigger.html（親指 1 本の操作 の試作）、dist/review-ambig.html（一意でない動作の分け方 の比較）、dist/review-door.html（ドアの覗き・開け閉め の比較）、dist/review-peekopen.html（覗いてから開けて入る の比較）、dist/review-weapon.html（素手と銃の切り替え の比較）、dist/review-scope.html（SR のスコープ の比較）、dist/review-band.html（武器の帯）、dist/review-fire.html（撃ち方）、dist/review-ads.html（各銃の FPS 視点）
+python3 build/build_review_hands.py    # → dist/review-hands.html（のぞいたときの手 の比較。ゲームとは別に three.js だけで作る）
 python3 build/build_review_rifle.py  # → dist/review-rifle.html（ライフルの長さ 案の比較）
 python3 build/build_review_peekcam.py  # → dist/review-peekcam.html（壁の端でのぞいたあとのカメラ 案の比較。案B を本体に入れたので、今は作り直さない）
 python3 build/build_review_motions.py  # → dist/review-motions.html（モーション一覧。分類ごとに選んで再生、直したモーションに印）と dist/review-carry.html（担ぎ方の案）
