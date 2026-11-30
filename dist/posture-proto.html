@@ -3782,7 +3782,8 @@ let gt=0;const glowTick=dt=>{gt+=dt;const want=new Set();
 const cq=new THREE.Quaternion(),cp=new V(),hq=new THREE.Quaternion(),hp=new V();let cInit=false,lowT=9,hasH=false;
 {const rig0=window.camRig;window.camRig=dt=>{rig0(dt);const rdt=dt/(window.__ts||1);
   const aimNow=aimed()&&!!AA.lock&&!reloading&&!ACT.on;
-  if(aimNow){const tp=AA.lock.ch.localToWorld(new V(0,.08,0));const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(camera.position,tp,new V(0,1,0)));camera.quaternion.copy(q);hp.copy(camera.position);hq.copy(q);lowT=0;hasH=true;}
+  if(aimNow&&!(window.CA&&CA.on)){/* 角で構えている間は、角で構えるカメラ（cammodes.js）のまま */const tp=AA.lock.ch.localToWorld(new V(0,.08,0));const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(camera.position,tp,new V(0,1,0)));camera.quaternion.copy(q);hp.copy(camera.position);hq.copy(q);lowT=0;hasH=true;}
+  else if(aimNow){hasH=false;lowT=9;}
   else if(!ACT.on){lowT+=rdt;if(PAD.m>.3)lowT=Math.max(lowT,1.2);if(hasH&&lowT<1.2){camera.position.copy(hp);camera.quaternion.copy(hq);}}else{lowT=9;}
   if(!cInit){cq.copy(camera.quaternion);cp.copy(camera.position);cInit=true;}const k=1-Math.exp(-rdt*(aimNow?9:(hasH&&lowT<2.2?4:9)));cq.slerp(camera.quaternion,k);cp.lerp(camera.position,k);camera.quaternion.copy(cq);camera.position.copy(cp);
   if(cs){cs.t+=rdt;const w=1-ssm(cs.t/.6);if(w<=0)cs=null;else{camera.position.lerp(cs.p,w);camera.quaternion.slerp(cs.q,w);}}
