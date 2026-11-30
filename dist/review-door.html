@@ -3762,7 +3762,7 @@ setTimeout(()=>{setMode('1');const b=document.querySelector('[data-wp=hg]');b&&b
  // ---- タップできる範囲 ----
  const downedOK=e=>(e.st||'')==='down'&&e.down>=1&&(()=>{const p=e.pel.getWorldPosition(new V());return Math.hypot(p.x-TPS.pos.x,p.z-TPS.pos.z)<=1.5;})();
  const doorPeekOK=dr=>{if(dr.busy||dr.ang||ACT.carry)return false;const l=D.doorL(dr,[TPS.pos.x,TPS.pos.z]);return l[1]<-.2&&l[1]>-1.6&&Math.abs(l[0])<.6;};
- const doorCloseOK=dr=>DM==='3'&&!dr.busy&&!!dr.ang&&!dr.closeReq&&Math.hypot(TPS.pos.x-dr.x,TPS.pos.z-dr.z)<=2.5;
+ const doorCloseOK=dr=>DM==='3'&&!dr.busy&&!!dr.ang&&!dr.closeReq&&Math.hypot(TPS.pos.x-dr.x,TPS.pos.z-dr.z)<=3.0;
  const doorPts=dr=>{const p=[];dr.hinge.updateMatrixWorld(true);for(const yy of[.3,.7,1.1])for(const f of[.2,.5,.8])p.push(dr.hinge.localToWorld(new V(-.6*f,yy,0)));return p;};
  // ---- 淡く点滅（ものの色を少し光らせる。ほかのものと色を共有しないよう、初めて光らせるときに色を写す） ----
  const glow=new Map();const own=o=>{if(o.__own)return;o.traverse(m=>{if(m.isMesh&&m.material&&m.material.emissive){m.material=m.material.clone();}});o.__own=1;};
