@@ -61,7 +61,7 @@ const aimed=()=>PAD.md==='aim'||PAD.firing;
 const lockOn=e=>{const lk=()=>{if(!aimed()||!e)return;AA.base=yawTo(e);if(AA.lock!==e){AA.lock=e;AA.t=0;}AA.lost=0;};lk();setTimeout(lk,200);setTimeout(lk,450);};
 const raise=e=>{if(!PAD.wp||ACT.on||ACT.carry||reloading)return;clearTimeout(lowT0);TGT=e;if(!aimed()){PAD.md='aim';__padTo();padRefresh();}lockOn(e);};
 const lower=()=>{clearTimeout(lowT0);if(aimed()){PAD.md='low';PAD.firing=false;__padTo();padRefresh();}};
-const lowerIn=s=>{clearTimeout(lowT0);lowT0=setTimeout(()=>{if(!PAD.firing&&!SC.on)lower();},s*1000);};
+const lowerIn=s=>{clearTimeout(lowT0);lowT0=setTimeout(()=>{if(!PAD.firing&&!SC.on&&!(window.CA&&CA.on))lower();},s*1000);};/* 壁の端で構えている（角で構える）間は自動で下げない（2026-11-30 Shuji「壁際で銃構えても自動解除される」）。やめるのは指で倒して動かす */
 const shot=()=>{if(!PAD.wp||!aimed())return;PAD.firing=false;PAD.startFire();padRefresh();setTimeout(()=>{PAD.stopFire();padRefresh();},250);};
 let mvK=0;const postK=()=>PAD.sst==='prone'?.28:PAD.sst==='crouch'?.55:1;const swayK=()=>postK()*(1+.35*mvK);
 const errDeg=()=>{const o=W[WK];if(!o||!o.mag)return 3;return(o.e1+(o.e0-o.e1)*Math.exp(-(AA.t||0)/.25))*swayK();};
@@ -140,7 +140,7 @@ addEventListener('pointerup',e=>{const f=SC.f;if(!f||e.pointerId!==f.id)return;S
  if(ty>120&&ty>1.5*Math.abs(tx)){exitScope();return;}if(wasHold){fireOne();return;}if(f.mv<15&&performance.now()-f.t<1000)fireOne();},true);
 // ---------- スティック（触った所） ----------
 addEventListener('pointerdown',e=>{if(isUI(e.target)||F||ACT.on||SC.on||bOpen)return;e.stopPropagation();F={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),mx:0};fst.style.left=e.clientX+'px';fst.style.top=e.clientY+'px';fst.classList.add('on');kn.style.transform='';if(!aimed())__padTo();},true);
-addEventListener('pointermove',e=>{if(!F||e.pointerId!==F.id)return;e.stopPropagation();const dx=e.clientX-F.x,dy=e.clientY-F.y;F.mx=Math.max(F.mx,Math.hypot(dx,dy));if(F.mx>=14)latch=null;if(!ACT.on)mv(dx,dy);},true);
+addEventListener('pointermove',e=>{if(!F||e.pointerId!==F.id)return;e.stopPropagation();const dx=e.clientX-F.x,dy=e.clientY-F.y;F.mx=Math.max(F.mx,Math.hypot(dx,dy));if(F.mx>=14){latch=null;if(window.CA&&CA.on&&aimed())lower();}/* 角で構えている間に指で倒して動かす＝下げて壁際へ */if(!ACT.on)mv(dx,dy);},true);
 const upF=e=>{if(!F||e.pointerId!==F.id)return;e.stopPropagation();const tap=F.mx<14&&performance.now()-F.t<1000;const x=F.x,y=F.y;if(!tap&&wallPeek()&&!(window.CA&&CA.on))latch={sx:PAD.sx,sy:PAD.sy,m:PAD.m};F=null;SR=0;needUp=false;fst.classList.remove('on');PAD.sx=PAD.sy=PAD.m=0;if(tap)onTap(x,y);};
 addEventListener('pointerup',upF,true);addEventListener('pointercancel',upF,true);
 // 帯を開いている間の画面のタップ（帯の外）＝閉じる
