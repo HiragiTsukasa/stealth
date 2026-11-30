@@ -222,3 +222,76 @@ R(" window.__ACTdbg={ctxOpts,vaultFind,SUP,LIEF,PK,"," window.__ACTdbg={ctxOpts,
 R(a,inj.replace('/*__AMB__*/',AMB)+a)
 s=re.sub(r"<title>[^<]*</title>","<title>一意でない動作の分け方</title>",s,count=1)
 open('dist/review-ambig.html','w').write(s);print('ok ambig')
+# ---------- ドアの覗き・開け閉めの制御の比較ページ dist/review-door.html（2026-11-30 Shuji「1で。ただ有効範囲内ならハイライトという淡く点滅してほしい」「問題はドアの除きと開閉の制御だな」） ----------
+# 決まったこと（どの案も同じ）: 一意でない動作は タップ（倒れた敵をタップ＝担ぐ、ドアをタップ＝覗く。押し込み＝通り過ぎる・開ける）。遠くからタップしても何もしない
+#   タップできる範囲にある もの（倒れた敵・ドア）は 淡く点滅する（文字は出さない）
+# ドアの案（上のタブで切り替え）:
+#  1 今まで: 覗くのは約 5 秒の動き（少し開けて覗き、閉める。画面を押さえている間は覗いたまま）。開けたドアは 3.5 秒たって離れると自動で閉まる
+#  2 覗いたまま待つ: 覗くと、自分で終えるまで少し開けたまま（ドラッグで見回す）。もう一度タップで閉めて戻る
+#  3 開けっぱなし: 2 に加えて、開けたドアは自動で閉まらない。開いているドアをタップすると閉まる（すぐそばにいるときは、離れてから閉まる）
+DOOR=r"""
+{const st3=document.createElement('style');st3.textContent=`#dt{position:fixed;left:0;right:0;top:calc(6px + env(safe-area-inset-top));z-index:30;display:flex;justify-content:center;gap:5px;font-family:-apple-system,"Hiragino Sans",sans-serif;pointer-events:none}
+ #dt .t{pointer-events:auto;padding:6px 11px;border-radius:15px;background:rgba(16,18,23,.7);border:1.5px solid rgba(255,255,255,.22);color:#cfd3da;font-size:12.5px;font-weight:700;white-space:nowrap}
+ #dt .t.on{background:#f0b23a;border-color:#f0b23a;color:#1a1300}
+ #dt .q{pointer-events:auto;width:28px;height:28px;border-radius:50%;background:rgba(16,18,23,.7);border:1.5px solid rgba(255,255,255,.3);color:#fff;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center}
+ #doorpop{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;font-family:-apple-system,"Hiragino Sans",sans-serif}
+ #doorpop.on{display:flex}#doorpop .c{width:min(360px,92vw);max-height:84vh;overflow:auto;background:#1b1e25;border:1px solid #3a3f4b;border-radius:14px;padding:14px 16px;color:#e6e8ec;font-size:13px;line-height:1.6}
+ #doorpop h3{margin:0 0 6px;font-size:15px}#doorpop ol{margin:4px 0 8px;padding-left:20px}#doorpop .x{margin-top:8px;text-align:center;padding:8px;border-radius:10px;background:#f0b23a;color:#1a1300;font-weight:700}`;document.head.appendChild(st3);
+ let DM='1';const TB={1:'1 今まで',2:'2 覗いたまま',3:'3 開けっぱなし'};
+ const dtb=document.createElement('div');dtb.id='dt';dtb.innerHTML=Object.entries(TB).map(([k,n])=>`<div class="t" data-k="${k}">${n}</div>`).join('')+'<div class="q">?</div>';document.body.appendChild(dtb);
+ const dp=document.createElement('div');dp.id='doorpop';dp.innerHTML=`<div class="c"><h3>ドアの覗き・開け閉め</h3><ol>
+ <li><b>1 今まで</b>: ドアをタップ＝覗く（約 5 秒。画面を押さえている間は覗いたまま）。押し込む＝開ける。開けたドアは 3.5 秒たって離れると自動で閉まる</li>
+ <li><b>2 覗いたまま</b>: ドアをタップ＝覗く。もう一度タップするまで覗いたまま（ドラッグで見回す）</li>
+ <li><b>3 開けっぱなし</b>: 2 と同じ覗き方。開けたドアは閉まらない。開いているドアをタップ＝閉まる（すぐそばにいるときは離れてから）</li></ol>
+ <h3>3 案で同じこと</h3><ol><li>タップできる範囲にあるもの（倒れた敵・ドア）は淡く点滅する</li><li>倒れた敵をタップ＝担ぐ（押し込むと通り過ぎる）</li><li>遠くからタップしても何もしない</li></ol>
+ <p>3 の閉める動き（手で閉める）はまだ作っていないので、ドアだけが閉まります。</p><div class="x">とじる</div></div>`;document.body.appendChild(dp);
+ const setDM=k=>{DM=k;dtb.querySelectorAll('.t').forEach(t=>t.classList.toggle('on',t.dataset.k===k));};
+ dtb.querySelectorAll('.t').forEach(t=>t.addEventListener('pointerdown',e=>{e.stopPropagation();setDM(t.dataset.k);}));
+ dtb.querySelector('.q').addEventListener('pointerdown',e=>{e.stopPropagation();dp.classList.add('on');});
+ dp.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target===dp||e.target.classList.contains('x'))dp.classList.remove('on');});
+ const opF=l=>(ACT.opts||[]).find(o=>o[0]===l);
+ const start=A=>{if(!A||ACT.on)return;if(F)needUp=true;ACT.start(A);};
+ // ---- タップできる範囲 ----
+ const downedOK=e=>(e.st||'')==='down'&&e.down>=1&&(()=>{const p=e.pel.getWorldPosition(new V());return Math.hypot(p.x-TPS.pos.x,p.z-TPS.pos.z)<=1.5;})();
+ const doorPeekOK=dr=>{if(dr.busy||dr.ang||ACT.carry)return false;const l=D.doorL(dr,[TPS.pos.x,TPS.pos.z]);return l[1]<-.2&&l[1]>-1.6&&Math.abs(l[0])<.6;};
+ const doorCloseOK=dr=>DM==='3'&&!dr.busy&&!!dr.ang&&!dr.closeReq&&Math.hypot(TPS.pos.x-dr.x,TPS.pos.z-dr.z)<=2.5;
+ const doorPts=dr=>{const p=[];dr.hinge.updateMatrixWorld(true);for(const yy of[.3,.7,1.1])for(const f of[.2,.5,.8])p.push(dr.hinge.localToWorld(new V(-.6*f,yy,0)));return p;};
+ // ---- 淡く点滅（ものの色を少し光らせる。ほかのものと色を共有しないよう、初めて光らせるときに色を写す） ----
+ const glow=new Map();const own=o=>{if(o.__own)return;o.traverse(m=>{if(m.isMesh&&m.material&&m.material.emissive){m.material=m.material.clone();}});o.__own=1;};
+ const setGlow=(o,w)=>{o.traverse(m=>{if(m.isMesh&&m.material&&m.material.emissive){m.material.emissive.setRGB(1,.82,.5);m.material.emissiveIntensity=w;}});};
+ let gt=0;const glowTick=dt=>{gt+=dt;const want=new Set();if(!ACT.on){for(const e of TPS.enemies)if(downedOK(e))want.add(e.g);for(const dr of TPS.doors)if(doorPeekOK(dr)||doorCloseOK(dr))want.add(dr.hinge);}
+  for(const o of want)if(!glow.has(o)){own(o);glow.set(o,0);}
+  const pulse=.16+.12*Math.sin(gt*4.2);/* 淡く点滅（0.04〜0.28、約 1.5 秒で 1 回） */
+  for(const[o,w]of glow){const tw=want.has(o)?pulse:0;const nw=w+(tw-w)*(1-Math.exp(-dt*(want.has(o)?14:6)));glow.set(o,nw);setGlow(o,nw);if(!want.has(o)&&nw<.003){setGlow(o,0);glow.delete(o);}}};
+ // ---- 押し込み: 倒れた敵＝通り過ぎる、ドア＝開ける ----
+ const pa={t:0};
+ HK.tick=(dt,cur)=>{const L=(ACT.opts||[]).map(o=>o[0]);if(L.includes('絞める')||L.includes('投げる'))return false;
+  if(L.includes('担ぐ')&&!L.includes('開ける')){pa.t=0;return true;}
+  if(L.includes('開ける')){const pushing=F&&!needUp&&!G.hold&&PAD.m>.3;if(pushing){pa.t+=dt;if(pa.t>.15){pa.t=0;start(opF('開ける')[1]());}}else pa.t=0;return true;}
+  return false;};
+ // ---- タップ: 倒れた敵＝担ぐ、ドア＝覗く、（3）開いたドア＝閉める ----
+ HK.tap=(x,y,sd)=>{for(const e of TPS.enemies){if(!downedOK(e))continue;const d=dpt([e.head,e.ch,e.pel,e.kL,e.kR].map(o=>o.getWorldPosition(new V())),x,y);if(d<64&&d<sd){start(D.lift(e));return true;}}
+  for(const dr of TPS.doors){const ok=doorPeekOK(dr),cl=doorCloseOK(dr);if(!ok&&!cl)continue;if(dpt(doorPts(dr),x,y)<64){if(ok)start(D.peek(dr));else{dr.closeReq=1;}return true;}}
+  return false;};
+ // ---- 覗いている間（2・3）: もう一度タップするまで覗いたまま。覗いている間のタップを拾う（ドラッグは見回し） ----
+ let pk=null;
+ addEventListener('pointerdown',e=>{if(!(ACT.on&&ACT.on.clip==='g_peek')||isUI(e.target))return;pk={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),mx:0};},true);
+ addEventListener('pointermove',e=>{if(pk&&e.pointerId===pk.id)pk.mx=Math.max(pk.mx,Math.hypot(e.clientX-pk.x,e.clientY-pk.y));},true);
+ addEventListener('pointerup',e=>{if(!pk||e.pointerId!==pk.id)return;const tap=pk.mx<14&&performance.now()-pk.t<1000;pk=null;if(tap&&ACT.on&&ACT.on.clip==='g_peek')ACT.on.rel=1;},true);
+ const pu9=PAD.update;PAD.update=(dt,c,t)=>{pu9(dt,c,t);glowTick(dt);
+  const A=ACT.on;if(A&&A.clip==='g_peek'&&DM!=='1'&&!A.rel&&mt>2.6)mt=2.6;/* 少し開けて覗いたまま（2.0〜3.6 秒がドアの開いている間） */
+  for(const dr of TPS.doors){if(!dr.ang||dr.busy)continue;
+   if(DM==='3'&&!dr.closeReq&&!dr.closing)dr.openT=0;/* 開けっぱなし */
+   if(dr.closeReq){dr.openT=Math.max(dr.openT||0,3.6);if(!dr.ang)dr.closeReq=0;}}
+  for(const dr of TPS.doors)if(!dr.ang)dr.closeReq=0;};
+ // はじめ: ドアの前（取っ手の側）。後ろに倒れた敵が 1 人
+ setTimeout(()=>{const e=TPS.enemies[0];e.down=1e-6;e.st='down';e.col.h=.12;e.fallYaw=Math.PI;TPS.pos.set(-2,0,-14.6);PAD.H=PAD.C=PAD.Y=PAD.tgt=Math.PI;__camC.yaw=0;setDM('1');},120);
+ window.__door={setDM,get dm(){return DM},get glow(){return [...glow.values()].map(v=>+v.toFixed(3))},doorPts:i=>doorPts(TPS.doors[i]).map(p=>sp(p))};
+}
+"""
+s=base
+R(" window.__ACTdbg={ctxOpts,vaultFind,SUP,LIEF,PK,"," window.__ACTdbg={ctxOpts,vaultFind,SUP,LIEF,PK,lift,peek,doorL,")
+R(a,inj.replace('/*__AMB__*/',DOOR)+a)
+s=s.replace("t.closest('#tt,#pop,#me,#at,#ambpop')","t.closest('#tt,#pop,#me,#at,#ambpop,#dt,#doorpop')",1)
+s=re.sub(r"<title>[^<]*</title>","<title>ドアの覗きと開け閉め</title>",s,count=1)
+open('dist/review-door.html','w').write(s);print('ok door')
