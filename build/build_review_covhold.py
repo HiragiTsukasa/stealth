@@ -1,6 +1,6 @@
 # 立ちの張り付き中の拳銃の持ち方 案の比較ページ（ゲームそのものに、案の切り替えと自動の実演を重ねる）
 # dist/posture-proto.html を読むので、build3.py → build_pp.py のあとに実行する
-s=open('dist/posture-proto.html').read()
+s=open('dist/posture-proto.html').read().replace("__padTo();frame();","window.__classic=1;/* 比較・試作ページは前の操作のまま（親指 1 本の操作 thumb.js を使わない） */__padTo();frame();",1)
 a="__padTo();frame();"
 assert s.count(a)==1
 inj=r"""

@@ -2,7 +2,7 @@
 # dist/posture-proto.html を読むので、build3.py → build_pp.py のあとに実行する
 # ゲームのソースは変えず、このページの中だけで、担いでいる間の歩き・小走りを案ごとに変える。はじめから敵を 1 人担いだ状態で始まり、スティックで歩いて比べる
 import re
-s=open('dist/posture-proto.html').read()
+s=open('dist/posture-proto.html').read().replace("__padTo();frame();","window.__classic=1;/* 比較・試作ページは前の操作のまま（親指 1 本の操作 thumb.js を使わない） */__padTo();frame();",1)
 if 'window.CARRYW=' in s:
     # 案D を本体に入れた（2026-11-28）ので、このページは作り直さない（dist/review-carryspeed.html は決める前のもの）
     print('skip: 案D は本体に入れ済み');raise SystemExit

@@ -1,7 +1,7 @@
 # ライフルの長さ 案Bの調整ページ（ゲームそのものに、ライフルの形の切り替えと姿勢の自動の実演を重ねる）
 # dist/posture-proto.html を読むので、build3.py → build_pp.py のあとに実行する
 # どの案も「床尾（肩に当てる端）→ 右手のグリップ → 照準器」の並びと間隔は今のまま。構えたときの肩・頬・右手の位置は変わらない
-s=open('dist/posture-proto.html').read()
+s=open('dist/posture-proto.html').read().replace("__padTo();frame();","window.__classic=1;/* 比較・試作ページは前の操作のまま（親指 1 本の操作 thumb.js を使わない） */__padTo();frame();",1)
 a="__padTo();frame();"
 assert s.count(a)==1
 inj=r"""

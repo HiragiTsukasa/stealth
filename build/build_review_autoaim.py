@@ -1,7 +1,7 @@
 # 自動エイム 見せ方の比較ページ（ゲームそのものに、的・自動エイム・誤差のある射撃・見せ方 3 案を重ねる。ゲームのソースは変えない）
 # build_pp.py のあとに実行する
 import re
-s=open('dist/posture-proto.html').read()
+s=open('dist/posture-proto.html').read().replace("__padTo();frame();","window.__classic=1;/* 比較・試作ページは前の操作のまま（親指 1 本の操作 thumb.js を使わない） */__padTo();frame();",1)
 if 'TPS.shotDir=' in s:
     # 自動エイムを本体に入れた（2026-11-28、src/js/autoaim.js）ので、このページは作り直さない（dist/review-autoaim.html は決める前のもの）
     print('skip: 自動エイムは本体に入れ済み');raise SystemExit

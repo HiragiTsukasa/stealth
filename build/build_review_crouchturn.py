@@ -5,7 +5,7 @@
 # 直した案: ひねりを いつも まっすぐ上を向いた軸（世界の縦）のまわりにかける。立ちでは軸がほぼまっすぐなので今までとほとんど同じ
 # ページ: 上のタブで「今まで」「直した案」、下のタブで見る向き（前・横・後ろ）。キャラはしゃがんだまま 右 → 後ろ → 左 → 前 と自動で向きを変え続ける。画面を触ると自分で向きを変えられる
 import re
-s=open('dist/posture-proto.html').read()
+s=open('dist/posture-proto.html').read().replace("__padTo();frame();","window.__classic=1;/* 比較・試作ページは前の操作のまま（親指 1 本の操作 thumb.js を使わない） */__padTo();frame();",1)
 def R(a,b):
     global s;assert s.count(a)==1,a;s=s.replace(a,b)
 R("else if(!o.wp){s.chq=[s.chq[0],s.chq[1]+dC,s.chq[2]];s.head=[s.head[0],s.head[1]+dH,s.head[2]];}",

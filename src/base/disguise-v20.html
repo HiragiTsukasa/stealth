@@ -985,7 +985,7 @@ function setMode(m){mode=m;allMeshes.forEach(x=>{if(!x.parent)return;if(!x.userD
 // ---------- loop ----------
 const clock=new THREE.Clock(),tmpV=new THREE.Vector3();
 let blinkT=2;
-function frame(){const dt=Math.min(.05,clock.getDelta()),t=clock.elapsedTime;
+function frame(){const dt=Math.min(.05,clock.getDelta())*(window.__ts??1),t=clock.elapsedTime;/* __ts: 時間の速さ（装備帯を出している間はゆっくり。thumb.js） */
  if(!controls.autoRotate){idleT+=dt;if(idleT>6)controls.autoRotate=true;}
  mt+=dt;pt+=dt;bw=Math.min(1,bw+dt/.4);
  let s=motion(curM,mt);if(bw<1&&prevM){const e=bw*bw*(3-2*bw);s=blendS(motion(prevM,pt),s,e);}

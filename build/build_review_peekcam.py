@@ -1,7 +1,7 @@
 # 壁の端でのぞいたあとのカメラ 案の比較ページ（ゲームそのものに、案の切り替えと自動の実演を重ねる）
 # dist/posture-proto.html を読むので、build3.py → build_pp.py のあとに実行する
 # ゲームのソースは変えず、このページの中だけで「端の画角（とくにのぞいて離したあと）」と「端を離れたあとの普段のカメラの向き」を案ごとに変える
-s=open('dist/posture-proto.html').read()
+s=open('dist/posture-proto.html').read().replace("__padTo();frame();","window.__classic=1;/* 比較・試作ページは前の操作のまま（親指 1 本の操作 thumb.js を使わない） */__padTo();frame();",1)
 if 'C.cwE=C.cw*pk' in s:
     # 案B を本体に入れた（2026-11-28）ので、このページは作り直さない（dist/review-peekcam.html は決める前のもの）
     print('skip: 案B は本体に入れ済み');raise SystemExit

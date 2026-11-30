@@ -3,7 +3,7 @@
 # - 画面に出すのはスティックだけ。画面のドラッグはカメラ
 # - 人・倒れた人・ドア・木箱・段・自分をタップすると、その上に吹き出しが出て、できることを選べる（近くないとできないものは薄く「近づくと」）
 import re
-s=open('dist/posture-proto.html').read()
+s=open('dist/posture-proto.html').read().replace("__padTo();frame();","window.__classic=1;/* 比較・試作ページは前の操作のまま（親指 1 本の操作 thumb.js を使わない） */__padTo();frame();",1)
 def R(a,b):
     global s;assert s.count(a)==1,a;s=s.replace(a,b)
 # 行動の中身をこのページから呼べるように（このページだけ）

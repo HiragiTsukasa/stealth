@@ -251,5 +251,5 @@
   const back=ss((t-3.5)/.6);const k=1-Math.exp(-dt*14);PK.sy+=(PK.yaw*(1-back)-PK.sy)*k;PK.sp+=(PK.pit*(1-back)-PK.sp)*k;if(w<=0)return;
   root.updateMatrixWorld(true);const eye=B.head.localToWorld(new V(0,.02,.12));const q=B.head.getWorldQuaternion(new THREE.Quaternion());const f=new V(0,0,1).applyQuaternion(q);f.y=0;f.normalize();f.applyAxisAngle(new V(0,1,0),PK.sy);
   const pos=eye.clone().addScaledVector(f,.08),look=eye.clone().addScaledVector(f,3).add(new V(0,-.15+3*Math.tan(PK.sp),0));const L=controls.target.clone().lerp(look,w);camera.position.lerp(pos,w);camera.lookAt(L);};}
- window.__ACTdbg={ctxOpts,vaultFind,SUP,LIEF,PK,get mt(){return mt;}};
+ window.__ACTdbg={ctxOpts,vaultFind,SUP,LIEF,PK,lift,peek,doorL,openD,get mt(){return mt;}};/* lift・peek・doorL・openD は親指 1 本の操作（thumb.js）が使う */
 }

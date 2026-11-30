@@ -2943,7 +2943,7 @@ function setMode(m){mode=m;allMeshes.forEach(x=>{if(!x.parent)return;if(!x.userD
 // ---------- loop ----------
 const clock=new THREE.Clock(),tmpV=new THREE.Vector3();
 let blinkT=2;
-function frame(){const dt=Math.min(.05,clock.getDelta()),t=clock.elapsedTime;
+function frame(){const dt=Math.min(.05,clock.getDelta())*(window.__ts??1),t=clock.elapsedTime;/* __ts: 時間の速さ（装備帯を出している間はゆっくり。thumb.js） */
  if(!controls.autoRotate){idleT+=dt;if(idleT>6)controls.autoRotate=true;}
  mt+=dt;pt+=dt;bw=Math.min(1,bw+dt/.4);
  PAD.cur=curM;PAD.update(dt,camera,controls.target);if(!document.body.classList.contains('tuning')&&!window.__hedit){/* camera follows the stance so the body stays in the open area above the controls */const ty=PAD.sst==='prone'?.2:PAD.sst==='crouch'?.46:.64;const k=1-Math.exp(-dt*3.5),dy=(ty-controls.target.y)*k;controls.target.y+=dy;camera.position.y+=dy;if(!window.__camDrag){const ph=PAD.sst==='prone'?.98:PAD.sst==='crouch'?1.22:1.36;const off=camera.position.clone().sub(controls.target);const sp=new THREE.Spherical().setFromVector3(off);sp.phi+=(ph-sp.phi)*(1-Math.exp(-dt*2.5));camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(sp));}const W=innerWidth,H=innerHeight;if(camera.view?.offsetY!==Math.round(H*.07)||camera.view?.fullWidth!==W){camera.setViewOffset(W,H,0,Math.round(H*.07),W,H);camera.updateProjectionMatrix();}}if(curM!=='pad'){const c=CLIPS[curM];if(c&&!c.loop&&mt>c.dur+.25)selectMotion('pad');}window.padRefresh&&padRefresh();

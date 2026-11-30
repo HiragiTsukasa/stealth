@@ -2,7 +2,7 @@
 # dist/posture-proto.html を読むので、build3.py → build_pp.py のあとに実行する
 # ゲームの姿勢の計算はそのまま使い、画面の操作部分だけをこのページ用に差し替える
 import json
-s=open('dist/posture-proto.html').read()
+s=open('dist/posture-proto.html').read().replace("__padTo();frame();","window.__classic=1;/* 比較・試作ページは前の操作のまま（親指 1 本の操作 thumb.js を使わない） */__padTo();frame();",1)
 def R(a,b):
     global s;assert s.count(a)==1,a;s=s.replace(a,b)
 # 再生の速さ（0 で一時停止）

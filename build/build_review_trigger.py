@@ -12,7 +12,7 @@
 #  2 止まると構える: 銃を持って止まると、近くの敵へ自動で構える。画面のどこでもタップで撃つ。左右にはらうと隣の敵。歩き出すと下げる
 #  3 長押しで構える: 指を置いたまま止まると構える（誤差の円が縮む）。離すと撃つ。指を左右にずらすと隣の敵、下へずらすと撃たずにやめる
 import re
-s=open('dist/posture-proto.html').read()
+s=open('dist/posture-proto.html').read().replace("__padTo();frame();","window.__classic=1;/* 比較・試作ページは前の操作のまま（親指 1 本の操作 thumb.js を使わない） */__padTo();frame();",1)
 def R(a,b):
     global s;assert s.count(a)==1,a;s=s.replace(a,b)
 a="__padTo();frame();"

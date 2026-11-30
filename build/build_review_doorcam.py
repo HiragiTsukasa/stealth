@@ -2,7 +2,7 @@
 # dist/posture-proto.html を読むので、build3.py → build_pp.py のあとに実行する
 # ゲームのソースは変えず、このページの中だけでカメラを案ごとに変える。ドアの前で自動で覗くのをくり返す（案のボタンで切り替え）。ドアの向こうに敵を 2 人置く
 import re
-s=open('dist/posture-proto.html').read()
+s=open('dist/posture-proto.html').read().replace("__padTo();frame();","window.__classic=1;/* 比較・試作ページは前の操作のまま（親指 1 本の操作 thumb.js を使わない） */__padTo();frame();",1)
 if 'Shuji「bで入れて」' in s:
     # 案B（目線）を本体に入れた（2026-11-28）ので、このページは作り直さない（dist/review-doorcam.html は決める前のもの）
     print('skip: 案B は本体に入れ済み');raise SystemExit

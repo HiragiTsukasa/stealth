@@ -10,7 +10,7 @@
 #  B ちょんと叩く: 札が出ているときに画面をちょんと叩くと行動
 #  C 止まって長押し: 札が出ているときに指を置いたまま止まると、札がたまって行動（0.5 秒）
 import re
-s=open('dist/posture-proto.html').read()
+s=open('dist/posture-proto.html').read().replace("__padTo();frame();","window.__classic=1;/* 比較・試作ページは前の操作のまま（親指 1 本の操作 thumb.js を使わない） */__padTo();frame();",1)
 def R(a,b):
     global s;assert s.count(a)==1,a;s=s.replace(a,b)
 a="__padTo();frame();"
