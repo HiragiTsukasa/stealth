@@ -2,6 +2,9 @@
 
 縦画面の 3D スパイアクション試作。Three.js（0.160.0、CDN 読み込み）を使った 1 ファイルの HTML。
 
+## 操作
+- ゲーム本体の操作は 親指 1 本（src/js/thumb.js、docs/SPEC.md 7-13）。tests/mk.sh で作る確かめ用のページと build/build_review_*.py の比較ページは、前の操作（ボタン・固定スティック、window.__classic=1）のまま。ゲームの URL の最後に #classic を付けても前の操作になる
+
 ## フォルダ
 - `src/base/disguise-v20.html` … 土台（モデル・骨格・モーション一覧の画面）。ビルドでここに JS を差し込む
 - `src/js/` … 追加の JS（下の表）
