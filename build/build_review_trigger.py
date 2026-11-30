@@ -734,7 +734,8 @@ for a1,b1 in [
  ("camera.fov=f0+(7-f0)*w;","camera.fov=f0+((ADSF[WK]||7)-f0)*w;"),
  ("window.__fire={","""// ---- 目の前の銃（拳銃・小銃）: 作りは build/ads_vm.js（よその FPS のやり方を取り入れた照準器・手）。のぞくとき下から持ち上がる ----
  if(!camera.parent)scene.add(camera);
- let skin=null;B.handR.traverse(o=>{if(!skin&&o.isMesh&&o.material)skin=o.material;});
+ // 手の肌: 見比べページ（review-hands）と同じ普通の肌の塗り。ゲームのアニメ調の塗り（色を段に分ける）だと なめらかな手の曲面がまだらに見えるため
+ const skin=new THREE.MeshPhysicalMaterial({color:0xd8a88c,roughness:0.52,sheen:0.3,sheenColor:new THREE.Color(0xffc4a8),sheenRoughness:0.5,envMapIntensity:0.5});
  const suitM=new THREE.MeshStandardMaterial({color:0x1b1d23,roughness:.8,emissive:0x07080a});
  /*__VM__*/
  const VMS=makeVM(THREE,skin,suitM);[VMS.VH,VMS.VR].forEach(v=>{v.visible=false;camera.add(v);});
