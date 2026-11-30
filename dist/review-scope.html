@@ -3773,7 +3773,9 @@ setTimeout(()=>{setMode('1');const b=document.querySelector('[data-wp=hg]');b&&b
  const exitScope=()=>{SC.on=false;SC.e=null;SC.hold=0;if(PAD.md==='aim'&&!PAD.firing){setTimeout(()=>{if(!SC.on){PAD.md='low';__padTo();padRefresh();}},350);}};
  const equipRF=()=>{const b=document.querySelector('[data-wp="rf"]');b&&b.onpointerdown();};
  // 撃つ: 弾はスコープの真ん中（揺れを含む）へ
- const sd0=TPS.shotDir;TPS.shotDir=o=>{if(SC.u>.5){const c=camera.position.clone().addScaledVector(dirNow(),60);return c.sub(o).normalize();}return sd0?sd0(o):null;};
+ // 照準の線（カメラから真ん中へ）が最初に当たる敵の点を狙う（銃口はカメラから横にずれているので、遠くの一点を狙うと敵の距離で照準からずれた）
+ const rayHit=(o,d)=>{let best=60;for(const e of TPS.enemies){if(e.down||e.st==='gone')continue;for(const[c,r]of[[e.head.getWorldPosition(new V()),.17],[e.ch.localToWorld(new V(0,.08,0)),.13],[e.pel.getWorldPosition(new V()),.12]]){const L=c.clone().sub(o);const t=L.dot(d);if(t<0)continue;const d2=L.lengthSq()-t*t;if(d2>r*r)continue;const t0=t-Math.sqrt(r*r-d2);if(t0>0&&t0<best)best=t0;}}return best;};
+ const sd0=TPS.shotDir;TPS.shotDir=o=>{if(SC.u>.5){const d=dirNow();const c=camera.position.clone();const pt=c.clone().addScaledVector(d,rayHit(c,d));return pt.sub(o).normalize();}return sd0?sd0(o):null;};
  const fire=()=>{if(!SC.on||SC.shotT>=0)return;SC.shotT=0;PAD.firing=false;PAD.startFire();setTimeout(()=>{PAD.stopFire();},250);};
  // ---- カメラ: いつものカメラからスコープ（目の位置・視野 7°）へ 0.35 秒でなめらかに ----
  {const rig8=window.camRig;window.camRig=dt=>{rig8(dt);SC.u=Math.max(0,Math.min(1,SC.u+(SC.on?1:-1)*dt/.35));const w=ssm(SC.u);scv.style.opacity=ssm((SC.u-.55)/.45);root.visible=SC.u<.7;/* スコープにほぼ入ったら自分の体は見せない（黒い枠が出てから） */fst.style.visibility=SC.u>.05?'hidden':'';/* スコープの間は指のスティックの輪を出さない */
