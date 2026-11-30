@@ -742,9 +742,9 @@ for a1,b1 in [
  const suitM=new THREE.MeshStandardMaterial({color:0x1b1d23,roughness:.8,emissive:0x07080a});
  /*__VM__*/
  const VMS=makeVM(THREE,skin,suitM);const VMR={hg:new THREE.Group(),rf:new THREE.Group()};VMR.hg.add(VMS.VH);VMR.rf.add(VMS.VR);scene.add(VMR.hg,VMR.rf);VMS.ARMS.forEach(m=>m.visible=false);
- // 銃の座標で、ads_vm.js の原点（のぞく目の位置）がどこに来るか。拳銃: 照門の上（.0515, -.012）の 30cm 後ろ。小銃: レールの上（.041）にホロサイトの台を載せ、窓の 23.5cm 後ろ
+ // 銃の座標で、ads_vm.js の原点（のぞく目の位置）がどこに来るか。拳銃: 照門の上（.0515, -.012）の 30cm 後ろ。小銃: M4 のレールの上（.035）に EXPS3 を載せ、窓の真ん中（.074）の 23.5cm 後ろ（z .054）
  const QY=new THREE.Quaternion().setFromAxisAngle(new V(0,1,0),Math.PI);
- const LOFF={hg:new THREE.Matrix4().compose(new V(0,.0515,-.312),QY,new V(1,1,1)),rf:new THREE.Matrix4().compose(new V(0,.086,.09),QY,new V(1,1,1))};
+ const LOFF={hg:new THREE.Matrix4().compose(new V(0,.0515,-.312),QY,new V(1,1,1)),rf:new THREE.Matrix4().compose(new V(0,.074,.054),QY,new V(1,1,1))};
  const GG={hg:HG,rf:RF};
  // もとの銃の形は隠す（拳銃は全部、小銃は上の部分＝照準器・レール・前の覆い・前の照準。銃床・握り・弾倉・銃身は残す）
  const hideOrig=()=>{for(const m of gunList){if(m.parent===HG)m.visible=false;else if(m.parent===RF)m.visible=WK==='sr';/* 小銃は M4 の形に丸ごと替える。狙撃銃は元の形 */}};hideOrig();
