@@ -50,7 +50,10 @@ window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back
    const dir=mz.clone().sub(bk).normalize();
    // 構え始め・下げる間は、銃口がまだ下を向いているので、そのまま銃口の向きを使うとカメラが上へ振れて見下ろしていた（2026-11-29 Shuji「タップした瞬間にカメラが上振れする」）。
    // 構えてから 0.15〜0.5 秒は「狙うつもりの向き」（左右は体の向き、上下は吸い付いた敵の胸へ、いなければ水平）から銃口の向きへなめらかに移す。下げ始めたら狙うつもりの向きへ戻す
-   C.ar=aiming?(C.ar||0)+dt:0;{const w=C.ar<.15?0:C.ar>.5?1:(u=>u*u*(3-2*u))((C.ar-.15)/.35);if(w<1){const hy=Math.hypot(dir.x,dir.z);const yw=hy>.5?Math.atan2(dir.x,dir.z):(window.HEADING||0);
+   // 敵に照準を合わせて構えている間（角で構えるときを除く）は、ずっと「自分から敵への向き」でカメラを置く（2026-11-30 Shuji「レティクルが中央に収束している時のカメラが荒ぶってる」）。
+   //   銃の向きを使うと、構え始めに下げていた銃が持ち上がる途中で横を向くのにつられて、カメラが横へ 40cm 大回りしてから戻っていた
+   C.ar=aiming?(C.ar||0)+dt:0;{const LK=window.AA&&AA.lock&&aiming&&!(window.CA&&CA.on);const w=LK?0:C.ar<.15?0:C.ar>.5?1:(u=>u*u*(3-2*u))((C.ar-.15)/.35);if(w<1){const hy=Math.hypot(dir.x,dir.z);let yw=hy>.5?Math.atan2(dir.x,dir.z):(window.HEADING||0);
+    if(LK){const tp=AA.lock.ch.localToWorld(new THREE.Vector3(0,.08,0));yw=Math.atan2(tp.x-mz.x,tp.z-mz.z);}
     let pt=0;const L=window.AA&&AA.lock;if(L&&aiming){const tp=L.ch.localToWorld(new THREE.Vector3(0,.08,0));pt=Math.atan2(tp.y-mz.y,Math.hypot(tp.x-mz.x,tp.z-mz.z));}else if(!aiming&&C.ip!=null)pt=C.ip;
     const it=new THREE.Vector3(Math.sin(yw)*Math.cos(pt),Math.sin(pt),Math.cos(yw)*Math.cos(pt));dir.multiplyScalar(w).addScaledVector(it,1-w).normalize();}
     if(aiming)C.ip=Math.asin(Math.max(-1,Math.min(1,dir.y)));}
