@@ -210,7 +210,7 @@ const LOFF={hg:new THREE.Matrix4().compose(new V(0,.0515,-.312),QY,new V(1,1,1))
 const GG={hg:HG,rf:RF,sr:RF};
 // もとの銃の形は隠す（拳銃・小銃・狙撃銃とも ads_vm.js の銃に替える。小銃＝M4、狙撃銃＝ボルトアクション）
 // 銃口・薬莢の出る所・キャラの右手で握る所も 持っている銃に合わせる
-const RFD={rf:{muz:[0,.004,.757],ej:[-.016,.012,.295],R:[-.004,-.07,.238],L:[.004,-.032,.52]},sr:{muz:[0,.004,1.04],ej:[-.019,.01,.405],R:[-.004,-.07,.245],L:[.004,-.036,.55]}};/* L: キャラの左手は弾倉から離して 前の覆いの銃口寄り */
+const RFD={rf:{muz:[0,.004,.757],ej:[-.016,.012,.295],R:[-.004,-.07,.238],L:[.004,-.018,.5]},sr:{muz:[0,.004,1.04],ej:[-.019,.01,.405],R:[-.004,-.07,.245],L:[.004,-.036,.55]}};/* L: キャラの左手は弾倉から離して 前の覆いの銃口寄り */
 const hideOrig=()=>{for(const m of gunList){if(m.parent===HG||m.parent===RF)m.visible=false;}
  const d=RFD[WK==='sr'?'sr':'rf'];if(GUN.rf.muz[2]!==d.muz[2]){GUN.rf.muz=d.muz.slice();GUN.rf.ej=d.ej.slice();FL.rf.position.set(...d.muz);}if(GUN.rf.L.c[2]!==d.L[2])GUN.rf.L.c=d.L.slice();};hideOrig();
 const wm=k=>{const g=GG[k];g.updateWorldMatrix(true,false);return g.matrixWorld.clone().multiply(LOFF[k]);};

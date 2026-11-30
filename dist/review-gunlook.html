@@ -1539,7 +1539,7 @@ function comboPose(s,t,o){lowerBody(s,t,o);weaponLayer(s,t,o);}
 // representative combinations in the motion list (full free combination comes with the new UI)
 const COMBOS=[['cb_cw_hg','しゃがみ歩き＋拳銃',{st:'crouch',mv:'walk',wp:'hg',md:'aim'}],['cb_cw_rf','しゃがみ歩き＋ライフル',{st:'crouch',mv:'walk',wp:'rf',md:'aim'}],
  ['cb_cw_hgf','しゃがみ歩きで撃つ（拳銃）',{st:'crouch',mv:'walk',wp:'hg',md:'fire'}],['cb_cr_rf','ほふく前進＋ライフル',{st:'prone',mv:'walk',wp:'rf',md:'aim'}],['cb_cr_hg','ほふく前進＋拳銃',{st:'prone',mv:'walk',wp:'hg',md:'aim'}],
- ['cb_w_low','歩く（拳銃を下げて）',{st:'stand',mv:'walk',wp:'hg',md:'low'}],['cb_r_rf','走る（ライフル携行）',{st:'stand',mv:'run',wp:'rf',md:'low'}],['cb_c_rf','しゃがみ構え（ライフル）',{st:'crouch',mv:'idle',wp:'rf',md:'fire'}],['cb_c_hg','しゃがみ構え（拳銃・片膝立ち）',{st:'crouch',mv:'idle',wp:'hg',md:'fire'}]];
+ ['cb_w_low','歩く（拳銃を下げて）',{st:'stand',mv:'walk',wp:'hg',md:'low'}],['cb_r_rf','走る（ライフル携行）',{st:'stand',mv:'run',wp:'rf',md:'low'}],['cb_c_rf','しゃがみ構え（ライフル）',{st:'crouch',mv:'idle',wp:'rf',md:'fire'}],['cb_c_hg','しゃがみ構え（拳銃・片膝立ち）',{st:'crouch',mv:'idle',wp:'hg',md:'fire'}],['cb_s_hg','立ち構え（拳銃）',{st:'stand',mv:'idle',wp:'hg',md:'aim'}],['cb_s_rf','立ち構え（ライフル）',{st:'stand',mv:'idle',wp:'rf',md:'aim'}]];
 {let after='turn_aim';for(const[id,name,o]of COMBOS){const dur=o.mv==='walk'?(o.st==='prone'?1.8/(o.wp?.45:1)*.45*1:o.st==='crouch'?SNEAK.T:WALK.T)*(o.st==='prone'?1:2):o.mv==='run'?RUN.T*2:2.4;
  clip(id,'銃',name,{dur:Math.max(dur,o.md==='fire'?2.4:dur),...(o.md==='fire'?{shots:{type:o.wp,times:FIRE[o.wp].times}}:{})});CLIPS[id].pose=(t,s)=>comboPose(s,t,o);CLIPS[id].v2=true;addMotionAfter(after,id,'銃',name);after=id;}}
 // rifle aiming everywhere goes through the scope
@@ -4114,7 +4114,7 @@ const LOFF={hg:new THREE.Matrix4().compose(new V(0,.0515,-.312),QY,new V(1,1,1))
 const GG={hg:HG,rf:RF,sr:RF};
 // もとの銃の形は隠す（拳銃・小銃・狙撃銃とも ads_vm.js の銃に替える。小銃＝M4、狙撃銃＝ボルトアクション）
 // 銃口・薬莢の出る所・キャラの右手で握る所も 持っている銃に合わせる
-const RFD={rf:{muz:[0,.004,.757],ej:[-.016,.012,.295],R:[-.004,-.07,.238],L:[.004,-.032,.52]},sr:{muz:[0,.004,1.04],ej:[-.019,.01,.405],R:[-.004,-.07,.245],L:[.004,-.036,.55]}};/* L: キャラの左手は弾倉から離して 前の覆いの銃口寄り */
+const RFD={rf:{muz:[0,.004,.757],ej:[-.016,.012,.295],R:[-.004,-.07,.238],L:[.004,-.018,.5]},sr:{muz:[0,.004,1.04],ej:[-.019,.01,.405],R:[-.004,-.07,.245],L:[.004,-.036,.55]}};/* L: キャラの左手は弾倉から離して 前の覆いの銃口寄り */
 const hideOrig=()=>{for(const m of gunList){if(m.parent===HG||m.parent===RF)m.visible=false;}
  const d=RFD[WK==='sr'?'sr':'rf'];if(GUN.rf.muz[2]!==d.muz[2]){GUN.rf.muz=d.muz.slice();GUN.rf.ej=d.ej.slice();FL.rf.position.set(...d.muz);}if(GUN.rf.L.c[2]!==d.L[2])GUN.rf.L.c=d.L.slice();};hideOrig();
 const wm=k=>{const g=GG[k];g.updateWorldMatrix(true,false);return g.matrixWorld.clone().multiply(LOFF[k]);};
@@ -4237,7 +4237,7 @@ window.__classic=1;/* 比較・試作ページは前の操作のまま（親指 
  const ORDER=['基本','銃','遮蔽・隠密','地形','制圧','投擲・ガジェット','変装・社交','操作','反応'];
  const catOf=m=>/^wa_/.test(m.id)?'比較用（決定済みの案）':m.cat;
  const NAMES={hg_aim:'拳銃 構え撃ち',hg_walk:'拳銃 構え歩き',rf_aim:'ライフル 構え撃ち',rf_walk:'ライフル 構え歩き'};
- const list=MOTIONS.filter(m=>['hg_aim','rf_aim'].includes(m.id)).map(m=>({...m,name:NAMES[m.id]||m.name,cat:catOf(m)}));
+ const list=MOTIONS.filter(m=>['cb_s_hg','cb_s_rf'].includes(m.id)).map(m=>({...m,name:NAMES[m.id]||m.name,cat:catOf(m)}));
  const meta=m=>{const c=CLIPS[m.id];const d=c?c.dur:null;return(d?d.toFixed(1)+'秒・':'')+(c&&!c.loop?'1 回':'くり返し');};
  let cat='すべて',sel=null;
  const tabs=bx.querySelector('#mtabs'),lst=bx.querySelector('#mlist');
@@ -4270,7 +4270,7 @@ window.__classic=1;/* 比較・試作ページは前の操作のまま（親指 
   if(!inited){ctr.copy(pp);inited=true;}else ctr.lerp(pp,1-Math.exp(-dt*4));const a=(window.HEADING||0)+yaw,D=5.6;
   const L=ctr.clone().add(new THREE.Vector3(0,.12,0));camera.position.set(L.x+Math.sin(a)*Math.cos(pit)*D,L.y+Math.sin(pit)*D,L.z+Math.cos(a)*Math.cos(pit)*D);controls.target.copy(L);camera.lookAt(L);
   const W=innerWidth,H=innerHeight,oy=Math.round(H*.21);if(camera.fov!==34){camera.fov=34;camera.updateProjectionMatrix();}if(camera.view?.offsetY!==oy||camera.view?.fullWidth!==W){camera.setViewOffset(W,H,0,oy,W,H);camera.updateProjectionMatrix();}};
- window.__mlPick=pick;render();setTimeout(()=>pick('hg_aim'),200);}
+ window.__mlPick=pick;render();setTimeout(()=>pick('cb_s_rf'),200);}
 
 setTimeout(()=>{
  // 手に持つ銃: ゲームと同じ置き方（ads_vm.js の銃を、銃の座標の照準の後ろに合わせて置く）。手はキャラの手のまま
@@ -4302,7 +4302,7 @@ setTimeout(()=>{
  const P=new THREE.Vector3(),Q=new THREE.Quaternion(),S=new THREE.Vector3();
  // キャラの左手の位置もゲームと同じに（小銃は弾倉から離して前の覆いの銃口寄り、狙撃銃は銃床の前）。元の銃のときは元の位置
  const L0=GUN.rf.L.c.slice();
- const place=()=>{const orig=MODE==='orig';GUN.rf.L.c=orig?L0:(SRON?[.004,-.036,.55]:[.004,-.032,.52]);for(const m of gunList)if(hideP(m))m.visible=orig;
+ const place=()=>{const orig=MODE==='orig';GUN.rf.L.c=orig?L0:(SRON?[.004,-.036,.55]:[.004,-.018,.5]);for(const m of gunList)if(hideP(m))m.visible=orig;
   for(const k of['hg','rf','sr']){const R=VMR[k];R.visible=!orig&&GG[k].visible&&(k==='hg'||(k==='sr')===SRON);if(!R.visible)continue;GG[k].updateWorldMatrix(true,false);GG[k].matrixWorld.clone().multiply(LOFF[k]).decompose(P,Q,S);R.position.copy(P);R.quaternion.copy(Q);R.scale.copy(S);}};
  const r0=renderer.render.bind(renderer);renderer.render=(a,b)=>{place();r0(a,b);};
  // カメラ: 銃に寄る（キャラのまわりを回る向きはそのまま、銃から 1.5m）

@@ -1,13 +1,13 @@
 # 手に持つ銃の見た目の見比べページ（2026-11-30 Shuji「これ、なんで銃のビジュアル変わってるの？」）→ dist/review-gunlook.html
-# 見せるもの: 拳銃・小銃を構えたキャラと銃だけ（モーション一覧の見せ方で、銃に寄って回る）
+# 見せるもの: 拳銃・小銃を構えたキャラと銃だけ（モーション一覧の見せ方で、銃に寄って回る）。構えはゲームと同じ（立って止まって構える cb_s_hg・cb_s_rf）
 # 案: 元の銃（のぞく操作を入れる前）／今（照準器付きの銃。普通の塗り・輪郭線なし）／案（照準器付きの形のまま、ゲームと同じアニメ調の塗りと輪郭線）
 # build_review_motions.py の作り方（ゲームの姿勢の計算・モーション一覧の画面）をそのまま使い、見せるモーションを 拳銃・小銃の構えだけにする
 import json,re
 src=open('build/build_review_motions.py').read()
 src=src[:src.index("open('dist/review-motions.html','w')")]
 g={};exec(src,g);s=g['s']
-c=s.replace("const list=MOTIONS.filter(m=>m.id!=='pad')","const list=MOTIONS.filter(m=>['hg_aim','rf_aim'].includes(m.id))",1)
-c=c.replace("setTimeout(()=>pick('idle'),200);}","setTimeout(()=>pick('hg_aim'),200);}",1)
+c=s.replace("const list=MOTIONS.filter(m=>m.id!=='pad')","const list=MOTIONS.filter(m=>['cb_s_hg','cb_s_rf'].includes(m.id))",1)
+c=c.replace("setTimeout(()=>pick('idle'),200);}","setTimeout(()=>pick('cb_s_rf'),200);}",1)
 c=c.replace('<div class="k">モーション一覧</div>','<div class="k">手に持つ銃の見た目</div>',1)
 gl=r"""
 setTimeout(()=>{
@@ -40,7 +40,7 @@ setTimeout(()=>{
  const P=new THREE.Vector3(),Q=new THREE.Quaternion(),S=new THREE.Vector3();
  // キャラの左手の位置もゲームと同じに（小銃は弾倉から離して前の覆いの銃口寄り、狙撃銃は銃床の前）。元の銃のときは元の位置
  const L0=GUN.rf.L.c.slice();
- const place=()=>{const orig=MODE==='orig';GUN.rf.L.c=orig?L0:(SRON?[.004,-.036,.55]:[.004,-.032,.52]);for(const m of gunList)if(hideP(m))m.visible=orig;
+ const place=()=>{const orig=MODE==='orig';GUN.rf.L.c=orig?L0:(SRON?[.004,-.036,.55]:[.004,-.018,.5]);for(const m of gunList)if(hideP(m))m.visible=orig;
   for(const k of['hg','rf','sr']){const R=VMR[k];R.visible=!orig&&GG[k].visible&&(k==='hg'||(k==='sr')===SRON);if(!R.visible)continue;GG[k].updateWorldMatrix(true,false);GG[k].matrixWorld.clone().multiply(LOFF[k]).decompose(P,Q,S);R.position.copy(P);R.quaternion.copy(Q);R.scale.copy(S);}};
  const r0=renderer.render.bind(renderer);renderer.render=(a,b)=>{place();r0(a,b);};
  // カメラ: 銃に寄る（キャラのまわりを回る向きはそのまま、銃から 1.5m）
