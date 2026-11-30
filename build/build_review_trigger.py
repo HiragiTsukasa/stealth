@@ -591,7 +591,7 @@ BAND=r"""
 }
 """
 s=base
-R("const dt=Math.min(.05,clock.getDelta()),t=clock.elapsedTime;","const dt=Math.min(.05,clock.getDelta())*(window.__ts??1),t=clock.elapsedTime;/* 帯の間は時間をゆっくり（このページだけ） */")
+if "(window.__ts??1)" not in s: R("const dt=Math.min(.05,clock.getDelta()),t=clock.elapsedTime;","const dt=Math.min(.05,clock.getDelta())*(window.__ts??1),t=clock.elapsedTime;/* 帯の間は時間をゆっくり（このページだけ） */")  # ゲーム本体に入ったので、入っていなければだけ
 R(a,inj.replace('/*__AMB__*/',BAND)+a)
 s=s.replace("t.closest('#tt,#pop,#me,#at,#ambpop')","t.closest('#tt,#pop,#me,#at,#ambpop,#band,#bq,#bpop')",1)
 s=re.sub(r"<title>[^<]*</title>","<title>武器の帯</title>",s,count=1)
@@ -713,3 +713,29 @@ R(a,inj.replace('/*__AMB__*/',FIRE)+a)
 s=s.replace("t.closest('#tt,#pop,#me,#at,#ambpop')","t.closest('#tt,#pop,#me,#at,#ambpop,#ft,#fpop,#rv')",1)
 s=re.sub(r"<title>[^<]*</title>","<title>撃ち方</title>",s,count=1)
 open('dist/review-fire.html','w').write(s);print('ok fire')
+# ---------- 各銃の FPS 視点（照準をのぞく）のプレビュー dist/review-ads.html（2026-11-30 Shuji「各銃でのfps視点も追加しよう。ハンドガンは二股のアイアンサイト、arは四角いドットサイト、srは現行。いずれもレティクルダブルタップで切り替え。切り替えはシームレスにカメラが銃による感じに」） ----------
+# 撃ち方のプレビュー（FIRE）の上に。確かめたいもの: 3 つの銃ののぞき方（タブは確かめ用の武器の切り替え）
+#  - レティクルのダブルタップ＝のぞく（どの銃も）。1 回のタップ＝撃つ（ダブルタップか分かるまで 0.28 秒待つ）
+#  - 拳銃: 二股の照門と照星（視野 38°）、小銃: 四角いドットサイト（視野 26°）、狙撃銃: 今のスコープ（視野 7°）
+#  - 切り替え: 0.35 秒で、カメラが目の前（銃の後ろ）へ寄り、視野が狭まり、照準が下から持ち上がってくる。体は のぞき切る手前で見えなくする
+#  - のぞいている間はスコープと同じ: ドラッグ＝照準、タップ＝撃つ、指を 0.2 秒止める＝息止め（ゲージ）、離すとすぐ撃つ、下へはらう＝やめる。揺れは 拳銃 0.6・小銃 0.45・狙撃銃 1（それぞれ姿勢・歩いたあとの倍率をかける）
+HGSVG='<svg viewBox="0 0 400 400"><path d="M150 400V226h100v174z" fill="#17181b"/><rect x="118" y="200" width="56" height="26" rx="3" fill="#202226"/><rect x="226" y="200" width="56" height="26" rx="3" fill="#202226"/><rect x="193" y="200" width="14" height="30" fill="#2c2f34"/><circle cx="146" cy="208" r="3.2" fill="#e8e8e8"/><circle cx="254" cy="208" r="3.2" fill="#e8e8e8"/><circle cx="200" cy="206" r="3" fill="#e8e8e8"/></svg>'
+RFSVG='<svg viewBox="0 0 400 400"><rect x="118" y="118" width="164" height="164" rx="14" fill="rgba(120,170,200,.07)" stroke="#17181b" stroke-width="18"/><rect x="127" y="127" width="146" height="146" rx="8" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="2"/><circle cx="200" cy="200" r="4.5" fill="#ff3b30"/><circle cx="200" cy="200" r="9" fill="rgba(255,59,48,.25)"/><path d="M168 291h64v36h-64z" fill="#17181b"/><rect x="120" y="327" width="160" height="16" rx="3" fill="#1d1f23"/><path d="M150 343h100v57H150z" fill="#17181b"/></svg>'
+ADSB=FIRE
+for a,b in [
+ ("scp.innerHTML='<div class=\"ring\"></div><div class=\"h\"></div><div class=\"v\"></div><div class=\"g\"><b></b></div><div class=\"am\"></div>'",
+  "scp.innerHTML='<div class=\"s sr\"><div class=\"ring\"></div><div class=\"h\"></div><div class=\"v\"></div></div><div class=\"s hg\">"+HGSVG+"</div><div class=\"s rf\">"+RFSVG+"</div><div class=\"g\"><b></b></div><div class=\"am\"></div>'"),
+ (" #rv{position:fixed;", " #scp .s{position:absolute;inset:0;display:none}#scp[data-w=sr] .s.sr,#scp[data-w=hg] .s.hg,#scp[data-w=rf] .s.rf{display:block}\n #scp .s svg{position:absolute;left:50%;top:50%;width:min(92vw,66vh);height:min(92vw,66vh);transform:translate(-50%,-50%)}\n #rv{position:fixed;"),
+ ("const sway=()=>{const k=.022*swayK()","const SWK={hg:.6,rf:.45,sr:1},ADSF={hg:38,rf:26,sr:7};const sway=()=>{const k=.022*(SWK[WK]||1)*swayK()"),
+ ("const retTap=()=>{if(WK==='sr'){if(dt2){clearTimeout(dt2);dt2=null;enterScope();return;}dt2=setTimeout(()=>{dt2=null;fireOne();},window.__DTAP_MS||280);return;}fireOne();};",
+  "const retTap=()=>{if(dt2){clearTimeout(dt2);dt2=null;enterScope();return;}dt2=setTimeout(()=>{dt2=null;fireOne();},window.__DTAP_MS||280);};/* どの銃も ダブルタップ＝のぞく */"),
+ ("scp.style.opacity=ssm((SC.u-.55)/.45);","scp.dataset.w=WK;scp.style.opacity=WK==='sr'?ssm((SC.u-.55)/.45):ssm((SC.u-.25)/.6);{const lift=(1-ssm(SC.u))*55;scp.querySelectorAll('.s.hg,.s.rf').forEach(el=>el.style.transform=`translateY(${lift}%)`);}/* 照準が下から持ち上がってくる */"),
+ ("camera.fov=f0+(7-f0)*w;","camera.fov=f0+((ADSF[WK]||7)-f0)*w;"),
+]:
+    assert ADSB.count(a)==1,a[:60];ADSB=ADSB.replace(a,b)
+ADSB=ADSB.replace("<h3>スコープ</h3>","<h3>のぞく（レティクルをダブルタップ）</h3><p>拳銃＝二股の照門と照星、小銃＝四角いドットサイト、狙撃銃＝スコープ</p>").replace("<li>狙撃銃: レティクルをダブルタップ＝スコープ</li>","<li>どの銃も: レティクルをダブルタップ＝のぞく（1 回なら撃つ）</li>")
+s=base
+R(a,inj.replace('/*__AMB__*/',ADSB)+a)
+s=s.replace("t.closest('#tt,#pop,#me,#at,#ambpop')","t.closest('#tt,#pop,#me,#at,#ambpop,#ft,#fpop,#rv')",1)
+s=re.sub(r"<title>[^<]*</title>","<title>銃ののぞき方</title>",s,count=1)
+open('dist/review-ads.html','w').write(s);print('ok ads')
