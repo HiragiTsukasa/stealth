@@ -38,7 +38,9 @@ setTimeout(()=>{
   for(const m of vmMs){m.material=k==='toon'?toonOf(m.userData.m0):m.userData.m0;m.userData.ol.visible=k==='toon';}};
  bar.querySelectorAll('[data-k]').forEach(e=>e.addEventListener('pointerdown',ev=>{ev.stopPropagation();if(e.dataset.k==='pl'){PL=!PL;paintPL();setPL();}else if(e.dataset.k==='sr'){SRON=!SRON;paintSR();}else setMode(e.dataset.k);}));
  const P=new THREE.Vector3(),Q=new THREE.Quaternion(),S=new THREE.Vector3();
- const place=()=>{const orig=MODE==='orig';for(const m of gunList)if(hideP(m))m.visible=orig;
+ // キャラの左手の位置もゲームと同じに（小銃は弾倉から離して前の覆いの銃口寄り、狙撃銃は銃床の前）。元の銃のときは元の位置
+ const L0=GUN.rf.L.c.slice();
+ const place=()=>{const orig=MODE==='orig';GUN.rf.L.c=orig?L0:(SRON?[.004,-.036,.55]:[.004,-.032,.52]);for(const m of gunList)if(hideP(m))m.visible=orig;
   for(const k of['hg','rf','sr']){const R=VMR[k];R.visible=!orig&&GG[k].visible&&(k==='hg'||(k==='sr')===SRON);if(!R.visible)continue;GG[k].updateWorldMatrix(true,false);GG[k].matrixWorld.clone().multiply(LOFF[k]).decompose(P,Q,S);R.position.copy(P);R.quaternion.copy(Q);R.scale.copy(S);}};
  const r0=renderer.render.bind(renderer);renderer.render=(a,b)=>{place();r0(a,b);};
  // カメラ: 銃に寄る（キャラのまわりを回る向きはそのまま、銃から 1.5m）

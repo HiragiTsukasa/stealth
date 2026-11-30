@@ -210,9 +210,9 @@ const LOFF={hg:new THREE.Matrix4().compose(new V(0,.0515,-.312),QY,new V(1,1,1))
 const GG={hg:HG,rf:RF,sr:RF};
 // もとの銃の形は隠す（拳銃・小銃・狙撃銃とも ads_vm.js の銃に替える。小銃＝M4、狙撃銃＝ボルトアクション）
 // 銃口・薬莢の出る所・キャラの右手で握る所も 持っている銃に合わせる
-const RFD={rf:{muz:[0,.004,.757],ej:[-.016,.012,.295],R:[-.004,-.07,.238]},sr:{muz:[0,.004,1.04],ej:[-.019,.01,.405],R:[-.004,-.07,.245]}};
+const RFD={rf:{muz:[0,.004,.757],ej:[-.016,.012,.295],R:[-.004,-.07,.238],L:[.004,-.032,.52]},sr:{muz:[0,.004,1.04],ej:[-.019,.01,.405],R:[-.004,-.07,.245],L:[.004,-.036,.55]}};/* L: キャラの左手は弾倉から離して 前の覆いの銃口寄り */
 const hideOrig=()=>{for(const m of gunList){if(m.parent===HG||m.parent===RF)m.visible=false;}
- const d=RFD[WK==='sr'?'sr':'rf'];if(GUN.rf.muz[2]!==d.muz[2]){GUN.rf.muz=d.muz.slice();GUN.rf.ej=d.ej.slice();FL.rf.position.set(...d.muz);}};hideOrig();
+ const d=RFD[WK==='sr'?'sr':'rf'];if(GUN.rf.muz[2]!==d.muz[2]){GUN.rf.muz=d.muz.slice();GUN.rf.ej=d.ej.slice();FL.rf.position.set(...d.muz);}if(GUN.rf.L.c[2]!==d.L[2])GUN.rf.L.c=d.L.slice();};hideOrig();
 const wm=k=>{const g=GG[k];g.updateWorldMatrix(true,false);return g.matrixWorld.clone().multiply(LOFF[k]);};
 const isG=k=>k==='hg'||k==='rf'||k==='sr';
 const vmEye=()=>isG(WK)&&GG[WK].visible?new V().setFromMatrixPosition(wm(WK)):null;
@@ -247,7 +247,7 @@ let kick=0;{const os1=TPS.onShot;TPS.onShot=t=>{os1(t);kick=1;if(WK==='sr'){BOLT
 // ゲームの撃つ処理が出す薬莢: 狙撃銃は撃った瞬間には出さない（ボルトを引いたときに出す）。ほかの銃は大きさを元に戻す
 const caseFix=()=>{for(const c of casings){if(c.t<=0){c.mine=0;continue;}if(c.t>1.5){if(c.mine===1)c.mine=2;else if(!c.mine){if(WK==='sr'){c.t=0;c.m.visible=false;}else c.m.scale.set(1,1,1);}}}};
 const vP0=new V(),vQ0=new THREE.Quaternion(),vS0=new V(),vP1=new V(),vQ1=new THREE.Quaternion();
-const vmPlace=rdt=>{kick=Math.max(0,kick-rdt*7);hideOrig();caseFix();
+const vmPlace=rdt=>{kick=Math.max(0,kick-rdt*(window.__boltSpd??1)*7);hideOrig();caseFix();
  const w=ssm(SC.u);
  for(const k of['hg','rf','sr']){const R=VMR[k],g=GG[k];R.visible=g.visible&&(k==='hg'||k===(WK==='sr'?'sr':'rf'));if(!R.visible)continue;
   wm(k).decompose(vP0,vQ0,vS0);
@@ -257,8 +257,10 @@ const vmPlace=rdt=>{kick=Math.max(0,kick-rdt*7);hideOrig();caseFix();
  // ボルト
  if(BOLT.t<2)BOLT.t+=rdt*(window.__boltSpd??1);/* __boltSpd: 確かめのときだけ遅くして画像にする */const bs=WK==='sr'&&BOLT.t<1.05?boltState(BOLT.t):{lift:0,back:0,hw:0};VMS.setBolt(bs.lift,bs.back);
  if(WK==='sr'&&!BOLT.ej&&BOLT.t>=.55&&BOLT.t<1){BOLT.ej=true;ejectCase();}
- // 引くあいだ 銃を少し右へ傾けて下げる（頬は離さない）
- if(WK==='sr'&&BOLT.t<1){const c=Math.sin(Math.PI*Math.min(1,Math.max(0,(BOLT.t-.25)/.6)));VMS.VS.rotation.z+=c*.06;VMS.VS.position.y-=c*.005;}
+ // ボルトを操作するあいだ 銃を左へ傾けて少し左下へ下ろす（右の横のボルトと右手が見えるように）。のぞいている間は大きく、三人称では小さく。目が接眼部から少し離れるので レンズの中は暗くなる
+ const fAds=isG(WK)?ssm((SC.u-.2)/.5):0;let bc=0;
+ if(WK==='sr'&&BOLT.t<1.05){bc=ssm(Math.min(1,Math.max(0,(BOLT.t-.12)/.2)))*(1-ssm(Math.min(1,Math.max(0,(BOLT.t-.78)/.25))));VMS.VS.rotation.z+=bc*(.06+.2*fAds);VMS.VS.position.x-=bc*.018*fAds;VMS.VS.position.y-=bc*(.004+.026*fAds);}
+ lensLive.color.setScalar(1-.8*bc);
  // キャラの右手: 握り ↔ ボルトの玉（銃の座標）
  {const d=RFD[WK==='sr'?'sr':'rf'];if(WK==='sr'&&bs.hw>0){const kp=VMS.knobPos(new V(),VMS.GS).add(new V(-.016,-.014,.004));const g0=new V(...d.R);GUN.rf.R.c=g0.lerp(kp,bs.hw).toArray();}else GUN.rf.R.c=d.R.slice();}
  const f=isG(WK)?ssm((SC.u-.2)/.5):0;
@@ -290,6 +292,6 @@ const pu=PAD.update;PAD.update=(dt,c,t)=>{const rdt=dt/(window.__ts||1);
   if(f9&&!A.rel){const d=Math.hypot(f9.dx,f9.dy);if(d>25&&-f9.dy>1.2*Math.abs(f9.dx)){hold9+=dt;if(hold9>.15){hold9=0;f9=null;fst.classList.remove('on');peekToOpen();}}else if(d>25&&f9.dy>1.2*Math.abs(f9.dx)){hold9=0;A.rel=1;}else hold9=0;}}
  pushTick(rdt);glowTick(rdt);};
 setTimeout(()=>{equip('');},200);
-TH.dbg={get wk(){return WK},get ammo(){return ammo[WK]},get scope(){return SC.on},get u(){return SC.u},get breath(){return SC.breath},get calm(){return SC.calm},get reloading(){return reloading},get band(){return bOpen},get vms(){return VMS},get bolt(){return BOLT.t},get rc(){return GUN.rf.R.c},scopePix:()=>{const b=new Uint8Array(4*9);renderer.readRenderTargetPixels(scopeRT,250,250,3,3,b);return [...b].join(",")+" cam "+scopeCam.position.toArray().map(v=>v.toFixed(2))+" dir "+scopeCam.getWorldDirection(new V()).toArray().map(v=>v.toFixed(2))+" main "+camera.getWorldDirection(new V()).toArray().map(v=>v.toFixed(2))+" lens "+(VMS.LENS.material===lensLive)},get ads(){return{u:SC.u,eye:vmEye(),headVis:headMs.some(m=>m.visible),handVis:ownR.filter(m=>m.visible).length+"/"+ownR.length,vm:VMR[WK]?VMR[WK].visible:false}},get ts(){return window.__ts},
+TH.dbg={get wk(){return WK},get ammo(){return ammo[WK]},get scope(){return SC.on},get u(){return SC.u},get breath(){return SC.breath},get calm(){return SC.calm},get reloading(){return reloading},get band(){return bOpen},get vms(){return VMS},get bolt(){return BOLT.t},get rc(){return GUN.rf.R.c},get fl(){return FL.rf.visible},get vsr(){return VMR.sr},scopePix:()=>{const b=new Uint8Array(4*9);renderer.readRenderTargetPixels(scopeRT,250,250,3,3,b);return [...b].join(",")+" cam "+scopeCam.position.toArray().map(v=>v.toFixed(2))+" dir "+scopeCam.getWorldDirection(new V()).toArray().map(v=>v.toFixed(2))+" main "+camera.getWorldDirection(new V()).toArray().map(v=>v.toFixed(2))+" lens "+(VMS.LENS.material===lensLive)},get ads(){return{u:SC.u,eye:vmEye(),headVis:headMs.some(m=>m.visible),handVis:ownR.filter(m=>m.visible).length+"/"+ownR.length,vm:VMR[WK]?VMR[WK].visible:false}},get ts(){return window.__ts},
  retXY,self:()=>sp(B.chest.getWorldPosition(new V())),scr:i=>sp(TPS.enemies[i].ch.getWorldPosition(new V())),doorPts:i=>doorPts(TPS.doors[i]).map(p=>sp(p)),get cam(){return camera},get latch(){return !!latch},equip,sway,glowN:()=>glow.size};
 },0);
