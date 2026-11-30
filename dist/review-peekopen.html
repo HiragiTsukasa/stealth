@@ -3821,7 +3821,8 @@ setTimeout(()=>{setMode('1');const b=document.querySelector('[data-wp=hg]');b&&b
  const peekToOpen=()=>{const A=ACT.on;if(!A||A.clip!=='g_peek')return;let dr=null,bd=9;for(const d of TPS.doors){const k=Math.hypot(d.x-TPS.pos.x,d.z-TPS.pos.z);if(k<bd){bd=k;dr=d;}}if(!dr)return;
   const a0=dr.hinge.rotation.y-dr.ry;cs={p:camera.position.clone(),q:camera.quaternion.clone(),t:0};dr.busy=0;ACT.on=null;
   const B2=D.openD(dr);const af=B2.after;B2.after=(t,P)=>{af(t,P);const k=ssm(t/.45);dr.ang=a0*(1-k)+dr.ang*k;dr.hinge.rotation.y=dr.ry+dr.ang;};B2.Ta=.35;ACT.start(B2);};
- {const rig9=window.camRig;window.camRig=dt=>{rig9(dt);if(!cs)return;cs.t+=dt;const w=1-ssm(cs.t/.6);if(w<=0){cs=null;return;}camera.position.lerp(cs.p,w);camera.quaternion.slerp(cs.q,w);};}
+ /* 混ぜたカメラを次のフレームのいつものカメラの計算に使わないよう、計算の前に混ぜる前の位置へ戻す（戻さないと、いつものカメラのなめらかな追従と食い合って 1 フレームおきに揺れた） */
+ {const rig9=window.camRig;window.camRig=dt=>{if(cs&&cs.raw){camera.position.copy(cs.raw.p);camera.quaternion.copy(cs.raw.q);}rig9(dt);if(!cs)return;cs.raw={p:camera.position.clone(),q:camera.quaternion.clone()};cs.t+=dt;const w=1-ssm(cs.t/.6);if(w<=0){cs=null;return;}camera.position.lerp(cs.p,w);camera.quaternion.slerp(cs.q,w);};}
  // 指（覗いている間）
  let f9=null;
  addEventListener('pointerdown',e=>{if(!peeking()||isUI(e.target))return;f9={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0,t:0};
