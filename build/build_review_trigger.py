@@ -119,6 +119,7 @@ const selfTap=()=>{lower();if(ACT.carry){const op=(ACT.opts||[]).find(o=>o[0]===
 // ---------- タップ ----------
 const onTap=(x,y)=>{if(ACT.on)return;if(meOn){meClose();return;}
  const sd=selfD(x,y),en=MODE==='1'?enemyAt(x,y):null;
+ if(HK.etap&&en&&en[1]<sd&&!ACT.carry&&HK.etap(en[0]))return;
  if(en&&en[1]<sd&&PAD.wp&&!ACT.carry){const e=en[0];if(!inRange(e,Math.PI))return;if(aimed()&&AA.lock===e){shot();}else{raise(e);shotWhenReady(e);}lowerIn(2.5);return;}
  if(HK.tap&&HK.tap(x,y,sd))return;
  if(sd<70){selfTap();return;}
@@ -378,3 +379,52 @@ R(a,inj.replace('/*__AMB__*/',PEEK+GLOWALL)+a)
 s=s.replace("t.closest('#tt,#pop,#me,#at,#ambpop')","t.closest('#tt,#pop,#me,#at,#ambpop,#dt,#doorpop,#pt,#peekpop')",1)
 s=re.sub(r"<title>[^<]*</title>","<title>親指 1 本の操作</title>",s,count=1)
 open('dist/review-trigger.html','w').write(s);print('ok trigger（決まったものを全部入れた形）')
+
+# ---------- 素手と銃の切り替えの比較ページ dist/review-weapon.html（2026-11-30 Shuji「素手と銃の切り替えはどうすればいいと思う？」） ----------
+# 親指 1 本の操作（決まったものを全部入れた形）の上で、上のタブで切り替え。はじめは素手
+#  A 自分を長押し: 自分を長押し（0.45 秒）するたびに 素手 → 拳銃 → ライフル → 素手（自分をタップは今までどおり姿勢）
+#  B 自動で抜く: ふだんは素手。敵をタップすると銃を抜いて撃つ（12m まで拳銃、それより遠いとライフル、20m まで）。撃たずに下げてから 1.5 秒でしまう
+#  C 自分を上へはらう: 自分から上へはらう（50px 以上）たびに 素手 → 拳銃 → ライフル → 素手。自分に触れた指では歩かない
+WEAPON=r"""
+{const st6=document.createElement('style');st6.textContent=`#wt{position:fixed;left:0;right:0;top:calc(6px + env(safe-area-inset-top));z-index:30;display:flex;justify-content:center;gap:5px;font-family:-apple-system,"Hiragino Sans",sans-serif;pointer-events:none}
+ #wt .t{pointer-events:auto;padding:6px 10px;border-radius:15px;background:rgba(16,18,23,.7);border:1.5px solid rgba(255,255,255,.22);color:#cfd3da;font-size:12px;font-weight:700;white-space:nowrap}
+ #wt .t.on{background:#f0b23a;border-color:#f0b23a;color:#1a1300}
+ #wt .q{pointer-events:auto;width:28px;height:28px;border-radius:50%;background:rgba(16,18,23,.7);border:1.5px solid rgba(255,255,255,.3);color:#fff;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center}
+ #wpop{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;font-family:-apple-system,"Hiragino Sans",sans-serif}
+ #wpop.on{display:flex}#wpop .c{width:min(360px,92vw);max-height:84vh;overflow:auto;background:#1b1e25;border:1px solid #3a3f4b;border-radius:14px;padding:14px 16px;color:#e6e8ec;font-size:13px;line-height:1.6}
+ #wpop h3{margin:0 0 6px;font-size:15px}#wpop ol{margin:4px 0 8px;padding-left:20px}#wpop .x{margin-top:8px;text-align:center;padding:8px;border-radius:10px;background:#f0b23a;color:#1a1300;font-weight:700}`;document.head.appendChild(st6);
+ let WM='A';const wt=document.createElement('div');wt.id='wt';wt.innerHTML='<div class="t" data-k="A">A 長押し</div><div class="t" data-k="B">B 自動で抜く</div><div class="t" data-k="C">C 上へはらう</div><div class="q">?</div>';document.body.appendChild(wt);
+ const wp=document.createElement('div');wp.id='wpop';wp.innerHTML=`<div class="c"><h3>素手と銃の切り替え</h3><ol>
+ <li><b>A 長押し</b>: 自分を長押しするたびに 素手 → 拳銃 → ライフル → 素手</li>
+ <li><b>B 自動で抜く</b>: ふだんは素手。敵をタップすると銃を抜いて撃つ（12m まで拳銃、遠いとライフル）。撃ち終えて少しするとしまう</li>
+ <li><b>C 上へはらう</b>: 自分から上へはらうたびに 素手 → 拳銃 → ライフル → 素手</li></ol>
+ <h3>同じこと</h3><ol><li>自分をタップ＝姿勢（立ち → しゃがみ → 伏せ）</li><li>敵をタップ＝撃つ（銃を持っているとき）、押し込む＝絞める・投げる（素手でも銃でも）</li></ol><p>はじめは素手です。</p><div class="x">とじる</div></div>`;document.body.appendChild(wp);
+ const WPS=['','hg','rf'];const equip=k=>{const b=document.querySelector(`[data-wp="${k}"]`);if(b)b.onpointerdown();};
+ const cycle=()=>{lower();const i=WPS.indexOf(PAD.wp||'');equip(WPS[(i+1)%3]);};
+ const setWM=k=>{WM=k;wt.querySelectorAll('.t').forEach(t=>t.classList.toggle('on',t.dataset.k===k));lower();equip('');};
+ wt.querySelectorAll('.t').forEach(t=>t.addEventListener('pointerdown',e=>{e.stopPropagation();setWM(t.dataset.k);}));
+ wt.querySelector('.q').addEventListener('pointerdown',e=>{e.stopPropagation();wp.classList.add('on');});
+ wp.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target===wp||e.target.classList.contains('x'))wp.classList.remove('on');});
+ // 自分に触れて始まった指（A: 長押し、C: 上へはらう）
+ let g0=null;
+ addEventListener('pointerdown',e=>{if(isUI(e.target)||ACT.on)return;g0={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),self:selfD(e.clientX,e.clientY)<70,dx:0,dy:0,done:0};},true);
+ addEventListener('pointermove',e=>{if(!g0||e.pointerId!==g0.id)return;g0.dx=e.clientX-g0.x;g0.dy=e.clientY-g0.y;},true);
+ addEventListener('pointerup',e=>{if(!g0||e.pointerId!==g0.id)return;const q=g0;g0=null;if(WM==='C'&&q.self&&q.dy<-50&&Math.abs(q.dy)>1.5*Math.abs(q.dx)&&!ACT.carry)cycle();},true);
+ // B: ふだんは素手。敵をタップすると抜いて撃つ
+ let auto=0,idle=0;
+ HK.etap=e=>{if(WM!=='B'||PAD.wp)return false;const d=Math.hypot(e.g.position.x-TPS.pos.x,e.g.position.z-TPS.pos.z);if(d>20)return true;equip(d>12?'rf':'hg');auto=1;idle=0;raise(e);shotWhenReady(e);lowerIn(2.5);return true;};
+ const pu7=PAD.update;PAD.update=(dt,c,t)=>{
+  if(WM==='C'&&g0&&g0.self&&F){PAD.sx=PAD.sy=PAD.m=0;SR=0;}/* 自分に触れた指では歩かない */
+  if(WM==='A'&&g0&&g0.self&&F&&!g0.done&&F.mx<14&&performance.now()-g0.t>450&&!ACT.carry){g0.done=1;F.mx=99;cycle();}/* 長押し: タップ（姿勢）にはしない */
+  pu7(dt,c,t);
+  if(WM==='B'&&auto&&PAD.wp){if(!aimed()&&!PAD.firing){idle+=dt;if(idle>1.5){equip('');auto=0;}}else idle=0;}};
+ setTimeout(()=>setWM('A'),260);
+ window.__wpn={setWM,get wm(){return WM},get wp(){return PAD.wp||''}};
+}
+"""
+s=base
+R(" window.__ACTdbg={ctxOpts,vaultFind,SUP,LIEF,PK,"," window.__ACTdbg={ctxOpts,vaultFind,SUP,LIEF,PK,lift,peek,doorL,openD,")
+R(a,inj.replace('/*__AMB__*/',PEEK+GLOWALL+WEAPON)+a)
+s=s.replace("t.closest('#tt,#pop,#me,#at,#ambpop')","t.closest('#tt,#pop,#me,#at,#ambpop,#dt,#doorpop,#pt,#peekpop,#wt,#wpop')",1)
+s=re.sub(r"<title>[^<]*</title>","<title>素手と銃の切り替え</title>",s,count=1)
+open('dist/review-weapon.html','w').write(s);print('ok weapon')

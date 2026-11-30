@@ -3702,6 +3702,7 @@ const selfTap=()=>{lower();if(ACT.carry){const op=(ACT.opts||[]).find(o=>o[0]===
 // ---------- タップ ----------
 const onTap=(x,y)=>{if(ACT.on)return;if(meOn){meClose();return;}
  const sd=selfD(x,y),en=MODE==='1'?enemyAt(x,y):null;
+ if(HK.etap&&en&&en[1]<sd&&!ACT.carry&&HK.etap(en[0]))return;
  if(en&&en[1]<sd&&PAD.wp&&!ACT.carry){const e=en[0];if(!inRange(e,Math.PI))return;if(aimed()&&AA.lock===e){shot();}else{raise(e);shotWhenReady(e);}lowerIn(2.5);return;}
  if(HK.tap&&HK.tap(x,y,sd))return;
  if(sd<70){selfTap();return;}
