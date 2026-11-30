@@ -3,6 +3,7 @@
 #   準備: bash tests/srv.sh と bash tests/mkgame.sh
 #   使い方: python3 tests/wall_debug.py [武器:姿勢,...]（既定は 拳銃・小銃・狙撃銃 × 立ち・しゃがみ）。詳しい記録は .serve/wdbg_<武器>_<姿勢>.json、画像は .serve/wdbg_<武器>_<姿勢>_<場面>_<番号>.png
 # 場面: A 角で構えたまま 4 秒（照準の輪が縮む・カメラが敵へ付いていく）/ B ダブルタップでのぞく 3 秒 / C のぞいたまま 2 秒 / D 下へはらってやめる 3 秒
+# はらう指の速さ: この環境は 1 コマ 0.1〜0.25 秒と遅く、はらう指の動きの知らせが 0.3 秒ほど空くので、やめる場面だけ はらいと見る時間（__FLICK_MS）を 1.5 秒に延ばす（スマホでは 0.1〜0.15 秒ではらう）
 # 1 コマごとに: カメラの位置と向き、照準の輪（大きさ・画面の位置・見えているか）、狙っている敵の画面の位置、のぞく度合い u、帯（caim など）、狙い（CA.off・CA.pitch）
 # 調べること（場面ごと）:
 #   カメラの向き: 1 コマの最大の回り（°）と、行って戻る折り返し（0.3° 以上の動きが逆向きになる回数）
@@ -72,7 +73,7 @@ async def run(g,wk,st):
         await g.pg.evaluate("window.__ph='B のぞく'");await WW.tapAt(g,*r);await g.wait(150);await WW.tapAt(g,*r)
         await g.until(f'{T}.u>0',6000,20);await shots(g,tag+'_B',3,300);await g.until(f'{T}.u>=1',6000,50)
         await g.pg.evaluate("window.__ph='C のぞいたまま'");await shots(g,tag+'_C',2,700)
-        await g.pg.evaluate("window.__ph='D やめる'");await WW.swipeDown(g);await shots(g,tag+'_D',3,500);await g.wait(1200)
+        await g.pg.evaluate("window.__ph='D やめる';window.__FLICK_MS=1500");await WW.swipeDown(g);await g.pg.evaluate("window.__FLICK_MS=700");await shots(g,tag+'_D',3,500);await g.wait(1200)
     await g.pg.evaluate("window.__recOn=false");L=await g.pg.evaluate('__rec')
     json.dump(L,open(os.path.join(OUT,f'wdbg_{tag}.json'),'w'))
     res={}
