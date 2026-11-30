@@ -596,3 +596,113 @@ R(a,inj.replace('/*__AMB__*/',BAND)+a)
 s=s.replace("t.closest('#tt,#pop,#me,#at,#ambpop')","t.closest('#tt,#pop,#me,#at,#ambpop,#band,#bq,#bpop')",1)
 s=re.sub(r"<title>[^<]*</title>","<title>武器の帯</title>",s,count=1)
 open('dist/review-band.html','w').write(s);print('ok band')
+# ---------- 撃ち方のプレビュー dist/review-fire.html（2026-11-30 Shuji の答え: SPEC.md 7-12 の 16・17） ----------
+# 確かめたいものだけ: 触った所がスティック・自分をタップで姿勢（揺れを比べる）・武器は確かめ用の上のタブ（拳銃・小銃・狙撃銃）・敵 3 人・↺
+#  - 敵をタップ＝構える（レティクルが出る）。レティクルをタップ＝撃つ。ほかの敵をタップ＝狙いを移す。3 秒なにもしないと下げる
+#  - 狙撃銃: レティクルをダブルタップ＝スコープ（1 回だけなら撃つ。ダブルタップか分かるまで 0.28 秒待つ）
+#  - スコープ: 普通の十字だけ。ドラッグで十字を動かす（離しても撃たない）。タップ＝撃つ。長押し（0.2 秒動かさない）＝息止め（ゲージが減る。尽きると 2 秒ほど揺れが大きくなる）、離すとすぐ撃つ。下へはらう＝やめる（自動ではやめない）
+#  - 揺れ: 立ち 1・しゃがみ 0.55・伏せ 0.28。歩いたあとは 1.35 倍まで、止まってから 1 秒で戻る
+#  - 弾: 拳銃 8・小銃 30・狙撃銃 5。尽きたら（スコープ中ならスコープを外して）リロードの動き（今ある 拳銃・ライフルのもの）
+#  - カメラ: 構えたとき・狙いを移したとき、最短の向きでなめらかに追う（銃口のぶれをそのまま映さない）
+FIRE=r"""
+{const stF=document.createElement('style');stF.textContent=`#aaov{display:none!important}
+ #ft{position:fixed;left:0;right:0;top:calc(6px + env(safe-area-inset-top));z-index:30;display:flex;justify-content:center;gap:5px;font-family:-apple-system,"Hiragino Sans",sans-serif;pointer-events:none}
+ #ft .t{pointer-events:auto;padding:6px 12px;border-radius:15px;background:rgba(16,18,23,.7);border:1.5px solid rgba(255,255,255,.22);color:#cfd3da;font-size:12.5px;font-weight:700;white-space:nowrap}
+ #ft .t.on{background:#f0b23a;border-color:#f0b23a;color:#1a1300}
+ #ft .q{pointer-events:auto;width:28px;height:28px;border-radius:50%;background:rgba(16,18,23,.7);border:1.5px solid rgba(255,255,255,.3);color:#fff;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center}
+ #fpop{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;font-family:-apple-system,"Hiragino Sans",sans-serif}
+ #fpop.on{display:flex}#fpop .c{width:min(360px,92vw);max-height:84vh;overflow:auto;background:#1b1e25;border:1px solid #3a3f4b;border-radius:14px;padding:14px 16px;color:#e6e8ec;font-size:13px;line-height:1.6}
+ #fpop ol{margin:4px 0 8px;padding-left:20px}#fpop h3{margin:0 0 6px;font-size:15px}#fpop .x{margin-top:8px;text-align:center;padding:8px;border-radius:10px;background:#f0b23a;color:#1a1300;font-weight:700}
+ #ret{position:fixed;z-index:14;left:0;top:0;pointer-events:none;opacity:0;transition:opacity .15s}
+ #ret .c{position:absolute;border:2px solid rgba(255,255,255,.95);border-radius:50%;box-shadow:0 0 3px #000,inset 0 0 3px #000;transform:translate(-50%,-50%)}
+ #ret .d{position:absolute;width:6px;height:6px;border-radius:50%;background:#ff4d4d;transform:translate(-50%,-50%);box-shadow:0 0 2px #000}
+ .am{position:absolute;display:flex;gap:3px;transform:translateX(-50%)}.am i{width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 0 2px #000}.am i.e{background:rgba(255,255,255,.2)}
+ #scp{position:fixed;inset:0;z-index:15;pointer-events:none;opacity:0}
+ #scp .ring{position:absolute;left:50%;top:50%;width:min(86vw,62vh);height:min(86vw,62vh);transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 200vmax rgba(0,0,0,.96),inset 0 0 18px 6px rgba(0,0,0,.85)}
+ #scp .h,#scp .v{position:absolute;left:50%;top:50%;background:rgba(0,0,0,.85)}#scp .h{width:min(86vw,62vh);height:1.5px;transform:translate(-50%,-50%)}#scp .v{height:min(86vw,62vh);width:1.5px;transform:translate(-50%,-50%)}
+ #scp .g{position:absolute;left:50%;top:calc(50% + min(43vw,31vh) + 14px);width:min(50vw,36vh);height:5px;transform:translateX(-50%);border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}
+ #scp .g b{position:absolute;left:0;top:0;bottom:0;background:#8fd0ff;border-radius:3px}#scp .g.low b{background:#ff7a5a}
+ #scp .am{left:50%;top:calc(50% + min(43vw,31vh) + 26px)}
+ #rv{position:fixed;right:10px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:30;width:40px;height:40px;border-radius:50%;background:rgba(16,18,23,.7);border:1.5px solid rgba(255,255,255,.3);color:#fff;font:700 20px -apple-system,sans-serif;display:flex;align-items:center;justify-content:center}`;document.head.appendChild(stF);
+ const W={hg:{n:'拳銃',wp:'hg',mag:8,e0:4,e1:1.5,rl:'reload_hg'},rf:{n:'小銃',wp:'rf',mag:30,e0:2.5,e1:.6,rl:'reload_rf'},sr:{n:'狙撃銃',wp:'rf',mag:5,e0:3.5,e1:1.2,rl:'reload_rf'}};
+ let WK='hg';const ammo={hg:8,rf:30,sr:5};
+ const ft=document.createElement('div');ft.id='ft';ft.innerHTML=Object.entries(W).map(([k,o])=>`<div class="t" data-k="${k}">${o.n}</div>`).join('')+'<div class="q">?</div>';document.body.appendChild(ft);
+ const fp=document.createElement('div');fp.id='fpop';fp.innerHTML=`<div class="c"><h3>撃ち方</h3><ol><li>敵をタップ＝構える（レティクルが出る）</li><li>レティクルをタップ＝撃つ。ほかの敵をタップ＝狙いを移す</li><li>狙撃銃: レティクルをダブルタップ＝スコープ</li></ol>
+ <h3>スコープ</h3><ol><li>ドラッグ＝十字を動かす</li><li>タップ＝撃つ</li><li>長押し＝息を止める（下のゲージが減る）。離すとすぐ撃つ</li><li>下へはらう＝やめる</li></ol>
+ <h3>そのほか</h3><ol><li>揺れは 立ち ＞ しゃがみ ＞ 伏せ（自分をタップで姿勢）。歩いたあとは少し大きい</li><li>弾が尽きるとリロード（白い点が残りの弾）</li><li>上のタブは確かめ用の武器の切り替え。右下の ↺ で敵が立ち上がる</li><li>狙撃銃の見た目は、今は小銃で代用</li></ol><div class="x">とじる</div></div>`;document.body.appendChild(fp);
+ ft.querySelector('.q').addEventListener('pointerdown',e=>{e.stopPropagation();fp.classList.add('on');});fp.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target===fp||e.target.classList.contains('x'))fp.classList.remove('on');});
+ const ssm=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x);};
+ // ---- 揺れのもと: 姿勢・歩いたあと ----
+ let mvK=0;const postK=()=>PAD.sst==='prone'?.28:PAD.sst==='crouch'?.55:1;const swayK=()=>postK()*(1+.35*mvK);
+ // ---- レティクル（自前: 誤差の円＋赤い点＋残りの弾） ----
+ const ret=document.createElement('div');ret.id='ret';ret.innerHTML='<div class="c"></div><div class="d"></div><div class="am"></div>';document.body.appendChild(ret);const rc=ret.querySelector('.c'),rd=ret.querySelector('.d'),ram=ret.querySelector('.am');
+ const ammoDots=el=>{const n=W[WK].mag,a=ammo[WK];const k=Math.min(n,10);let h='';if(n<=10){for(let i=0;i<n;i++)h+=`<i class="${i<a?'':'e'}"></i>`;}else{const f=Math.round(a/n*10);for(let i=0;i<10;i++)h+=`<i class="${i<f?'':'e'}"></i>`;}if(el.__h!==h){el.innerHTML=h;el.__h=h;}};
+ const errDeg=()=>{const o=W[WK];return(o.e1+(o.e0-o.e1)*Math.exp(-(AA.t||0)/.25))*swayK();};
+ // ---- スコープ ----
+ const scp=document.createElement('div');scp.id='scp';scp.innerHTML='<div class="ring"></div><div class="h"></div><div class="v"></div><div class="g"><b></b></div><div class="am"></div>';document.body.appendChild(scp);const gb=scp.querySelector('.g b'),gw=scp.querySelector('.g'),sam=scp.querySelector('.am');
+ const SC={on:false,u:0,yaw:0,pit:0,t:0,calm:0,hold:0,breath:1,gasp:0,f:null};
+ const eye=()=>{root.updateMatrixWorld(true);return B.head.getWorldPosition(new V()).add(new V(0,.05,0));};
+ const aimTo=e=>{const p=e.ch.getWorldPosition(new V()),o=eye();return[Math.atan2(p.x-o.x,p.z-o.z),Math.atan2(p.y-o.y,Math.hypot(p.x-o.x,p.z-o.z))];};
+ const sway=()=>{const k=.022*swayK()*(1-.92*SC.calm)*(1+.6*ssm(SC.gasp));return[(Math.sin(SC.t*1.3)+.5*Math.sin(SC.t*2.9+1))*k,(.8*Math.sin(SC.t*1.7+.6)+.4*Math.sin(SC.t*3.3))*k];};
+ const dirNow=()=>{const s=sway();const y=SC.yaw+s[0],p=SC.pit+s[1];return new V(Math.sin(y)*Math.cos(p),Math.sin(p),Math.cos(y)*Math.cos(p));};
+ const rayHit=(o,d)=>{let best=60;for(const e of TPS.enemies){if(e.down||e.st==='gone')continue;for(const[c,r]of[[e.head.getWorldPosition(new V()),.17],[e.ch.localToWorld(new V(0,.08,0)),.13],[e.pel.getWorldPosition(new V()),.12]]){const L=c.clone().sub(o);const t=L.dot(d);if(t<0)continue;const d2=L.lengthSq()-t*t;if(d2>r*r)continue;const t0=t-Math.sqrt(r*r-d2);if(t0>0&&t0<best)best=t0;}}return best;};
+ const enterScope=()=>{if(!AA.lock||reloading)return;[SC.yaw,SC.pit]=aimTo(AA.lock);SC.on=true;SC.t=0;SC.calm=0;SC.hold=0;clearTimeout(G.lowT);};
+ const exitScope=()=>{if(!SC.on)return;SC.on=false;SC.hold=0;SC.f=null;lowerIn(3);};
+ // ---- 撃つ: 弾の向き（スコープ中は十字の先、構えは誤差の円の中）と弾の数 ----
+ TPS.shotDir=o=>{if(SC.u>.5){const d=dirNow();const c=camera.position.clone();return c.clone().addScaledVector(d,rayHit(c,d)).sub(o).normalize();}
+  if(!AA.lock)return null;const d=AA.lock.ch.localToWorld(new V(0,.08,0)).sub(o).normalize();const up=new V(0,1,0),r1=new V().crossVectors(d,up).normalize(),r2=new V().crossVectors(r1,d);
+  const ang=errDeg()*Math.PI/180*Math.sqrt(Math.random()),th=Math.random()*6.283;return d.addScaledVector(r1,Math.tan(ang)*Math.cos(th)).addScaledVector(r2,Math.tan(ang)*Math.sin(th)).normalize();};
+ const os0=TPS.onShot;TPS.onShot=t=>{os0(t);ammo[WK]=Math.max(0,ammo[WK]-1);if(ammo[WK]===0)setTimeout(reload,SC.on?420:250);};
+ const fireOne=()=>{if(reloading||ammo[WK]<=0||!aimed())return;shot();if(!SC.on)lowerIn(3);};
+ // ---- リロード（今ある リロード（拳銃）・リロード（ライフル）の動き） ----
+ let reloading=false;
+ const reload=()=>{if(reloading)return;exitScope();reloading=true;const go=()=>{if(ACT.on){setTimeout(go,100);return;}PAD.md='low';PAD.firing=false;const id=W[WK].rl;const k=WK;
+   ACT.start({clip:id,O:[TPS.pos.x,TPS.pos.z],h:PAD.Y,Ta:.2,Tend:CLIPS[id].dur,end:()=>{ammo[k]=W[k].mag;reloading=false;}});};setTimeout(go,SC.u>0?380:0);};
+ // ---- タップ: 敵＝構える・狙いを移す、レティクル＝撃つ（狙撃銃はダブルタップでスコープ） ----
+ let dt2=null;
+ const retTap=()=>{if(WK==='sr'){if(dt2){clearTimeout(dt2);dt2=null;enterScope();return;}dt2=setTimeout(()=>{dt2=null;fireOne();},window.__DTAP_MS||280);return;}fireOne();};/* ダブルタップは 0.28 秒以内（確かめ用の環境はタップが遅いので、テストのときだけ外から広げる） */
+ const retXY=()=>{if(!AA.lock)return null;return sp(AA.lock.ch.localToWorld(new V(0,.08,0)));};
+ HK.etap=e=>{if(SC.on||reloading)return true;if(aimed()&&AA.lock===e){retTap();return true;}raise(e);lowerIn(3);return true;};
+ HK.tap=(x,y,sd)=>{if(SC.on)return true;if(aimed()&&AA.lock){const r=retXY();if(r&&Math.hypot(r[0]-x,r[1]-y)<56){retTap();return true;}}return false;};
+ // ---- スコープ中の指: ドラッグ＝十字、タップ＝撃つ、長押し＝息止め → 離すと撃つ、下へはらう＝やめる ----
+ addEventListener('pointerdown',e=>{if(!SC.on||isUI(e.target))return;SC.f={id:e.pointerId,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,t:performance.now(),mv:0,hold:0};},true);
+ addEventListener('pointermove',e=>{const f=SC.f;if(!f||e.pointerId!==f.id)return;const dx=e.clientX-f.lx,dy=e.clientY-f.ly;f.lx=e.clientX;f.ly=e.clientY;f.mv=Math.max(f.mv,Math.hypot(e.clientX-f.x,e.clientY-f.y));
+  if(f.mv>=15&&!f.hold){const k=.0006;SC.yaw-=dx*k;SC.pit=Math.max(-.5,Math.min(.5,SC.pit-dy*k));}},true);
+ addEventListener('pointerup',e=>{const f=SC.f;if(!f||e.pointerId!==f.id)return;SC.f=null;const wasHold=f.hold;SC.hold=0;if(!SC.on)return;const ty=e.clientY-f.y,tx=e.clientX-f.x;
+  if(ty>120&&ty>1.5*Math.abs(tx)){exitScope();return;}
+  if(wasHold){fireOne();return;}
+  if(f.mv<15&&performance.now()-f.t<1000)fireOne();},true);
+ // ---- カメラ: 最短の向きでなめらかに追う。スコープはその上に 0.35 秒で重ねる ----
+ const cq=new THREE.Quaternion(),cp=new V();let cInit=false;
+ {const rig7=window.camRig;window.camRig=dt=>{rig7(dt);
+   if(!cInit){cq.copy(camera.quaternion);cp.copy(camera.position);cInit=true;}const k=1-Math.exp(-dt*9);cq.slerp(camera.quaternion,k);cp.lerp(camera.position,k);camera.quaternion.copy(cq);camera.position.copy(cp);
+   SC.u=Math.max(0,Math.min(1,SC.u+(SC.on?1:-1)*dt/.35));const w=ssm(SC.u);scp.style.opacity=ssm((SC.u-.55)/.45);root.visible=SC.u<.7;
+   if(w>0){if(!camera.__f0)camera.__f0=camera.fov;const f0=camera.fov;const d=dirNow();const o=eye().addScaledVector(new V(d.x,0,d.z).normalize(),.25);
+    const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(o,o.clone().add(d),new V(0,1,0)));camera.position.lerp(o,w);camera.quaternion.slerp(q,w);camera.fov=f0+(7-f0)*w;camera.updateProjectionMatrix();}
+   // レティクル
+   const show=aimed()&&AA.lock&&SC.u<.05&&!reloading;ret.style.opacity=show?1:0;if(show){const r=retXY();if(r){const pxr=innerHeight/2/Math.tan(camera.fov*Math.PI/360);const dist=eye().distanceTo(AA.lock.ch.getWorldPosition(new V()));
+     const rad=Math.max(7,Math.tan(errDeg()*Math.PI/180)*pxr*(15/Math.max(3,dist)));Object.assign(rc.style,{left:r[0]+'px',top:r[1]+'px',width:2*rad+'px',height:2*rad+'px'});Object.assign(rd.style,{left:r[0]+'px',top:r[1]+'px'});Object.assign(ram.style,{left:r[0]+'px',top:(r[1]+rad+8)+'px'});ammoDots(ram);}}
+   if(SC.u>0){gb.style.width=(SC.breath*100)+'%';gw.classList.toggle('low',SC.breath<.25||SC.gasp>0);ammoDots(sam);}};}
+ // ---- 毎フレーム ----
+ const pu4=PAD.update;PAD.update=(dt,c,t)=>{if(SC.on){PAD.sx=PAD.sy=PAD.m=0;SR=0;}pu4(dt,c,t);
+  mvK=PAD.m>.3&&!SC.on?1:Math.max(0,mvK-dt/1.0);
+  if(SC.on){SC.t+=dt;const f=SC.f;if(f&&!f.hold&&f.mv<15&&performance.now()-f.t>200&&SC.breath>0&&!SC.gasp)f.hold=1;
+   SC.hold=f&&f.hold?1:0;if(SC.hold){SC.breath=Math.max(0,SC.breath-dt/3);if(SC.breath<=0){SC.gasp=2;f.hold=0;}}else SC.breath=Math.min(1,SC.breath+dt/4);
+   SC.calm=Math.min(1,Math.max(0,SC.calm+(SC.hold?1:-1)*dt/.3));PAD.Y=PAD.C=PAD.H=PAD.tgt=SC.yaw;PAD.vY=PAD.vC=PAD.vH=0;window.HEADING=SC.yaw;}
+  if(SC.gasp>0)SC.gasp=Math.max(0,SC.gasp-dt);};
+ // ---- 場所と敵（南西の角の近く、前に 6m・13m・22m） ----
+ const P0=[-18.3,-16];const SPOT=[[-19.2,-10],[-17.4,-3],[-18.8,6]];
+ const place=(e,x,z,ry)=>{e.g.position.set(x,0,z);e.g.quaternion.identity();e.g.rotation.set(0,ry,0);e.down=0;delete e.st;e.fallYaw=undefined;poseD3(e,d3Stand(0,0,0));e.g.visible=true;const c=e.col;if(c){c.x0=x-.16;c.x1=x+.16;c.z0=z-.16;c.z1=z+.16;c.h=1.0;}e.g.updateMatrixWorld(true);};
+ const reset=()=>{TPS.enemies.forEach((e,i)=>{if(i<3){const[x,z]=SPOT[i];place(e,x,z,Math.PI);}else{e.g.visible=false;e.st='gone';if(e.col)e.col.h=0;}});};
+ const rv=document.createElement('div');rv.id='rv';rv.textContent='↺';document.body.appendChild(rv);rv.addEventListener('pointerdown',e=>{e.stopPropagation();exitScope();reset();});
+ const setW=k=>{WK=k;exitScope();lower();ft.querySelectorAll('.t').forEach(t=>t.classList.toggle('on',t.dataset.k===k));const b=document.querySelector(`[data-wp="${W[k].wp}"]`);b&&b.onpointerdown();};
+ ft.querySelectorAll('.t').forEach(t=>t.addEventListener('pointerdown',e=>{e.stopPropagation();if(!reloading&&!ACT.on)setW(t.dataset.k);}));
+ setTimeout(()=>{reset();TPS.pos.set(P0[0],0,P0[1]);PAD.H=PAD.C=PAD.Y=PAD.tgt=0;__camC.yaw=Math.PI;setW('hg');cInit=false;},320);
+ window.__fire={setW,get wk(){return WK},get ammo(){return ammo[WK]},get scope(){return SC.on},get u(){return SC.u},get breath(){return SC.breath},get calm(){return SC.calm},get reloading(){return reloading},retXY,ray:()=>{const d=dirNow(),c=camera.position.clone();return rayHit(c,d);},sway,reset};
+}
+"""
+s=base
+R(a,inj.replace('/*__AMB__*/',FIRE)+a)
+s=s.replace("t.closest('#tt,#pop,#me,#at,#ambpop')","t.closest('#tt,#pop,#me,#at,#ambpop,#ft,#fpop,#rv')",1)
+s=re.sub(r"<title>[^<]*</title>","<title>撃ち方</title>",s,count=1)
+open('dist/review-fire.html','w').write(s);print('ok fire')
