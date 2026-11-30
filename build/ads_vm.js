@@ -25,9 +25,10 @@ const makeVM=(THREE,skin,suitM)=>{
  // 楕円の玉（手のひら）
  const ell=(g,p,rad,rx=0,ry=0,rz=0,mat=skin)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),mat);m.position.set(...p);m.scale.set(...rad);m.rotation.set(rx,ry,rz);return add(g,m);};
  // 手首から先の腕: 白いシャツの袖口・スーツの袖
+ const ARMS=[];/* 袖口と袖（手に持っている銃に付けるときは、キャラの腕があるので隠す） */
  const arm=(g,a,dir,len=.45)=>{const d=new V(...dir).normalize(),A=new V(...a);
   const c=new THREE.Mesh(new THREE.CylinderGeometry(.0235,.0245,.022,16),M.cuff);c.position.copy(A).addScaledVector(d,.012);c.quaternion.setFromUnitVectors(new V(0,1,0),d);g.add(c);
-  const s=new THREE.Mesh(new THREE.CylinderGeometry(.031,.036,len,16),suitM);s.position.copy(A).addScaledVector(d,.028+len/2);s.quaternion.setFromUnitVectors(new V(0,1,0),d);g.add(s);};
+  const s=new THREE.Mesh(new THREE.CylinderGeometry(.031,.036,len,16),suitM);s.position.copy(A).addScaledVector(d,.028+len/2);s.quaternion.setFromUnitVectors(new V(0,1,0),d);g.add(s);ARMS.push(c,s);};
 
  // ================= 拳銃（3 ドットのアイアンサイト） =================
  // 照門（後ろの照準）は目から 30cm、照星（前）は 47cm。照門の上と照星の上を y 0 にそろえ（照星が切り欠きにちょうど収まる）、白い点 3 つが横一列に並ぶ
@@ -193,5 +194,5 @@ const makeVM=(THREE,skin,suitM)=>{
   v.position.set(0,-(1-e)*.16,-(1-e)*.04+k*(wk==='hg'?.022:.016));v.rotation.set(-(1-e)*.35,0,0);
   if(wk==='hg'){PH.rotation.x=k*.16;const p=1-kick;SL.position.z=kick>0?.02*(p<.12?p/.12:Math.max(0,1-(p-.12)/.4)):0;}
   else VR.rotation.x+=k*.035;};
- return {VH,VR,upd,setHands};
+ return {VH,VR,upd,setHands,ARMS,HN,RN};
 };
