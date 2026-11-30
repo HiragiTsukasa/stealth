@@ -48,6 +48,9 @@ const TH=window.THUMB={};
 // ---------- 触った所がスティック ----------
 const fst=document.createElement('div');fst.id='fst';fst.innerHTML='<i></i>';document.body.appendChild(fst);const kn=fst.querySelector('i');
 const RS=50;let F=null,SR=0,needUp=false;
+// 壁の端でのぞいたまま指を離したら、のぞいたまま止める（2026-11-30 Shuji「壁張り付き壁際覗き中に敵に照準合わせたい時があるからカメラすぐ戻るのではなく、ドラッグされたっきりにして」）。
+// 指を離した時の倒し方を覚えて、指を離している間もそのまま倒しておく。敵をタップすると角で構える。もう一度 指で倒して動かす（14px 以上）とやめる
+let latch=null;const wallPeek=()=>(window.COV&&COV.on&&COV.peek>.5)||(window.CW&&CW.on&&CW.end&&CW.ep>.5);
 const mv=(x,y)=>{const d=Math.hypot(x,y),k=d>RS?RS/d:1;x*=k;y*=k;kn.style.transform=`translate(${x}px,${y}px)`;const r=Math.hypot(x,y)/RS;
  SR=r;const m=r<.1?r*2:.5+.5*Math.min(1,(r-.1)/.75);const u=r>1e-6?m/r:0;PAD.sx=x/RS*u;PAD.sy=y/RS*u;PAD.m=m;};
 // ---------- 武器・構える・撃つ ----------
@@ -137,8 +140,8 @@ addEventListener('pointerup',e=>{const f=SC.f;if(!f||e.pointerId!==f.id)return;S
  if(ty>120&&ty>1.5*Math.abs(tx)){exitScope();return;}if(wasHold){fireOne();return;}if(f.mv<15&&performance.now()-f.t<1000)fireOne();},true);
 // ---------- スティック（触った所） ----------
 addEventListener('pointerdown',e=>{if(isUI(e.target)||F||ACT.on||SC.on||bOpen)return;e.stopPropagation();F={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),mx:0};fst.style.left=e.clientX+'px';fst.style.top=e.clientY+'px';fst.classList.add('on');kn.style.transform='';if(!aimed())__padTo();},true);
-addEventListener('pointermove',e=>{if(!F||e.pointerId!==F.id)return;e.stopPropagation();const dx=e.clientX-F.x,dy=e.clientY-F.y;F.mx=Math.max(F.mx,Math.hypot(dx,dy));if(!ACT.on)mv(dx,dy);},true);
-const upF=e=>{if(!F||e.pointerId!==F.id)return;e.stopPropagation();const tap=F.mx<14&&performance.now()-F.t<1000;const x=F.x,y=F.y;F=null;SR=0;needUp=false;fst.classList.remove('on');PAD.sx=PAD.sy=PAD.m=0;if(tap)onTap(x,y);};
+addEventListener('pointermove',e=>{if(!F||e.pointerId!==F.id)return;e.stopPropagation();const dx=e.clientX-F.x,dy=e.clientY-F.y;F.mx=Math.max(F.mx,Math.hypot(dx,dy));if(F.mx>=14)latch=null;if(!ACT.on)mv(dx,dy);},true);
+const upF=e=>{if(!F||e.pointerId!==F.id)return;e.stopPropagation();const tap=F.mx<14&&performance.now()-F.t<1000;const x=F.x,y=F.y;if(!tap&&wallPeek()&&!(window.CA&&CA.on))latch={sx:PAD.sx,sy:PAD.sy,m:PAD.m};F=null;SR=0;needUp=false;fst.classList.remove('on');PAD.sx=PAD.sy=PAD.m=0;if(tap)onTap(x,y);};
 addEventListener('pointerup',upF,true);addEventListener('pointercancel',upF,true);
 // 帯を開いている間の画面のタップ（帯の外）＝閉じる
 addEventListener('pointerdown',e=>{if(!bOpen||isUI(e.target))return;e.stopPropagation();closeBand();},true);
@@ -190,6 +193,7 @@ const cq=new THREE.Quaternion(),cp=new V(),hq=new THREE.Quaternion(),hp=new V();
   if(SC.u>0){gb.style.width=(SC.breath*100)+'%';gw.classList.toggle('low',SC.breath<.25||SC.gasp>0);ammoDots(sam);}};}
 // ---------- 毎フレーム ----------
 const pu=PAD.update;PAD.update=(dt,c,t)=>{const rdt=dt/(window.__ts||1);
+ if(latch&&(!(window.COV&&COV.on||window.CW&&CW.on)||(window.CA&&CA.on)||ACT.on))latch=null;if(latch&&!F){PAD.sx=latch.sx;PAD.sy=latch.sy;PAD.m=latch.m;}/* 壁の端でのぞいたまま */
  if(SC.on||bOpen||(fk&&fk.self&&performance.now()-fk.t<FLK())){PAD.sx=PAD.sy=PAD.m=0;SR=0;}/* スコープ・帯の間、自分の上から始めた指（フリックか決まるまで）は歩かない */
  pu(dt,c,t);
  window.__ts+=(tsT-window.__ts)*Math.min(1,rdt*10);if(bOpen){if(!bdrag)off+=(Math.round(off)-off)*Math.min(1,rdt*14);layout();}
@@ -206,5 +210,5 @@ const pu=PAD.update;PAD.update=(dt,c,t)=>{const rdt=dt/(window.__ts||1);
  pushTick(rdt);glowTick(rdt);};
 setTimeout(()=>{equip('');},200);
 TH.dbg={get wk(){return WK},get ammo(){return ammo[WK]},get scope(){return SC.on},get u(){return SC.u},get breath(){return SC.breath},get calm(){return SC.calm},get reloading(){return reloading},get band(){return bOpen},get ts(){return window.__ts},
- retXY,self:()=>sp(B.chest.getWorldPosition(new V())),scr:i=>sp(TPS.enemies[i].ch.getWorldPosition(new V())),doorPts:i=>doorPts(TPS.doors[i]).map(p=>sp(p)),get cam(){return camera},equip,sway,glowN:()=>glow.size};
+ retXY,self:()=>sp(B.chest.getWorldPosition(new V())),scr:i=>sp(TPS.enemies[i].ch.getWorldPosition(new V())),doorPts:i=>doorPts(TPS.doors[i]).map(p=>sp(p)),get cam(){return camera},get latch(){return !!latch},equip,sway,glowN:()=>glow.size};
 },0);
