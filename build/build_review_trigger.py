@@ -736,6 +736,8 @@ for a1,b1 in [
  if(!camera.parent)scene.add(camera);
  let skin=null;B.handR.traverse(o=>{if(!skin&&o.isMesh&&o.material)skin=o.material;});
  const hand=(g,p,sc,r)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.028,18,14),skin);m.position.set(...p);m.scale.set(...sc);if(r)m.rotation.set(...r);g.add(m);return m;};
+ const suitM=new THREE.MeshStandardMaterial({color:0x111216,roughness:.8});
+ const sleeve=(g,p,dir,len)=>{const d=new V(...dir).normalize();const m=new THREE.Mesh(new THREE.CylinderGeometry(.03,.034,len,14),suitM);m.position.set(...p).addScaledVector(d,len/2+.012);m.quaternion.setFromUnitVectors(new V(0,1,0),d);g.add(m);};
  const bx=(g,w,h,d,mat,p)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(...p);g.add(m);return m;};
  const steelM=new THREE.MeshStandardMaterial({color:0x2e3034,metalness:.9,roughness:.32}),blackM=new THREE.MeshStandardMaterial({color:0x17181b,roughness:.6,metalness:.3}),whiteM=new THREE.MeshBasicMaterial({color:0xf2f2f2});
  const glassM=new THREE.MeshPhysicalMaterial({color:0x9fd0ff,transparent:true,opacity:.14,roughness:.05,metalness:0,clearcoat:1,depthWrite:false});
@@ -745,14 +747,14 @@ for a1,b1 in [
  bx(vh,.0065,.009,.007,steelM,[.0062,.0475,-.012]);bx(vh,.0065,.009,.007,steelM,[-.0062,.0475,-.012]);
  for(const x of[.0062,-.0062]){const d=new THREE.Mesh(new THREE.CircleGeometry(.0011,10),whiteM);d.position.set(x,.0495,-.0157);d.rotation.y=Math.PI;vh.add(d);}
  {const d=new THREE.Mesh(new THREE.CircleGeometry(.0011,10),whiteM);d.position.set(0,.0495,.1536);d.rotation.y=Math.PI;vh.add(d);}
- hand(vh,[-.015,-.055,-.006],[.62,.95,.75],[.22,0,0]);hand(vh,[.016,-.062,.004],[.6,.85,.75],[.22,0,0]);
+ hand(vh,[-.015,-.055,-.006],[.62,.95,.75],[.22,0,0]);hand(vh,[.016,-.062,.004],[.6,.85,.75],[.22,0,0]);sleeve(vh,[-.02,-.07,-.02],[-.25,-.7,-1],.5);sleeve(vh,[.02,-.075,-.01],[.3,-.7,-1],.5);vh.rotation.x=.035;/* 少し前に傾けて上の面を見せる */
  VH.userData.base=[0,-.0515,-.52];
  // 小銃: スコープを外して、四角いドットサイト（台座・枠・ガラス）を載せる。右手で握り、左手で前を支える
  const VR=new THREE.Group(),vr=mkVM(RF,c=>c.position.y>.04&&c.position.z>.25&&c.position.z<.45);vr.rotation.y=Math.PI;VR.add(vr);
- bx(vr,.03,.012,.034,blackM,[0,.047,.32]);bx(vr,.05,.007,.034,blackM,[0,.0985,.32]);bx(vr,.05,.007,.034,blackM,[0,.0525,.32]);bx(vr,.007,.053,.034,blackM,[.0215,.0755,.32]);bx(vr,.007,.053,.034,blackM,[-.0215,.0755,.32]);
- {const gl=new THREE.Mesh(new THREE.PlaneGeometry(.036,.039),glassM);gl.position.set(0,.0755,.32);vr.add(gl);}
- hand(vr,[-.01,-.075,.215],[.7,1,.8],[.35,0,0]);hand(vr,[.012,-.03,.6],[.85,.65,1]);
- VR.userData.base=[0,-.0755,-.08];
+ bx(vr,.03,.034,.034,blackM,[0,.058,.32]);bx(vr,.05,.007,.034,blackM,[0,.121,.32]);bx(vr,.05,.007,.034,blackM,[0,.075,.32]);bx(vr,.007,.053,.034,blackM,[.0215,.098,.32]);bx(vr,.007,.053,.034,blackM,[-.0215,.098,.32]);
+ {const gl=new THREE.Mesh(new THREE.PlaneGeometry(.036,.039),glassM);gl.position.set(0,.098,.32);vr.add(gl);}
+ hand(vr,[-.01,-.075,.215],[.7,1,.8],[.35,0,0]);hand(vr,[.012,-.03,.6],[.85,.65,1]);sleeve(vr,[-.015,-.09,.2],[-.35,-.8,-.6],.45);sleeve(vr,[.02,-.045,.58],[.35,-.55,-1],.6);
+ VR.userData.base=[0,-.098,-.08];
  [VH,VR].forEach(v=>{v.visible=false;camera.add(v);});
  const vmUpd=()=>{const v=WK==='hg'?VH:WK==='rf'?VR:null;VH.visible=VR.visible=false;if(!v||SC.u<=.01)return;v.visible=true;const e=ssm(SC.u),b=v.userData.base;
   v.position.set(b[0],b[1]-(1-e)*.16,b[2]-(1-e)*.04);v.rotation.set(-(1-e)*.35,0,0);camera.near=SC.u>.05?.02:.05;camera.updateProjectionMatrix();};
