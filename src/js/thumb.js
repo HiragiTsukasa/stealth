@@ -291,7 +291,7 @@ const vmPlace=rdt=>{kick=Math.max(0,kick-rdt*(window.__boltSpd??1)*7);hideOrig()
 // ---------- 毎フレーム ----------
 const pu=PAD.update;PAD.update=(dt,c,t)=>{const rdt=dt/(window.__ts||1);
  if(latch&&(!(window.COV&&COV.on||window.CW&&CW.on)||(window.CA&&CA.on)||ACT.on))latch=null;if(latch&&!F){PAD.sx=latch.sx;PAD.sy=latch.sy;PAD.m=latch.m;}/* 壁の端でのぞいたまま */
- if(SC.on||bOpen||(fk&&fk.self&&performance.now()-fk.t<FLK())){PAD.sx=PAD.sy=PAD.m=0;SR=0;}/* スコープ・帯の間、自分の上から始めた指（フリックか決まるまで）は歩かない */
+ if(SC.on||bOpen||(fk&&fk.self&&!latch&&performance.now()-fk.t<FLK())){PAD.sx=PAD.sy=PAD.m=0;SR=0;}/* スコープ・帯の間、自分の上から始めた指（フリックか決まるまで）は歩かない。壁の端でのぞいたまま（latch）のときは のぞきを続ける（のぞくと敵がキャラのすぐ横に映るので、敵をタップする指がここに入り のぞきが戻ってカメラが 0.5m 動いていた。2026-11-30） */
  pu(dt,c,t);
  window.__ts+=(tsT-window.__ts)*Math.min(1,rdt*10);if(bOpen){if(!bdrag)off+=(Math.round(off)-off)*Math.min(1,rdt*14);layout();}
  if(!PAD.wp&&WK&&!ACT.on&&!reloading)WK='';/* 担ぐと武器を下ろす（素手に） */
