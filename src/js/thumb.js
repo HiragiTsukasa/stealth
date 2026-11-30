@@ -18,7 +18,6 @@ const V=THREE.Vector3,D=__ACTdbg,ssm=x=>{x=Math.min(1,Math.max(0,x));return x*x*
  #fst{position:fixed;z-index:20;left:0;top:0;width:110px;height:110px;margin:-55px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.06);opacity:0;transition:opacity .15s;pointer-events:none}
  #fst.on{opacity:1}#fst i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:rgba(255,255,255,.28);border:2px solid rgba(255,255,255,.6)}
  #ret{position:fixed;z-index:14;left:0;top:0;pointer-events:none;opacity:0;transition:opacity .15s}
- #ret .c{position:absolute;border:2px solid rgba(255,255,255,.95);border-radius:50%;box-shadow:0 0 3px #000,inset 0 0 3px #000;transform:translate(-50%,-50%)}
  #ret .d{position:absolute;width:6px;height:6px;border-radius:50%;background:#ff4d4d;transform:translate(-50%,-50%);box-shadow:0 0 2px #000}
  .am{position:absolute;display:flex;gap:3px;transform:translateX(-50%)}.am i{width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 0 2px #000}.am i.e{background:rgba(255,255,255,.2)}
  #scp{position:fixed;inset:0;z-index:15;pointer-events:none;opacity:0}
@@ -66,9 +65,9 @@ const lower=()=>{clearTimeout(lowT0);if(aimed()){PAD.md='low';PAD.firing=false;_
 const lowerIn=s=>{clearTimeout(lowT0);lowT0=setTimeout(()=>{if(!PAD.firing&&!SC.on&&!(window.CA&&CA.on))lower();},s*1000);};/* 壁の端で構えている（角で構える）間は自動で下げない（2026-11-30 Shuji「壁際で銃構えても自動解除される」）。やめるのは指で倒して動かす */
 const shot=()=>{if(!PAD.wp||!aimed())return;PAD.firing=false;PAD.startFire();padRefresh();setTimeout(()=>{PAD.stopFire();padRefresh();},250);};
 let mvK=0;const postK=()=>PAD.sst==='prone'?.28:PAD.sst==='crouch'?.55:1;const swayK=()=>postK()*(1+.35*mvK);
-const errDeg=()=>{const o=W[WK];if(!o||!o.mag)return 3;return(o.e1+(o.e0-o.e1)*Math.exp(-(AA.t||0)/.25))*swayK();};
+const errDeg=()=>{const o=W[WK];if(!o||!o.mag)return 3;return o.e1*swayK();};/* 構え続けると誤差が縮む演出はやめた（2026-11-30 Shuji「とりあえずリング、収束演出を削除」）。はじめから一番小さい誤差 */
 // レティクル（誤差の円＋赤い点＋残りの弾）
-const ret=document.createElement('div');ret.id='ret';ret.innerHTML='<div class="c"></div><div class="d"></div><div class="am"></div>';document.body.appendChild(ret);const rc=ret.querySelector('.c'),rd=ret.querySelector('.d'),ram=ret.querySelector('.am');
+const ret=document.createElement('div');ret.id='ret';ret.innerHTML='<div class="d"></div><div class="am"></div>';document.body.appendChild(ret);/* 照準の輪はやめた（2026-11-30 Shuji「とりあえずリング、収束演出を削除。レティクルのみ」）。赤い点だけ */const rd=ret.querySelector('.d'),ram=ret.querySelector('.am');
 const ammoDots=el=>{const o=W[WK];if(!o||!o.mag)return;const n=o.mag,a=ammo[WK];let h='';if(n<=10){for(let i=0;i<n;i++)h+=`<i class="${i<a?'':'e'}"></i>`;}else{const f=Math.round(a/n*10);for(let i=0;i<10;i++)h+=`<i class="${i<f?'':'e'}"></i>`;}if(el.__h!==h){el.innerHTML=h;el.__h=h;}};
 const retXY=()=>AA.lock?sp(AA.lock.ch.localToWorld(new V(0,.08,0))):null;
 // のぞく: 狙撃銃はスコープ、拳銃・小銃は手に持っている銃の照準器（2026-11-30。SPEC.md 7-12 の 18）
@@ -204,8 +203,8 @@ let caPrev=false;const lastP=new V(),lastQ=new THREE.Quaternion();let lastOK=fal
   SC.u=Math.max(0,Math.min(1,SC.u+(SC.on?1:-1)*rdt/.35));const w=ssm(SC.u);scp.dataset.w=WK;scp.style.opacity=ssm((SC.u-.75)/.25);root.visible=true;/* 拳銃・小銃は体を隠さない（手に持っている銃と腕がそのまま見える） */fst.style.visibility=SC.u>.05?'hidden':'';
   if(w>0){if(!camera.__f0)camera.__f0=camera.fov;const f0=camera.fov;const d=dirNow();const o=vmEye()||eye().addScaledVector(new V(d.x,0,d.z).normalize(),.25);/* 拳銃・小銃は 手に持っている銃の照準の真後ろへ */
    const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(o,o.clone().add(d),new V(0,1,0)));camera.position.lerp(o,w);camera.quaternion.slerp(q,w);camera.fov=f0+((ADSF[WK]||7)-f0)*w;camera.updateProjectionMatrix();}
-  const show=aimed()&&AA.lock&&SC.u<.05&&!reloading&&!ACT.on;ret.style.opacity=show?1:0;if(show){const r=retXY();if(r){const pxr=innerHeight/2/Math.tan(camera.fov*Math.PI/360);const dist=eye().distanceTo(AA.lock.ch.getWorldPosition(new V()));
-    const rad=Math.max(7,Math.tan(errDeg()*Math.PI/180)*pxr*(15/Math.max(3,dist)));Object.assign(rc.style,{left:r[0]+'px',top:r[1]+'px',width:2*rad+'px',height:2*rad+'px'});Object.assign(rd.style,{left:r[0]+'px',top:r[1]+'px'});Object.assign(ram.style,{left:r[0]+'px',top:(r[1]+rad+8)+'px'});ammoDots(ram);}}
+  const show=aimed()&&AA.lock&&SC.u<.05&&!reloading&&!ACT.on;ret.style.opacity=show?1:0;if(show){const r=retXY();if(r){
+    const rad=7;/* 弾数の点は 赤い点の少し下 */Object.assign(rd.style,{left:r[0]+'px',top:r[1]+'px'});Object.assign(ram.style,{left:r[0]+'px',top:(r[1]+rad+8)+'px'});ammoDots(ram);}}
   if(SC.u>0){gb.style.width=(SC.breath*100)+'%';gw.classList.toggle('low',SC.breath<.25||SC.gasp>0);ammoDots(sam);}};}
 // ---------- 手に持っている銃にのぞく（2026-11-30 Shuji「画面の遷移、下から出てくるのはやめて欲しい。できれば今手に持ってるのにシームレスに繋げて欲しい。つまり別シーンで分けないで欲しい」） ----------
 // 手に持っている銃（拳銃 HG・小銃 RF）の見た目を ads_vm.js の銃（照準器付き）にする。のぞくときは カメラがその銃の照準の真後ろ（目の位置）へ寄る

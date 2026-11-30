@@ -17,7 +17,7 @@
   if(ok&&t1>.02&&t0<.98)return true;}return false;};
  const AA=window.AA={lock:null,t:0,base:0,lastShot:0};
  const RANGE={rf:20,hg:12},E0={rf:3,hg:5},EMIN={rf:.5,hg:1.5};
- const err=()=>{const k=PAD.sst==='crouch'?.7:1,w=PAD.wp||'rf';return(EMIN[w]+(E0[w]-EMIN[w])*Math.exp(-AA.t/.25))*k;};// 度
+ const err=()=>{const k=PAD.sst==='crouch'?.7:1,w=PAD.wp||'rf';return EMIN[w]*k;};// 度（構え続けると縮む演出はやめた。2026-11-30 Shuji「とりあえずリング、収束演出を削除」）
  const aimedNow=()=>!!PAD.wp&&(PAD.md!=='low'||PAD.firing)&&(CA.on?PAD.band==='caim':!COV.on&&!CW.on)&&!(window.ACT&&ACT.busy());
  const muz=()=>{const G=PAD.wp&&GUN[PAD.wp];if(G&&G.g.visible){G.g.updateMatrixWorld(true);return[G.g.localToWorld(new V(...G.muz)),G.g.localToWorld(new V(G.muz[0],G.muz[1],G.muz[2]-.3))];}return null;};
  const eye=()=>{const m=aimedNow()&&muz();return m?m[0]:new V(TPS.pos.x,PAD.sst==='crouch'?.75:1.05,TPS.pos.z);};

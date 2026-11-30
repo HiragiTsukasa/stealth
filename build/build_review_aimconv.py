@@ -10,6 +10,9 @@
 # 見本: 開けた所で 敵をタップして構える → 3 秒 → 銃を下げる をくり返す（自分で操作してもよい）。「壁の近く」: いつもの壁の手前へ（壁の端で角で構えるのを自分で試す）
 # build_pp.py のあとに実行する
 s=open('dist/posture-proto.html').read()
+if 'Math.exp(-AA.t/.25)' not in s:
+    # 2026-11-30 Shuji「とりあえずリング、収束演出を削除。レティクルのみ」でゲームから輪と縮む演出を外したので、このページは作り直さない（dist/review-aimconv.html は決める前のもの）
+    print('skip: 照準の輪は外し済み');raise SystemExit
 def rep(a,b):
     global s
     assert s.count(a)==1,a[:50];s=s.replace(a,b)
