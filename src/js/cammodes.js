@@ -17,7 +17,7 @@ window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back
      for(const b of TPS.boxes){if(b.h<.2)continue;let t0=0,t1=1,ok=true;for(const[a0,a1,oa,da]of[[b.x0,b.x1,o.x,d.x],[0,b.h,o.y,d.y],[b.z0,b.z1,o.z,d.z]]){
       if(Math.abs(da)<1e-9){if(oa<a0||oa>a1){ok=false;break;}continue;}let u0=(a0-oa)/da,u1=(a1-oa)/da;if(u0>u1)[u0,u1]=[u1,u0];t0=Math.max(t0,u0);t1=Math.min(t1,u1);if(t0>t1){ok=false;break;}}
       if(ok&&t0>0&&t0<f)f=t0;}}return f;};
- const PEEKCAM=window.PEEKCAM={e:1.0,n:2.6,y:1.3,le:-.4,ln:-3,ly:.6};window.__camC=C;window.camRig=(dt)=>{const m=MODES[CAMMODE];const P=window.ACT&&ACT.camP?ACT.camP(dt):TPS.pos;/* 行動の終わりに世界の位置を移すとき、カメラは飛ばずになめらかに追う（actions.js） */const aiming=PAD.wp&&(PAD.md==='aim'||PAD.firing)&&curM==='pad'&&PAD.band!=='caturn';/* 角へ出る・戻る途中は銃を下げているので、構えのカメラにしない */const a=(aiming&&m.aim)?{...m,...m.aim}:m;
+ const PEEKCAM=window.PEEKCAM={e:1.0,n:2.6,y:1.3,le:-.4,ln:-3,ly:.6};window.__camC=C;window.camRig=(dt)=>{const m=MODES[CAMMODE];const P=window.ACT&&ACT.camP?ACT.camP(dt):TPS.pos;/* 行動の終わりに世界の位置を移すとき、カメラは飛ばずになめらかに追う（actions.js） */const aiming=PAD.wp&&(PAD.md==='aim'||PAD.firing)&&curM==='pad'&&(PAD.band!=='caturn'||!!(window.CA&&CA.on&&!CA.ret&&CA.yaw0!=null));/* 角へ戻る途中は銃を下げているので構えのカメラにしない。角へ出る途中は 構えのカメラ（置き場所は 角で構える向き CAI）へまっすぐ移す（2026-11-30: ふだんのカメラのままだと 体の向きの真後ろへ回り込もうとして キャラのまわりを最大 3m 回ってから 構えのカメラへ戻っていた。tests/wall_weapons.py で見つけた） */const a=(aiming&&m.aim)?{...m,...m.aim}:m;
   const ty=(PAD.sst==='prone'?.22:PAD.sst==='crouch'?.44:.64)+((aiming&&m.aim?m.aim.tyA:0)||0)+(m.tyAdd||0)*(PAD.sst==='prone'?.4:1);const k=1-Math.exp(-dt*6);
   C.ty+=(ty-C.ty)*k;C.dist+=(a.dist-C.dist)*k;C.side+=((a.side||0)-C.side)*k;C.up+=((a.up||0)+(PAD.sst==='prone'?.55:PAD.sst==='crouch'?.12:0)-C.up)*k;{const af=aiming&&(AIMCAM[AIMCAMSEL]||{}).fov;C.fov+=((af||a.fov)-C.fov)*k;}/* 構えの視野は案ごと（AIMCAM の fov） */C.elev+=((a.elev??.25)-C.elev)*k;
   const H=window.HEADING||0;C.manual=Math.max(0,C.manual-dt);const yaw0=C.yaw;
@@ -52,29 +52,39 @@ window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back
    // 構えてから 0.15〜0.5 秒は「狙うつもりの向き」（左右は体の向き、上下は吸い付いた敵の胸へ、いなければ水平）から銃口の向きへなめらかに移す。下げ始めたら狙うつもりの向きへ戻す
    // 敵に照準を合わせて構えている間（角で構えるときを除く）は、ずっと「自分から敵への向き」でカメラを置く（2026-11-30 Shuji「レティクルが中央に収束している時のカメラが荒ぶってる」）。
    //   銃の向きを使うと、構え始めに下げていた銃が持ち上がる途中で横を向くのにつられて、カメラが横へ 40cm 大回りしてから戻っていた
-   C.ar=aiming?(C.ar||0)+dt:0;{const LK=window.AA&&AA.lock&&aiming&&!(window.CA&&CA.on);const w=LK?0:C.ar<.15?0:C.ar>.5?1:(u=>u*u*(3-2*u))((C.ar-.15)/.35);if(w<1){const hy=Math.hypot(dir.x,dir.z);let yw=hy>.5?Math.atan2(dir.x,dir.z):(window.HEADING||0);
+   // 角で構える間（角へ出る caturn・構える caim）は「角で構える向き」（CA.yaw0+CA.off）でカメラを置く（2026-11-30 壁際の決まった確かめ tests/wall_weapons.py で見つけた）。
+   //   銃の向きを使うと、角へ出る途中の 銃を壁と反対の前下へ向けたローレディにつられて、カメラが壁の外へ最大 3m 回り込んでから戻っていた
+   const CAI=!!(window.CA&&CA.on&&aiming&&CA.yaw0!=null);
+   C.ar=aiming?(C.ar||0)+dt:0;{const LK=window.AA&&AA.lock&&aiming&&!(window.CA&&CA.on);const w=(LK||CAI)?0:C.ar<.15?0:C.ar>.5?1:(u=>u*u*(3-2*u))((C.ar-.15)/.35);if(w<1){const hy=Math.hypot(dir.x,dir.z);let yw=hy>.5?Math.atan2(dir.x,dir.z):(window.HEADING||0);
     if(LK){const tp=AA.lock.ch.localToWorld(new THREE.Vector3(0,.08,0));yw=Math.atan2(tp.x-mz.x,tp.z-mz.z);}
+    if(CAI){yw=CA.yaw0+(CA.off||0);if(window.AA&&AA.lock){const tp=AA.lock.ch.localToWorld(new THREE.Vector3(0,.08,0));yw=Math.atan2(tp.x-P.x,tp.z-P.z);}}/* 敵に照準を合わせているときは 角へ出る途中から 敵の方向で置く（構え終わってから敵の方へ回ると、カメラが 2 回動いた） */
     let pt=0;const L=window.AA&&AA.lock;if(L&&aiming){const tp=L.ch.localToWorld(new THREE.Vector3(0,.08,0));pt=Math.atan2(tp.y-mz.y,Math.hypot(tp.x-mz.x,tp.z-mz.z));}else if(!aiming&&C.ip!=null)pt=C.ip;
     const it=new THREE.Vector3(Math.sin(yw)*Math.cos(pt),Math.sin(pt),Math.cos(yw)*Math.cos(pt));dir.multiplyScalar(w).addScaledVector(it,1-w).normalize();}
     if(aiming)C.ip=Math.asin(Math.max(-1,Math.min(1,dir.y)));}
-   const AIMD=15;const ap=mz.clone().addScaledVector(dir,AIMD);
+   // 角で構える間は 高さの基準を銃口ではなく 胸の少し上に（角へ出る途中は銃を下げているので、銃口の高さだとカメラが床近くまで下がってから上がっていた）
+   const mzC=CAI?new THREE.Vector3(mz.x,B.chest.getWorldPosition(new THREE.Vector3()).y+.16,mz.z):mz;
+   const AIMD=15;const ap=mzC.clone().addScaledVector(dir,AIMD);
    const rt=new THREE.Vector3().crossVectors(dir,new THREE.Vector3(0,1,0)).normalize();
    // 構えのカメラの位置（案は AIMCAM、選んでいるのは AIMCAMSEL）。角で構えて逆側（壁が右）のときは左肩越し
    // 後ろが壁などでふさがるときは、体の方へまっすぐ寄せる前に、ほかの位置（少し上・中寄り → 頭の真上寄り → 近め高め → 反対の肩）を順に試し、
    // 「さえぎられない」かつ「レティクルのまわり（狙う先の 6° 以内）に体がかぶらない」最初の位置を使う（以前はまっすぐ寄せて、カメラが体の中に入り画面が体で埋まった）
-   const ac=AIMCAM[AIMCAMSEL]||AIMCAM.A,sg=(window.CA&&CA.on&&!CA.nat)?-1:1;const O=new THREE.Vector3(P.x,mz.y,P.z);
+   const ac=AIMCAM[AIMCAMSEL]||AIMCAM.A,sg=(window.CA&&CA.on&&!CA.nat)?-1:1;const O=new THREE.Vector3(P.x,mzC.y,P.z);
    const sph=[['head',.17],['neck',.1],['chest',.21],['pelvis',.19]].map(([n,r])=>[B[n].getWorldPosition(new THREE.Vector3()),r]);
    const clear=pp=>{const d=ap.clone().sub(pp).normalize();for(const[c,r]of sph){const v=c.clone().sub(pp);const t=v.dot(d);if(t<=.05)return false;const perp=v.clone().addScaledVector(d,-t).length();if(Math.atan2(perp,t)<Math.atan2(r,t)+6*Math.PI/180)return false;}return true;};
    const at=c=>O.clone().addScaledVector(dir,-c[0]).addScaledVector(rt,c[1]*sg).add(new THREE.Vector3(0,c[2],0));
    const cands=[[ac.back,ac.side,ac.up],[ac.back,ac.side*.5,ac.up+.2],[ac.back,.05,ac.up+.45],[ac.back*.8,.05,ac.up+.65],[ac.back,-Math.max(.25,ac.side),ac.up+.1]];
-   let pick=null,best=null,bestF=-1;for(const c of cands){for(let ex=0;ex<=.4;ex+=.1){const cc=[c[0],c[1]+(c[1]>=0?ex:-ex),c[2]];const pp=at(cc),f=camOccF(pp,P,mz.y-.15);if(f>=1&&clear(pp)){pick=cc;break;}if(f>bestF){bestF=f;best=cc;}}if(pick)break;}
+   // 一度選んだ置き場所は、さえぎられず 体のかぶりも少しの余裕（6° → 3°）で大丈夫な間は使い続ける（2026-11-30: 構えて腕や頭が少し動くと判定が境目で入れ替わり、
+   //   構え終わってからカメラが 0.85m 動いていた。tests/wall_weapons.py で見つけた）
+   const clearL=pp=>{const d=ap.clone().sub(pp).normalize();for(const[c,r]of sph){const v=c.clone().sub(pp);const t=v.dot(d);if(t<=.05)return false;const perp=v.clone().addScaledVector(d,-t).length();if(Math.atan2(perp,t)<Math.atan2(r,t)+3*Math.PI/180)return false;}return true;};
+   let pick=null,best=null,bestF=-1;if(C.lastPick){const pp=at(C.lastPick);if(camOccF(pp,P,mz.y-.15)>=1&&clearL(pp))pick=C.lastPick;}
+   if(!pick)for(const c of cands){for(let ex=0;ex<=.4;ex+=.1){const cc=[c[0],c[1]+(c[1]>=0?ex:-ex),c[2]];const pp=at(cc),f=camOccF(pp,P,mz.y-.15);if(f>=1&&clear(pp)){pick=cc;break;}if(f>bestF){bestF=f;best=cc;}}if(pick)break;}
    // どこもふさがるときは一番ましな位置で、体から 0.9m より近づけない
-   let pull=1;if(!pick){pick=best;const L=at(pick).distanceTo(O);pull=Math.max(Math.min(1,.9/L),bestF-.1/L);}
+   C.lastPick=pick;let pull=1;if(!pick){pick=best;const L=at(pick).distanceTo(O);pull=Math.max(Math.min(1,.9/L),bestF-.1/L);}
    // 位置の切り替えはばねでなめらかに
    {const w=7;C.acv=C.acv||[0,0,0,0];C.acc=C.acc||[ac.back,ac.side,ac.up,1];const tg=[pick[0],pick[1],pick[2],pull];for(let k=0;k<4;k++){const a=w*w*(tg[k]-C.acc[k])-2*w*C.acv[k];C.acv[k]+=a*dt;C.acc[k]+=C.acv[k]*dt;}}
    const apos=at(C.acc).sub(O).multiplyScalar(Math.min(1,Math.max(.2,C.acc[3]))).add(O);
    if(!C.ap){C.ap=apos.clone();C.al=ap.clone();}{const kc=1-Math.exp(-dt*(PAD.firing?6:14));/* 撃っている間は反動でカメラが跳ねないよう、追従をゆるめる */C.ap.lerp(apos,kc);C.al.lerp(ap,kc);}
-   pos=pos.clone().lerp(C.ap,C.aw);look=tgt.clone().lerp(C.al,C.aw);}else{C.ap=null;}
+   pos=pos.clone().lerp(C.ap,C.aw);look=tgt.clone().lerp(C.al,C.aw);}else{C.ap=null;C.lastPick=null;}
   // wall cover: camera slides to a view along the wall from behind the shoulder, swinging round the corner when peeking
   // 立ちの張り付き / しゃがみ壁際 のどちらでも同じカメラワーク（しゃがみは高さだけ低く）
   // 張り付き中は自由視点。壁の端でも画角は切り替えず、のぞいている間だけ角の向こうへ回り込む（決定 2026-11-28 案B。以前は端で壁の延長線上の画角に固定し、のぞいて離すとそこへ戻って壁ぎわに張り付いた）

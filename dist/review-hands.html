@@ -153,9 +153,17 @@ const makeVM=(THREE,skin,suitM)=>{
   side(G4,[[.258,yb-.045],[.312,yb-.045],[.312,yb-.05],[.258,yb-.05]],-.003,.003,M.slide);side(G4,[[.306,yb-.038],[.311,yb-.038],[.311,yb-.05],[.306,yb-.05]],-.003,.003,M.slide);/* 引き金の囲い */
   side(G4,[[.281,yb-.038],[.286,yb-.038],[.281,yb-.044],[.275,yb-.043]],-.0015,.0015,M.edge);/* 引き金 */
   side(G4,[[.222,yb-.036],[.262,yb-.036],[.256,yb-.06],[.247,yb-.122],[.22,yb-.13],[.209,yb-.12],[.215,yb-.06]],-.0125,.0125,M.frame,.002);/* A2 の握り */
-  // 弾倉（30 発。下へ行くほど前へ反る）と底板
-  side(G4,[[.318,yb-.066],[.379,yb-.066],[.389,yb-.12],[.407,yb-.188],[.372,yb-.197],[.357,yb-.13],[.318,yb-.072]],-.011,.011,M.frame,.0015);
-  side(G4,[[.37,yb-.195],[.41,yb-.186],[.412,yb-.194],[.372,yb-.204]],-.012,.012,M.sight);
+  // 弾倉（STANAG 30 発のアルミ製を模す: 厚み 22.6mm・前後 62mm。上 5cm はまっすぐ、その下は前へ反って底で約 22°）。左右に 3 本ずつ縦の補強の筋、底板は少し大きく前に出っ張り
+  {const MG=std(0x2c2e33,.35,.5,0x0d0e10);const N=14,Ls=.165,W2=.031,P0=[.3485,yb-.05],C=[],Fr=[],Bk=[];let z=P0[0],y=P0[1];
+   const ang=t=>t<.05?0:Math.min(1,(t-.05)/.115)*.38;
+   for(let i=0;i<=N;i++){const t=i/N*Ls;if(i){const a=ang(t),ds=Ls/N;z+=Math.sin(a)*ds;y-=Math.cos(a)*ds;}const a=ang(t),nz=Math.cos(a),ny=Math.sin(a);C.push([z,y,a]);Fr.push([z+nz*W2,y+ny*W2]);Bk.push([z-nz*W2,y-ny*W2]);}
+   side(G4,[...Fr,...Bk.reverse()],-.0113,.0113,MG,.0012);
+   // 縦の補強の筋（反りに沿って 左右 3 本ずつ）
+   {const S=C.slice(2);for(const o of[-.018,0,.018]){const on=(p,u)=>[p[0]+Math.cos(p[2])*u,p[1]+Math.sin(p[2])*u];const pts=[...S.map(p=>on(p,o+.002)),...S.slice().reverse().map(p=>on(p,o-.002))];side(G4,pts,.0108,.0122,MG,.0003);side(G4,pts,-.0122,-.0108,MG,.0003);}}
+   // 底板
+   {const[ze,ye,ae]=C[N];const nz=Math.cos(ae),ny=Math.sin(ae),dz=Math.sin(ae),dy=-Math.cos(ae);const q=(u,v)=>[ze+nz*u+dz*v,ye+ny*u+dy*v];
+    side(G4,[q(-W2-.003,-.002),q(W2+.009,-.002),q(W2+.009,.006),q(W2+.004,.01),q(-W2-.003,.01)],-.0128,.0128,M.sight,.0012);}
+  }
   // 銃床（伸び縮みするもの。縮めた位置）と付け根の筒、肩当て
   cylZ(G4,.0145,.03,.205,M.rail,yb+.002);
   side(G4,[[0,yb+.03],[.095,yb+.024],[.1,yb+.012],[.07,yb-.035],[.004,yb-.1],[0,yb-.1]],-.0185,.0185,M.frame,.002);
@@ -240,7 +248,7 @@ const makeVM=(THREE,skin,suitM)=>{
   L.push(['c',[-.033,-.108,-.43],tip([-.07,-.165,-.35],[-.4,-.6,1],.01),.021,.021]);
   const R=[['e',[.012,-.16,-.165],[.02,.034,.04],[.4,0,0]],['c',[.022,-.18,-.148],tip([.03,-.19,-.13],[.4,-.7,1],.01),.02,.021]];
   RN.push(mkHand(L,.007,[-.1,-.2,-.56],[.045,-.03,-.33],.0019),mkHand(R,.007,[-.03,-.215,-.215],[.06,-.11,-.1],.0022));
-  RN[0].position.set(0,-.008,.04);/* M4 の前の覆い（RIS の下の面 y -.103、目から 33〜51cm）を握る位置へ */
+  RN[0].position.set(0,-.008,.02);/* M4 の前の覆い（RIS の下の面 y -.103）の 銃口寄り（弾倉から離す）を握る位置へ */
   RN.forEach(m=>VR.add(m));}
  // 手の見せ方: old＝今まで、smooth＝なめらかな素手、glove＝なめらかな革の手袋
  const setHands=md=>{HO.visible=RO.visible=md==='old';[...HN,...RN].forEach(m=>{m.visible=md!=='old';m.material=md==='glove'?gloveM:skin;});};

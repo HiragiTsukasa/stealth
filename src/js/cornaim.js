@@ -38,7 +38,9 @@ function caBand(){const P=TPS.pos;
  const y=CA.yaw0+CA.off;PAD.tgt=PAD.H+wrapA(y-PAD.H);const d=Math.hypot(P.x-CA.pos[0],P.z-CA.pos[1]),dy=Math.abs(wrapA(y-PAD.Y));
  // 角の位置へ向かっている間は銃を下げたまま（着いてから構える）。着いたあとの小さな狙い直しは足を踏まずに体ごと回す（着いたら少し離れても構えたまま）
  // 構えたあとは、狙いを大きく振っても構え直しに戻らない（位置が離れたときだけ）
- CA.appr=CA.appr?(d>.05||dy>.5):d>.12;return CA.appr?'caturn':'caim';}
+ // 構えたあと 銃が壁に入らないよう構える位置を壁の外へずらす（pushE、最大 0.45m）ぶんは、構え直しにしない（構えたまま caPost でなめらかに寄る）。
+ // 以前は ずらしが 0.12m を超えると 銃を下げて角へ出直し、また構えていた（狙撃銃・小銃。2026-11-30 tests/wall_weapons.py で見つけた）
+ CA.appr=CA.appr?(d>.05||dy>.5):d>.12+(CA.pushE||0);return CA.appr?'caturn':'caim';}
 // 張り付き中（壁の端以外）は銃を構えられない。構え・撃つボタンも薄くする
 function caLock(){const lock=(COV.on&&!covEnd())||(CW.on&&!CW.end);if(lock&&PAD.wp&&(PAD.md!=='low'||PAD.firing)){PAD.md='low';PAD.firing=false;}
  for(const q of['#aimB','#fireB']){const b=document.querySelector(q);if(b)b.classList.toggle('walllock',!!(lock&&PAD.wp));}return lock;}
