@@ -2510,6 +2510,9 @@ function proneScope(s,r){const G=GUN.rf;const ext=Math.max(1,.85/PROP.arms);s.ar
 // while blending between two poses that both hold the same gun, blend the gun itself and put the hands back on it
 // (blending joint angles alone lets the hands drift off the gun)
 function gunBlendFix(r,a,b,e){const ty=b.gunType;if(!ty||a.gunType!==ty||!a.gunP||!b.gunP||!a.gunR||!b.gunR)return;
+ // 逆側の角（左肩・鏡写し）とその戻りの間は当て直さない: この関数は「右手=右の握り」の前提なので、
+ // 鏡写しの姿勢に効かせると 1 コマで手が左右入れ替わる（2026-12-01 毎フレーム検査で判明）。手の置き場は持ち替えの演出が受け持つ
+ if((window.CA&&CA.on&&!CA.nat&&PAD.wp==='rf')||(performance.now()-(PAD.swapRet||0)<2200))return;
  const qa=new THREE.Quaternion().setFromEuler(new THREE.Euler(a.gunR[0],a.gunR[1],a.gunR[2]||0,'YXZ')),qb=new THREE.Quaternion().setFromEuler(new THREE.Euler(b.gunR[0],b.gunR[1],b.gunR[2]||0,'YXZ'));
  const q=qa.clone().slerp(qb,e);const P=new V3(...a.gunP).lerp(new V3(...b.gunP),e);const eu=new THREE.Euler().setFromQuaternion(q,'YXZ');r.gunP=[P.x,P.y,P.z];r.gunR=[eu.x,eu.y,eu.z];r.gunType=ty;
  const ext=r.armExt||1;withExt(ext,()=>{const T=gunTargets(r,GUN[ty],q,P);for(const k of['R','L']){if((a['grip'+k]||0)<.9||(b['grip'+k]||0)<.9)continue;/* 両方とも銃を握っているときだけ（壁に添えた手との補間の途中では合わせ直さない） */const pa=a['_pole'+k],pb=b['_pole'+k];if(!pa||!pb)continue;
