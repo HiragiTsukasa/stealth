@@ -321,7 +321,7 @@ function headLookWorld(s,pitchDown=0){const Qp=pelQ(s);const c=s.chq||[0,0,0];co
 // head held steady in the world (vestibular / gaze stabilisation): keeps looking toward the head-lead direction with only a small
 // share of the trunk's yaw / roll leaking through; pitch keeps the pose's own gaze. Not applied while aiming (head is on the sights).
 // 使うかどうか（構え中・壁際・角では使わない。壁際では頭はわざと壁沿いや角の向こうへ向ける）。切り替えは pad.js の重み PAD.hsw でなめらかに
-function headSteadyOn(o){if(o.wp&&o.md!=='low')return false;return!['cov','covm','cwend','cwidle','caim'].includes(o.mv);}
+function headSteadyOn(o){if(o.wp&&o.md!=='low')return false;return!['cov','covm','cwend','cwidle','cwwalk','cwturn','caturn','caim'].includes(o.mv);}/* 2026-12-01 Shuji「しゃがみ時の首が据わってない」: cwwalk/cwturn/caturn が抜けていて、壁際で頭を壁沿いへ向ける姿勢と毎フレーム喧嘩していた */
 function headSteady(s){if(!s.head||!s.neck)return;
  const Qp=pelQ(s);const c=s.chq||[0,0,0];const Qc=new THREE.Quaternion().setFromEuler(new THREE.Euler((s.spine||0)+c[0],c[1],c[2]));
  const Qn=new THREE.Quaternion().setFromEuler(new THREE.Euler(...s.neck));const Qh=new THREE.Quaternion().setFromEuler(new THREE.Euler(...s.head));
