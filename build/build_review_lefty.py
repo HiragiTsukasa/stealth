@@ -50,11 +50,16 @@ rep("pushE:0,pushT:0,dOff:0","pushE:0,pushT:0,pushN:0,dOff:0")
 # ⑤ 案T: 持ち替えのつなぎの間、腕を 1 本ずつ動かす（右腕 0〜45%、左腕 55〜100%。重ねない）
 rep("function padChain(t,L){let r=null;for(const l of L){const b=l.snap?structuredClone(l.snap):padEval(t,l.o);if(!r){r=b;continue;}const e=smooth01(l.bw),a=r;r=blendS(a,b,e);gunBlendFix(r,a,b,e);}return r;}",
     """function padChain(t,L){let r=null;for(const l of L){const b=l.snap?structuredClone(l.snap):padEval(t,l.o);if(!r){r=b;continue;}const e=smooth01(l.bw),a=r;r=blendS(a,b,e);gunBlendFix(r,a,b,e);
- if(window.__armStagger&&window.__lefty&&window.CA&&CA.on&&!CA.nat&&l.o&&l.o.mv==='caturn'&&l.bw<1){window.__stg=(window.__stg||0)+1;
+ if(window.__armStagger&&window.__lefty&&window.CA&&CA.on&&!CA.nat&&l.o&&l.o.mv==='caturn'&&l.bw<1){
   const lp=(u,v,w)=>u.map((x,i)=>x+(v[i]-x)*w);
-  const eR=smooth01(Math.min(1,l.bw/.45)),eL=smooth01(Math.max(0,(l.bw-.55)/.45));/* 右腕 0〜45%、左腕 55〜100%。重ねない */
-  for(const[k,w]of[['armR',eR],['foreR',eR],['handR',eR],['armL',eL],['foreL',eL],['handL',eL]])if(a[k]&&b[k]&&a[k].length===b[k].length)r[k]=lp(a[k],b[k],w);}
+  const eA=smooth01(Math.min(1,l.bw/.45)),eB=smooth01(Math.max(0,(l.bw-.55)/.45));/* 先: 左手＋銃（持ったまま運ぶ）、あと: 右手 */
+  for(const[k,w]of[['armL',eA],['foreL',eA],['handL',eA],['armR',eB],['foreR',eB],['handR',eB]])if(a[k]&&b[k]&&a[k].length===b[k].length)r[k]=lp(a[k],b[k],w);
+  if(a.gunP&&b.gunP&&a.gunR&&b.gunR){r.gunP=lp(a.gunP,b.gunP,eA);const qa=_eQ(a.gunR,'YXZ'),qb=_eQ(b.gunR,'YXZ');r.gunR=_qE(qa.slerp(qb,eA),'YXZ');}}
  }return r;}""")
+# 持ち替えが終わるまで構えを上げない（約 1.7 秒 caturn のまま）
+rep("save,hi:null,appr:true,pyS:null});","save,hi:null,appr:true,pyS:null,swapT0:performance.now()});")
+rep("CA.appr=CA.appr?(d>.05||dy>.5):d>.12+(CA.pushE||0);return CA.appr?'caturn':'caim';",
+    "const swp=window.__armStagger&&window.__lefty&&!CA.nat&&CA.swapT0&&performance.now()-CA.swapT0<1700;CA.appr=swp||(CA.appr?(d>.05||dy>.5):d>.12+(CA.pushE||0));return CA.appr?'caturn':'caim';")
 flow=open('build/review_mirror.js').read()+open('build/review_wallflow.js').read()+open('build/review_bar.js').read()
 ui=r"""
 setTimeout(()=>{
