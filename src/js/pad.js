@@ -65,7 +65,8 @@ function padChain(t,L){let r=null;for(const l of L){const b=l.snap?structuredClo
  // 混ぜた銃の上の点へ 位置だけ IK で付けたままにする（手首の角度は混ぜのまま借りる）。2026-12-01 Shuji「ここの部分、持ち替えながらじゃないの？」
  if(l.bw<1&&r.gunP&&r.gunR){
   const lp=(u,v,w)=>u.map((x,i)=>x+(v[i]-x)*w);
-  const cross=a.gunP&&b.gunP&&a.gunP[0]*b.gunP[0]<-1e-4;
+  const swapNow=(window.CA&&CA.on&&!CA.nat&&PAD.wp==='rf')||(performance.now()-(PAD.swapRet||0)<2200);/* 角の持ち替え中か、その戻りの直後だけ */
+  const cross=swapNow&&a.gunP&&b.gunP&&a.gunP[0]*b.gunP[0]<-1e-4;
   const raise=!cross&&window.CA&&CA.on&&!CA.nat&&l.o&&l.o.mv==='caim'&&l.o.wp==='rf';
   if(cross||raise){
    const eA=smooth01(Math.min(1,l.bw/.45)),eB=smooth01(Math.max(0,(l.bw-.55)/.45));/* 先に運ぶ手 0〜45%、もう片方 55〜100%（重ねない） */

@@ -75,10 +75,10 @@ function carryPose(s,t,o,low){foldChest(s);const key=o.st==='crouch'?((o.mv==='w
 function leftGripTarget(G,q,P){const H=G.R,Hm={c:[-H.c[0],H.c[1],H.c[2]],f:[-H.f[0],H.f[1],H.f[2]],pn:[-H.pn[0],H.pn[1],H.pn[2]]};const{qd,pn}=handQ(q,Hm,true);
  const c=new V3(...Hm.c).multiplyScalar(PROP.gun).applyQuaternion(q).add(P);return{W:c.sub(new V3(0,-.055*PROP.hands,0).applyQuaternion(qd)).addScaledVector(pn,-.022*PROP.hands),qd};}
 // ---------- しゃがみ壁際の銃持ち（決定 2026-11-27）: 壁側の手は素手と同じく壁に添え、銃は反対の手で片手持ち ----------
-// 値は体の向きの水平な枠（腰の位置・腰の向き）で、壁が体の左（右手で持つ）ときのもの。壁が右のときは左右を反対にして左手で持つ
+// 値は体の向きの水平な枠（腰の位置・腰の向き）。銃は壁の左右に関係なく常に右手で持つ（2026-12-01 Shuji「左右に方向転換するたびに武器持ち替えてて変な挙動」で変更。壁が右のときは壁に手を添えない）
 const CWHOLD={hg:{g:[-.1,-.06,.24],d:[0,-.5,.87],up:[0,.87,.5],pole:[-1,-.8,-.2]},// 拳銃: 胸元、銃口は前下
  rf:{g:[-.07,-.07,.3],d:[-.26,-.32,.91],up:[0,.95,.3],pole:[-1,-.8,-.2]}};// ライフル: グリップを持ち、銃口は前下・壁と反対へ少し
-function cwCarry(s,t,o){const side=o.ws||1,free=side>0?'R':'L',m=side>0?1:-1,C=CWHOLD[o.wp],G=GUN[o.wp];foldChest(s);
+function cwCarry(s,t,o){const free='R',m=1,C=CWHOLD[o.wp],G=GUN[o.wp];foldChest(s);
  const sw=Math.sin(t*2.1)*.006,qy=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,s.pry||0,0));
  const dL=new V3(C.d[0]*m,C.d[1],C.d[2]).applyQuaternion(qy),uL=new V3(...C.up).applyQuaternion(qy);const Pw=new V3(C.g[0]*m,C.g[1]+sw,C.g[2]).applyQuaternion(qy).add(pelPos(s));
  // 壁際で向きを変えている途中など体が壁の方を向いていても、銃口は壁の方へ向けない（体の座標は HEADING だけ回っている）。
@@ -89,7 +89,7 @@ function cwCarry(s,t,o){const side=o.ws||1,free=side>0?'R':'L',m=side>0?1:-1,C=C
  let Pg=gunFromGrip(o.wp,q,w2p(s,Pw));const my=muzzleY(s,q,Pg,o.wp);if(my<.04)Pg.add(new V3(0,.04-my,0).applyQuaternion(pelQ(s).invert()));
  setGun(s,o.wp,q,Pg);
  // 持つ手の目標: 右手はいつものグリップの握り。左手で持つときは、グリップの握りを銃の左右で反対にしたもの
- const T=free==='R'?gunTargets(s,G,q,Pg).R:leftGripTarget(G,q,Pg);if(free==='L')s._gmL=1;// 左手でグリップを握っている印（補間で手を合わせ直すときに使う）
+ const T=gunTargets(s,G,q,Pg).R;
  // 肘の向きは決めた向きのまま（床よけの計算は肘の向きが途中で入れ替わることがあり、手が飛ぶ。しゃがみ壁際の高さでは肘は床に届かない）
  // 肘の向きは水平な体の向きの枠で「外・下」に決めてから骨盤の枠へ（骨盤が大きく前に倒れるしゃがみでは、骨盤の枠で決めると向きを変える途中で肘が裏返る）
  const poleL=new V3(C.pole[0]*m,C.pole[1],C.pole[2]).applyQuaternion(qy).applyQuaternion(pelQ(s).invert());

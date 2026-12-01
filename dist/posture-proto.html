@@ -2095,7 +2095,8 @@ function padChain(t,L){let r=null;for(const l of L){const b=l.snap?structuredClo
  // 混ぜた銃の上の点へ 位置だけ IK で付けたままにする（手首の角度は混ぜのまま借りる）。2026-12-01 Shuji「ここの部分、持ち替えながらじゃないの？」
  if(l.bw<1&&r.gunP&&r.gunR){
   const lp=(u,v,w)=>u.map((x,i)=>x+(v[i]-x)*w);
-  const cross=a.gunP&&b.gunP&&a.gunP[0]*b.gunP[0]<-1e-4;
+  const swapNow=(window.CA&&CA.on&&!CA.nat&&PAD.wp==='rf')||(performance.now()-(PAD.swapRet||0)<2200);/* 角の持ち替え中か、その戻りの直後だけ */
+  const cross=swapNow&&a.gunP&&b.gunP&&a.gunP[0]*b.gunP[0]<-1e-4;
   const raise=!cross&&window.CA&&CA.on&&!CA.nat&&l.o&&l.o.mv==='caim'&&l.o.wp==='rf';
   if(cross||raise){
    const eA=smooth01(Math.min(1,l.bw/.45)),eB=smooth01(Math.max(0,(l.bw-.55)/.45));/* 先に運ぶ手 0〜45%、もう片方 55〜100%（重ねない） */
@@ -2278,10 +2279,10 @@ function carryPose(s,t,o,low){foldChest(s);const key=o.st==='crouch'?((o.mv==='w
 function leftGripTarget(G,q,P){const H=G.R,Hm={c:[-H.c[0],H.c[1],H.c[2]],f:[-H.f[0],H.f[1],H.f[2]],pn:[-H.pn[0],H.pn[1],H.pn[2]]};const{qd,pn}=handQ(q,Hm,true);
  const c=new V3(...Hm.c).multiplyScalar(PROP.gun).applyQuaternion(q).add(P);return{W:c.sub(new V3(0,-.055*PROP.hands,0).applyQuaternion(qd)).addScaledVector(pn,-.022*PROP.hands),qd};}
 // ---------- しゃがみ壁際の銃持ち（決定 2026-11-27）: 壁側の手は素手と同じく壁に添え、銃は反対の手で片手持ち ----------
-// 値は体の向きの水平な枠（腰の位置・腰の向き）で、壁が体の左（右手で持つ）ときのもの。壁が右のときは左右を反対にして左手で持つ
+// 値は体の向きの水平な枠（腰の位置・腰の向き）。銃は壁の左右に関係なく常に右手で持つ（2026-12-01 Shuji「左右に方向転換するたびに武器持ち替えてて変な挙動」で変更。壁が右のときは壁に手を添えない）
 const CWHOLD={hg:{g:[-.1,-.06,.24],d:[0,-.5,.87],up:[0,.87,.5],pole:[-1,-.8,-.2]},// 拳銃: 胸元、銃口は前下
  rf:{g:[-.07,-.07,.3],d:[-.26,-.32,.91],up:[0,.95,.3],pole:[-1,-.8,-.2]}};// ライフル: グリップを持ち、銃口は前下・壁と反対へ少し
-function cwCarry(s,t,o){const side=o.ws||1,free=side>0?'R':'L',m=side>0?1:-1,C=CWHOLD[o.wp],G=GUN[o.wp];foldChest(s);
+function cwCarry(s,t,o){const free='R',m=1,C=CWHOLD[o.wp],G=GUN[o.wp];foldChest(s);
  const sw=Math.sin(t*2.1)*.006,qy=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,s.pry||0,0));
  const dL=new V3(C.d[0]*m,C.d[1],C.d[2]).applyQuaternion(qy),uL=new V3(...C.up).applyQuaternion(qy);const Pw=new V3(C.g[0]*m,C.g[1]+sw,C.g[2]).applyQuaternion(qy).add(pelPos(s));
  // 壁際で向きを変えている途中など体が壁の方を向いていても、銃口は壁の方へ向けない（体の座標は HEADING だけ回っている）。
@@ -2292,7 +2293,7 @@ function cwCarry(s,t,o){const side=o.ws||1,free=side>0?'R':'L',m=side>0?1:-1,C=C
  let Pg=gunFromGrip(o.wp,q,w2p(s,Pw));const my=muzzleY(s,q,Pg,o.wp);if(my<.04)Pg.add(new V3(0,.04-my,0).applyQuaternion(pelQ(s).invert()));
  setGun(s,o.wp,q,Pg);
  // 持つ手の目標: 右手はいつものグリップの握り。左手で持つときは、グリップの握りを銃の左右で反対にしたもの
- const T=free==='R'?gunTargets(s,G,q,Pg).R:leftGripTarget(G,q,Pg);if(free==='L')s._gmL=1;// 左手でグリップを握っている印（補間で手を合わせ直すときに使う）
+ const T=gunTargets(s,G,q,Pg).R;
  // 肘の向きは決めた向きのまま（床よけの計算は肘の向きが途中で入れ替わることがあり、手が飛ぶ。しゃがみ壁際の高さでは肘は床に届かない）
  // 肘の向きは水平な体の向きの枠で「外・下」に決めてから骨盤の枠へ（骨盤が大きく前に倒れるしゃがみでは、骨盤の枠で決めると向きを変える途中で肘が裏返る）
  const poleL=new V3(C.pole[0]*m,C.pole[1],C.pole[2]).applyQuaternion(qy).applyQuaternion(pelQ(s).invert());
@@ -2806,7 +2807,7 @@ function caTarget(){const T=CAT[CA.st][PAD.wp||'rf'];const ce=T[0]+((CA.nat||PAD
  CA.pos=[CA.c[0]+CA.e[0]*ce+CA.n[0]*cn,CA.c[1]+CA.e[1]*ce+CA.n[1]*cn];
  const D=caD(),en=[CA.c[0]+D[0]*4.5,CA.c[1]+D[1]*4.5];CA.yaw0=Math.atan2(en[0]-CA.pos[0],en[1]-CA.pos[1]);CA.lean=((CA.nat||PAD.wp==='rf')?1:-1)*T[2];/* ライフル系の逆側は反転が傾けも鏡写しにする。拳銃は今までどおり */}
 function caStart(st,c,e,n,save){Object.assign(CA,{on:true,ret:false,st,c,e,n,off:0,pitch:0,lim:null,pushE:0,pushT:0,dOff:0,dPit:0,save,hi:null,appr:true,pyS:null,swapT0:performance.now()});const D=caD(),left=[D[1],-D[0]];CA.nat=(-n[0]*left[0]-n[1]*left[1])>0;caTarget();}
-function caEnd(){PAD.caNat=CA.nat;/* 戻りのつなぎ時間の判定用 */const S=CA.save;CA.on=false;CA.ret=false;WALL.lf=null;
+function caEnd(){PAD.caNat=CA.nat;if(!CA.nat&&PAD.wp==='rf')PAD.swapRet=performance.now();/* 戻りの持ち替えの印 */const S=CA.save;CA.on=false;CA.ret=false;WALL.lf=null;
  if(S.k==='cov')Object.assign(COV,S.d,{on:true,push:0,away:0,peek:0,mv:false,edge:false});else Object.assign(CW,S.d,{on:true,push:0,away:0,mv:false,turn:false});}
 // 毎フレーム: 構えている間はスティックで狙う（左右: 壁に垂直＝壁の端の面に沿って真っすぐ向こうから、壁の延長方向までの 90°。上下: ±25°）。ドラッグでも狙える（caAimDrag）。構えを下げたら元の壁際へ戻る
 const CA_PIT=.44;
@@ -2816,8 +2817,9 @@ function caClearance(dt){const G=GUN[PAD.wp||'rf'];if(!G||!G.g.visible)return;G.
  G.g.traverse(m=>{if(!m.isMesh)return;const pos=m.geometry.attributes.position;for(let k=0;k<pos.count;k+=6){v.fromBufferAttribute(pos,k).applyMatrix4(m.matrixWorld);if(v.y>2.2)continue;
   const dn=(v.x-c[0])*n[0]+(v.z-c[1])*n[1],de=(v.x-c[0])*e[0]+(v.z-c[1])*e[1];if(dn<.02){need=Math.max(need,.03-de);slack=Math.min(slack,de-.03);}}});
  // （2026-11-30 一度「ずらした量を減らさない」にしたが、Shuji「壁端での身体の動きが違う」で元に戻した。狙いが壁から離れたら 角へ戻って縁に手を当てる。カメラの方で付いていかないようにする）
- if(!CA.nat){const p=CA.pushE||0;if(need>0)CA.pushE=Math.min(.45,p+need*Math.min(1,dt*12));CA.pushT=CA.pushE-p>.001?0:(CA.pushT||0)+dt;return;}/* 逆側（左肩）: 増えるだけで戻さない */
- const p=CA.pushE||0;if(need>0)CA.pushE=p+need*Math.min(1,dt*12);else if(slack>.02&&p>0)CA.pushE=Math.max(0,p-Math.min(slack-.02,p)*Math.min(1,dt*3));CA.pushE=Math.min(.45,CA.pushE||0);CA.pushT=CA.pushE-p>.001?0:(CA.pushT||0)+dt;/* pushT: ずらしが止まってからの時間（カメラが落ち着いたかを見る） */}
+ // 押し出しは両側とも 増えるだけで戻さない（2026-12-01 Shuji「右端の場合、体が左右にスライドしてる」。戻しがあると狙いに合わせて行き来していた）
+ const p=CA.pushE||0;if(need>0)CA.pushE=Math.min(.45,p+need*Math.min(1,dt*12));CA.pushT=CA.pushE-p>.001?0:(CA.pushT||0)+dt;return;
+ /* 以前の戻し: else if(slack>.02&&p>0)CA.pushE=Math.max(0,p-Math.min(slack-.02,p)*Math.min(1,dt*3)); */CA.pushE=Math.min(.45,CA.pushE||0);CA.pushT=CA.pushE-p>.001?0:(CA.pushT||0)+dt;/* pushT: ずらしが止まってからの時間（カメラが落ち着いたかを見る） */}
 // 左右の範囲（決定 2026-11-27、Shuji の絵）: 壁の端の面に沿って真っすぐ向こう（壁に垂直、-n）から、壁の延長方向（e）までの 90°。
 // 構えた姿勢では体と銃口の向きが少しずれるので、両端とも実際の銃口の向きから計算する
 function caLimits(){const G=GUN[PAD.wp||'rf'];if(!G||!G.g.visible)return null;G.g.updateMatrixWorld(true);const mz=G.g.localToWorld(new V3(...G.muz)),bk=G.g.localToWorld(new V3(G.muz[0],G.muz[1],G.muz[2]-.3));
