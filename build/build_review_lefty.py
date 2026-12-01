@@ -12,12 +12,16 @@ def rep(a,b):
     assert s.count(a)==1,a[:50];s=s.replace(a,b)
 # 角で構えている間（逆側のとき）だけ 姿勢を左右反転する
 rep("function padEval(t,o){const s=S0();padLower2(s,t,o);padWeapon(s,o.md==='fire'?PAD.fireT:t,o);return s;}",
-    "function padEval(t,o){const s=S0();padLower2(s,t,o);padWeapon(s,o.md==='fire'?PAD.fireT:t,o);if(window.MIRROR&&((window.__lefty&&o.mv==='caim'&&window.CA&&CA.on&&!CA.nat)||(window.__mirAll&&o.wp)))MIRROR(s);return s;}/* __mirAll: 開けた所の構えでも反転（切り分け用） */")
+    "function padEval(t,o){const s=S0();padLower2(s,t,o);padWeapon(s,o.md==='fire'?PAD.fireT:t,o);if(window.MIRROR&&((window.__lefty&&(o.mv==='caim'||o.mv==='caturn')&&window.CA&&CA.on&&!CA.nat)||(window.__mirAll&&o.wp)))MIRROR(s);return s;}/* __mirAll: 開けた所の構えでも反転（切り分け用） */")
 # 仕上げの「銃の位置は 1 コマ 0.15m まで」の式の潜在バグ: 目標に前コマの値を上書きしてから自分へ lerp していて、
 # 目標が 0.15m より遠いと銃が前の位置に貼り付いたまま動かない（反転で銃が 0.29m 飛ぶので露見した）。このページでは直す
 rep("const d=P.distanceTo(pg.P),mp=3*dt;if(d>mp){P.copy(pg.P).lerp(P,mp/d);s.gunP=[P.x,P.y,P.z];}}",
     "const d=P.distanceTo(pg.P),mp=3*dt;if(d>mp){const T=P.clone();P.copy(pg.P).lerp(T,mp/d);s.gunP=[P.x,P.y,P.z];}}")
 # 左肩で構えている間は 押し出さない
+rep("const ce=T[0]+(CA.nat?0:CA.st==='crouch'?.36:.3)+(CA.pushE||0),cn=T[1];",
+    "const ce=T[0]+((CA.nat||window.__lefty)?0:CA.st==='crouch'?.36:.3)+(CA.pushE||0),cn=T[1];")
+rep("CA.lean=(CA.nat?1:-1)*T[2];",
+    "CA.lean=((CA.nat||window.__lefty)?1:-1)*T[2];")
 rep("const p=CA.pushE||0;if(need>0)CA.pushE=p+need*Math.min(1,dt*12);",
     "if(window.__lefty&&!CA.nat){CA.pushE=0;return;}\n const p=CA.pushE||0;if(need>0)CA.pushE=p+need*Math.min(1,dt*12);")
 flow=open('build/review_mirror.js').read()+open('build/review_wallflow.js').read()+open('build/review_bar.js').read()

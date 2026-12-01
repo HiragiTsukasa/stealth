@@ -2072,7 +2072,7 @@ function padWeapon(s,t,o){if(!o.wp)return;
  if(o.wp==='hg'&&o.md==='low'&&(o.mv==='cov'||o.mv==='covm')){carryPose(s,t,o,CARRY.hgcov[o.hold]||CARRY.hgcov.A);return;}// 立ちの張り付き中の拳銃
  const mv={cwwalk:'walk',cwturn:'turn',caturn:'turn',caim:'idle'}[o.mv]||o.mv;if(o.mv==='caim')caPitch(s,CA.pitch||0);baseWeapon(s,t,mv===o.mv?o:{...o,mv});
  if(o.mv==='caim'&&o.wp==='hg'&&s.head)s.head=[s.head[0]-(CA.pitch||0)*.8,s.head[1],s.head[2]];}
-function padEval(t,o){const s=S0();padLower2(s,t,o);padWeapon(s,o.md==='fire'?PAD.fireT:t,o);if(window.MIRROR&&((window.__lefty&&o.mv==='caim'&&window.CA&&CA.on&&!CA.nat)||(window.__mirAll&&o.wp)))MIRROR(s);return s;}/* __mirAll: 開けた所の構えでも反転（切り分け用） */
+function padEval(t,o){const s=S0();padLower2(s,t,o);padWeapon(s,o.md==='fire'?PAD.fireT:t,o);if(window.MIRROR&&((window.__lefty&&(o.mv==='caim'||o.mv==='caturn')&&window.CA&&CA.on&&!CA.nat)||(window.__mirAll&&o.wp)))MIRROR(s);return s;}/* __mirAll: 開けた所の構えでも反転（切り分け用） */
 window.__padEval=padEval;// 調整用（テストから姿勢だけを計算する）
 window.__GAIT={WALK,RUN,SNEAK,CRUN};
 // 補間の段（PAD.L）を古い順に重ねる。新しい段は 0→1 で乗っていき、乗り切ったらそれより古い段は捨てる。
@@ -2770,9 +2770,9 @@ const CA={on:false,ret:false,st:'stand',c:null,e:null,n:null,nat:true,off:0,pos:
 const CAT={stand:{rf:[-.19,.29,.08],hg:[-.15,.35,.2]},crouch:{rf:[-.24,.28,.08],hg:[-.12,.28,.3]}};window.CAT=CAT;
 const caAimed=()=>!!PAD.wp&&(PAD.md!=='low'||PAD.firing);
 const caD=()=>[CA.e[0]*.34-CA.n[0]*.94,CA.e[1]*.34-CA.n[1]*.94];// 角を回り込んだ先の向き
-function caTarget(){const T=CAT[CA.st][PAD.wp||'rf'];const ce=T[0]+(CA.nat?0:CA.st==='crouch'?.36:.3)+(CA.pushE||0),cn=T[1];// pushE: 銃が壁の端より外に出るよう、壁の端の外へずらす量（caClearance）
+function caTarget(){const T=CAT[CA.st][PAD.wp||'rf'];const ce=T[0]+((CA.nat||window.__lefty)?0:CA.st==='crouch'?.36:.3)+(CA.pushE||0),cn=T[1];// pushE: 銃が壁の端より外に出るよう、壁の端の外へずらす量（caClearance）
  CA.pos=[CA.c[0]+CA.e[0]*ce+CA.n[0]*cn,CA.c[1]+CA.e[1]*ce+CA.n[1]*cn];
- const D=caD(),en=[CA.c[0]+D[0]*4.5,CA.c[1]+D[1]*4.5];CA.yaw0=Math.atan2(en[0]-CA.pos[0],en[1]-CA.pos[1]);CA.lean=(CA.nat?1:-1)*T[2];}
+ const D=caD(),en=[CA.c[0]+D[0]*4.5,CA.c[1]+D[1]*4.5];CA.yaw0=Math.atan2(en[0]-CA.pos[0],en[1]-CA.pos[1]);CA.lean=((CA.nat||window.__lefty)?1:-1)*T[2];}
 function caStart(st,c,e,n,save){Object.assign(CA,{on:true,ret:false,st,c,e,n,off:0,pitch:0,lim:null,pushE:0,pushT:0,dOff:0,dPit:0,save,hi:null,appr:true,pyS:null});const D=caD(),left=[D[1],-D[0]];CA.nat=(-n[0]*left[0]-n[1]*left[1])>0;caTarget();}
 function caEnd(){const S=CA.save;CA.on=false;CA.ret=false;WALL.lf=null;
  if(S.k==='cov')Object.assign(COV,S.d,{on:true,push:0,away:0,peek:0,mv:false,edge:false});else Object.assign(CW,S.d,{on:true,push:0,away:0,mv:false,turn:false});}
