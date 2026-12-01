@@ -4,7 +4,7 @@
 #   判定A 右手: 持ち替えの時間帯の外では、右手と握りの距離が 0.09m を超えるコマが 1 つもないこと
 #   判定B 持ち替え中（逆側の角 CA.on&&!CA.nat の間と、その後 2.5 秒）: どちらかの手が銃の握りのどれかから 0.17m 以内に必ずあること
 #          （手渡しの滑り中は手が握りと握りの中間＝銃身の上にあり、近い方の握りから最大 0.15m 離れるのが正しい形）
-#   判定C 飛び: 直前 2 コマとも握りに付いていた手（0.09m 以内）の距離が 1 コマで 0.15m 以上変わらないこと
+#   判定C 飛び: 直前 2 コマとも「握っていた」（grip>=0.9）手の距離が 1 コマで 0.15m 以上変わらないこと
 #          （離れるワープだけを捕まえる。握っていない手が腕振りで銃のそばを通るのは問題にしない）。銃は世界で 1 コマ 0.45m まで
 # 使い方: python3 tests/handwatch.py [姿勢:武器,...]  既定 stand:hg,stand:rf,stand:sr,crouch:hg,crouch:rf,crouch:sr
 import asyncio,sys,os,json,math
@@ -17,7 +17,8 @@ REC=r"""(()=>{window.__hw=[];const f=()=>{try{const d=JSON.parse(THUMB.dbg.gap()
  __hw.push([Math.round(performance.now()),PAD.band,(window.CA&&CA.on)?1:0,(window.CA&&CA.on&&CA.nat)?1:0,
   +d.grRhr.toFixed(3),+d.grRhl.toFixed(3),+d.grLhr.toFixed(3),+d.grLhl.toFixed(3),
   d.pos.hr.map(v=>+v.toFixed(3)),d.pos.hl.map(v=>+v.toFixed(3)),d.pos.g0.map(v=>+v.toFixed(3)),
-  +window.lastS.gunP[0].toFixed(3),+(PAD.L[PAD.L.length-1].bw||0).toFixed(3),PAD.L.length]);}catch(e){}
+  +window.lastS.gunP[0].toFixed(3),+(PAD.L[PAD.L.length-1].bw||0).toFixed(3),PAD.L.length,
+  +(window.lastS.gripR||0).toFixed(2),+(window.lastS.gripL||0).toFixed(2)]);}catch(e){}
  requestAnimationFrame(f);};f();})()"""
 def dist(a,b):return math.dist(a,b)
 def judge(rows,wk):
@@ -36,8 +37,8 @@ def judge(rows,wk):
             if r[4]>0.09:bad.append((t,band,'右手が握りから離れた',r[4]))
         if i>1:
             p=rows[i-1];pp=rows[i-2]
-            for a,b2,n in((4,5,'右手'),(6,7,'左手')):
-                if min(p[a],p[b2])>0.09 or min(pp[a],pp[b2])>0.09:continue
+            for a,b2,gidx,n in((4,5,14,'右手'),(6,7,15,'左手')):
+                if len(p)<16 or p[gidx]<0.9 or pp[gidx]<0.9:continue  # 直前 2 コマとも握っていた手だけ
                 d=abs(min(r[a],r[b2])-min(p[a],p[b2]))
                 if d>0.15:bad.append((t,band,f'{n}と握りの距離が1コマで急変',round(d,2)))
             d=dist(r[10],p[10])
