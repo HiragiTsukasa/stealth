@@ -42,7 +42,7 @@ rep("const apos=at(C.acc).sub(O).multiplyScalar(Math.min(1,Math.max(.2,C.acc[3])
     if(pk){apos=pk;ap.copy(O).addScaledVector(dir,1.6);ap.y=mzC.y;}}}""")
 # ④ 持ち替えのつなぎは長め（1.1 秒）
 rep("dur:Math.max(rem,wallChg?.7:",
-    "dur:Math.max(rem,wallChg?((window.__lefty&&window.CA&&CA.on&&!CA.nat)?1.6:.7):")
+    "dur:Math.max(rem,wallChg?((window.__lefty&&((window.CA&&CA.on&&!CA.nat)||(window.__armStagger&&lo.mv==='caturn'&&o.mv!=='caturn')))?1.6:.7):")
 # ③b 側方カメラの間は 視野を少し広げる（縦画面で 2 人が入るように）
 rep("const af=aiming&&(AIMCAM[AIMCAMSEL]||{}).fov;","const af=(aiming&&window.__caSideCam&&window.CA&&CA.on&&!CA.ret&&window.AA&&AA.lock)?64:(aiming&&(AIMCAM[AIMCAMSEL]||{}).fov);")
 # 構え始めに 壁から離す量をリセット
@@ -50,16 +50,20 @@ rep("pushE:0,pushT:0,dOff:0","pushE:0,pushT:0,pushN:0,dOff:0")
 # ⑤ 案T: 持ち替えのつなぎの間、腕を 1 本ずつ動かす（右腕 0〜45%、左腕 55〜100%。重ねない）
 rep("function padChain(t,L){let r=null;for(const l of L){const b=l.snap?structuredClone(l.snap):padEval(t,l.o);if(!r){r=b;continue;}const e=smooth01(l.bw),a=r;r=blendS(a,b,e);gunBlendFix(r,a,b,e);}return r;}",
     """function padChain(t,L){let r=null;for(const l of L){const b=l.snap?structuredClone(l.snap):padEval(t,l.o);if(!r){r=b;continue;}const e=smooth01(l.bw),a=r;r=blendS(a,b,e);gunBlendFix(r,a,b,e);
- if(window.__armStagger&&window.__lefty&&window.CA&&CA.on&&!CA.nat&&l.o&&l.o.mv==='caturn'&&l.bw<1){
+ if(window.__armStagger&&window.__lefty&&l.bw<1&&a.gunP&&b.gunP&&a.gunP[0]*b.gunP[0]<-1e-4){/* 銃が体の左右をまたぐ混ぜ＝持ち替え。行き（右→左）も戻り（左→右）も腕を順に動かす */
   const lp=(u,v,w)=>u.map((x,i)=>x+(v[i]-x)*w);
-  const eA=smooth01(Math.min(1,l.bw/.45)),eB=smooth01(Math.max(0,(l.bw-.55)/.45));/* 先: 左手＋銃（持ったまま運ぶ）、あと: 右手 */
-  for(const[k,w]of[['armL',eA],['foreL',eA],['handL',eA],['armR',eB],['foreR',eB],['handR',eB]])if(a[k]&&b[k]&&a[k].length===b[k].length)r[k]=lp(a[k],b[k],w);
-  if(a.gunP&&b.gunP&&a.gunR&&b.gunR){r.gunP=lp(a.gunP,b.gunP,eA);const qa=_eQ(a.gunR,'YXZ'),qb=_eQ(b.gunR,'YXZ');r.gunR=_qE(qa.slerp(qb,eA),'YXZ');}}
+  const eA=smooth01(Math.min(1,l.bw/.45)),eB=smooth01(Math.max(0,(l.bw-.55)/.45));
+  const EL=b.gunP[0]>0;/* 行き先が左なら 左手＋銃が先、右なら 右手＋銃が先（運ぶ手が先） */
+  const wL=EL?eA:eB,wR=EL?eB:eA;
+  for(const[k,w]of[['armL',wL],['foreL',wL],['handL',wL],['armR',wR],['foreR',wR],['handR',wR]])if(a[k]&&b[k]&&a[k].length===b[k].length)r[k]=lp(a[k],b[k],w);
+  if(a.gunR&&b.gunR){r.gunP=lp(a.gunP,b.gunP,eA);const qa=_eQ(a.gunR,'YXZ'),qb=_eQ(b.gunR,'YXZ');r.gunR=_qE(qa.slerp(qb,eA),'YXZ');}}
  }return r;}""")
 # 持ち替えが終わるまで構えを上げない（約 1.7 秒 caturn のまま）
 rep("save,hi:null,appr:true,pyS:null});","save,hi:null,appr:true,pyS:null,swapT0:performance.now()});")
 rep("CA.appr=CA.appr?(d>.05||dy>.5):d>.12+(CA.pushE||0);return CA.appr?'caturn':'caim';",
     "const swp=window.__armStagger&&window.__lefty&&!CA.nat&&CA.swapT0&&performance.now()-CA.swapT0<1700;CA.appr=swp||(CA.appr?(d>.05||dy>.5):d>.12+(CA.pushE||0));return CA.appr?'caturn':'caim';")
+# 戻り切りの判定: 戻り先は壁に密着した位置で、衝突の押し返しにより 8cm までしか近づけない（右肩でも同じ・本体の症状）。3cm → 10cm に緩める
+rep("if(d<.03&&Math.abs(wrapA(CA.save.tgt-PAD.Y))<.12){caEnd();","if(d<.10&&Math.abs(wrapA(CA.save.tgt-PAD.Y))<.12){caEnd();")
 flow=open('build/review_mirror.js').read()+open('build/review_wallflow.js').read()+open('build/review_bar.js').read()
 ui=r"""
 setTimeout(()=>{
