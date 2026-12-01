@@ -14,7 +14,7 @@ def rep(a,b):
 rep("const P=W.leanPS((o.st==='crouch'&&(CA.topH||9)>=1.2)?W.kneelP(o.wp):W.standP(o.wp),CA.lean);",
     "const low=(CA.topH||9)<1.2&&o.st==='crouch';const M=window.__lw||0;"
     "let base=low?(M===0?W.standP(o.wp):W.kneelP(o.wp)):(o.st==='crouch'?W.kneelP(o.wp):W.standP(o.wp));"
-    "if(low&&M===1)base={...base,h:(base.h||0)+.2};"
+    "if(low&&(M===1||M===4))base={...base,h:(base.h||0)+(M===1?.2:.1)};"
     "const P=W.leanPS(base,CA.lean);")
 # 旧(2) のときは「壁の上端より高い所は当たらない」「固定の足し出しなし」「押し戻し」を全部無効に（修正前の挙動）
 rep("if(v.y>2.2||v.y>(CA.topH||9))continue;",
@@ -27,9 +27,11 @@ flow=open('build/review_lowflow.js').read()+open('build/review_bar.js').read()
 ui=r"""
 setTimeout(()=>{
  const cc=REVIEWBAR({hold:6,plans:[
-  ['0','今 立って撃つ',()=>{window.__lw=0;}],
-  ['B','B 中腰のまま',()=>{window.__lw=1;}],
-  ['R','旧 横から出る',()=>{window.__lw=2;}]]});
+  ['0','今 立つ',()=>{window.__lw=0;}],
+  ['B','B 中腰',()=>{window.__lw=1;}],
+  ['D','D 浅い中腰',()=>{window.__lw=4;}],
+  ['C','C 片膝のまま',()=>{window.__lw=3;}],
+  ['R','旧 横から',()=>{window.__lw=2;}]]});
  cc.S.st='crouch';cc.go();
 },2000);
 """
