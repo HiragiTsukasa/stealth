@@ -53,7 +53,9 @@ function mirrorPose(s){const A=v=>Array.isArray(v)&&v.length>=3?[v[0],-v[1],-v[2
  if(s.gunP)s.gunP=[-s.gunP[0],s.gunP[1],s.gunP[2]];
  if(s.gunR)s.gunR=A(s.gunR);return s;}
 function padEval(t,o){const s=S0();padLower2(s,t,o);padWeapon(s,o.md==='fire'?PAD.fireT:t,o);
- if(o.wp==='rf'&&(o.mv==='caim'||o.mv==='caturn')&&window.CA&&CA.on&&!CA.nat)mirrorPose(s);/* 逆側の角（壁が右）はライフル系だけ左肩（拳銃は持ち替えない。2026-12-01 Shuji） */
+ /* 逆側の角（壁が右）はライフル系だけ左肩（拳銃は持ち替えない。2026-12-01 Shuji）。
+    CA が終わっても戻り 2.2 秒は古い caim/caturn 層の鏡写しを保つ（生の CA.on で見ると、混ざり途中の層が 1 コマで反転して手と銃が飛ぶ。2026-12-01 毎フレーム検査で判明） */
+ if(o.wp==='rf'&&(o.mv==='caim'||o.mv==='caturn')&&window.CA&&(CA.on?!CA.nat:(PAD.caNat===false&&performance.now()-(PAD.swapRet||0)<2200)))mirrorPose(s);
  return s;}
 window.__padEval=padEval;// 調整用（テストから姿勢だけを計算する）
 window.__GAIT={WALK,RUN,SNEAK,CRUN};
