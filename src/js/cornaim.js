@@ -54,7 +54,7 @@ function caPost(P,dt){const g=CA.ret&&Math.abs(wrapA(CA.save.tgt-PAD.Y))<.6?CA.s
 function caPitch(s,p){if(!p)return;s.aimPitch=p;s.spine=(s.spine||0)-p*.4;}
 // 体（caim）: 構えの立ち方（しゃがみは片膝）に、外側の足へ体重を乗せる傾けを足す。ライフルは傾けない
 function caLower(s,t,o){if(o.st==='prone'||!window.WALLAIM_P){baseLower(s,t,{...o,mv:'idle'});return;}const W=WALLAIM_P;
- const P=W.leanPS(o.st==='crouch'?W.kneelP(o.wp):W.standP(o.wp),CA.lean);solveP(s,P);s.gunRoll=-(P.prz||0);}
+ const P=W.leanPS((o.st==='crouch'&&(CA.topH||9)>=1.2)?W.kneelP(o.wp):W.standP(o.wp),CA.lean);/* 低い壁はしゃがみでも腰を上げ、立ちの構えで壁の上から撃つ（2026-12-01） */solveP(s,P);s.gunRoll=-(P.prz||0);}
 // 銃（caturn のライフル）: 胸の前の横持ちではなく、銃口を前下・壁と反対へ向けたローレディ（横持ちだと銃口が壁に入る）
 function caLowReady(s,t,o){const Y=window.HEADING||0,dw=[Math.sin(Y)+CA.n[0]*.8,Math.cos(Y)+CA.n[1]*.8];let py=Math.max(-.6,Math.min(.6,wrapA(Math.atan2(dw[0],dw[1])-Y)));/* 銃口は今の向きから壁と反対側へ */
  /* 体が壁の方を向くと左右が急に入れ替わるので、前の値からなめらかに（1 秒に 2.5 まで） */if(CA.pyS==null||!CA.on)CA.pyS=py;else{const mx=2.5*(PAD.dt||1/60);CA.pyS+=Math.max(-mx,Math.min(mx,py-CA.pyS));}py=CA.pyS;
