@@ -7,10 +7,10 @@ const CA={on:false,ret:false,st:'stand',c:null,e:null,n:null,nat:true,off:0,pos:
 const CAT={stand:{rf:[-.19,.29,.08],hg:[-.15,.35,.2]},crouch:{rf:[-.24,.28,.08],hg:[-.12,.28,.3]}};window.CAT=CAT;
 const caAimed=()=>!!PAD.wp&&(PAD.md!=='low'||PAD.firing);
 const caD=()=>[CA.e[0]*.34-CA.n[0]*.94,CA.e[1]*.34-CA.n[1]*.94];// 角を回り込んだ先の向き
-function caTarget(){const T=CAT[CA.st][PAD.wp||'rf'];const ce=T[0]+((CA.nat||PAD.wp==='rf')?0:CA.st==='crouch'?.36:.3)+(CA.pushE||0),cn=T[1];/* ライフル系は左肩に持ち替えるので逆側の余計な出しなし。拳銃は持ち替えないので今までどおり端の外へ */// pushE: 銃が壁の端より外に出るよう、壁の端の外へずらす量（caClearance）
+function caTarget(){const T=CAT[CA.st][PAD.wp||'rf'];const ce=T[0]+((CA.nat||PAD.wp==='rf'||(CA.topH||9)<1.2)?0:CA.st==='crouch'?.36:.3)+(CA.pushE||0),cn=T[1];/* ライフル系は左肩に持ち替えるので逆側の余計な出しなし。拳銃は持ち替えないので今までどおり端の外へ */// pushE: 銃が壁の端より外に出るよう、壁の端の外へずらす量（caClearance）
  CA.pos=[CA.c[0]+CA.e[0]*ce+CA.n[0]*cn,CA.c[1]+CA.e[1]*ce+CA.n[1]*cn];
  const D=caD(),en=[CA.c[0]+D[0]*4.5,CA.c[1]+D[1]*4.5];CA.yaw0=Math.atan2(en[0]-CA.pos[0],en[1]-CA.pos[1]);CA.lean=((CA.nat||PAD.wp==='rf')?1:-1)*T[2];/* ライフル系の逆側は反転が傾けも鏡写しにする。拳銃は今までどおり */}
-function caStart(st,c,e,n,save){Object.assign(CA,{on:true,ret:false,st,c,e,n,off:0,pitch:0,lim:null,pushE:0,pushT:0,dOff:0,dPit:0,save,hi:null,appr:true,pyS:null,swapT0:performance.now()});const D=caD(),left=[D[1],-D[0]];CA.nat=(-n[0]*left[0]-n[1]*left[1])>0;caTarget();}
+function caStart(st,c,e,n,save){Object.assign(CA,{on:true,ret:false,st,c,e,n,topH:(save&&save.d&&save.d.h)||9,off:0,pitch:0,lim:null,pushE:0,pushT:0,dOff:0,dPit:0,save,hi:null,appr:true,pyS:null,swapT0:performance.now()});const D=caD(),left=[D[1],-D[0]];CA.nat=(-n[0]*left[0]-n[1]*left[1])>0;caTarget();}
 function caEnd(){PAD.caNat=CA.nat;if(!CA.nat&&PAD.wp==='rf')PAD.swapRet=performance.now();/* 戻りの持ち替えの印 */const S=CA.save;CA.on=false;CA.ret=false;WALL.lf=null;
  if(S.k==='cov')Object.assign(COV,S.d,{on:true,push:0,away:0,peek:0,mv:false,edge:false});else Object.assign(CW,S.d,{on:true,push:0,away:0,mv:false,turn:false});}
 // 毎フレーム: 構えている間はスティックで狙う（左右: 壁に垂直＝壁の端の面に沿って真っすぐ向こうから、壁の延長方向までの 90°。上下: ±25°）。ドラッグでも狙える（caAimDrag）。構えを下げたら元の壁際へ戻る
@@ -18,7 +18,7 @@ const CA_PIT=.44;
 // 銃が壁に入らないように: 銃のどこかが壁の面より奥（または面から 2cm 以内）で、壁の端の面から 3cm 外より内側にあれば、その分だけ体を壁の端の外へずらす。
 // 余裕が 2cm を超えたら少しずつ戻す（壁に垂直へ向けるほど外へ出る）
 function caClearance(dt){const G=GUN[PAD.wp||'rf'];if(!G||!G.g.visible)return;G.g.updateMatrixWorld(true);const c=CA.c,n=CA.n,e=CA.e,v=new V3();let need=0,slack=9;
- G.g.traverse(m=>{if(!m.isMesh)return;const pos=m.geometry.attributes.position;for(let k=0;k<pos.count;k+=6){v.fromBufferAttribute(pos,k).applyMatrix4(m.matrixWorld);if(v.y>2.2)continue;
+ G.g.traverse(m=>{if(!m.isMesh)return;const pos=m.geometry.attributes.position;for(let k=0;k<pos.count;k+=6){v.fromBufferAttribute(pos,k).applyMatrix4(m.matrixWorld);if(v.y>2.2||v.y>(CA.topH||9))continue;/* 壁の上端より高い所は当たらない（2026-12-01 低い壁は上から銃を出す） */
   const dn=(v.x-c[0])*n[0]+(v.z-c[1])*n[1],de=(v.x-c[0])*e[0]+(v.z-c[1])*e[1];if(dn<.02){need=Math.max(need,.03-de);slack=Math.min(slack,de-.03);}}});
  // （2026-11-30 一度「ずらした量を減らさない」にしたが、Shuji「壁端での身体の動きが違う」で元に戻した。狙いが壁から離れたら 角へ戻って縁に手を当てる。カメラの方で付いていかないようにする）
  // 押し出しは両側とも 増えるだけで戻さない（2026-12-01 Shuji「右端の場合、体が左右にスライドしてる」。戻しがあると狙いに合わせて行き来していた）

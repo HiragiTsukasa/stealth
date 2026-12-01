@@ -39,7 +39,7 @@ const covEndCs=()=>{const e=covEnd();if(!e)return 0;const tAx=COV.ax==='x'?COV.t
 function covEnter(w,cs,side){const n=w.n,t=[-n[1],n[0]],P=TPS.pos;
  Object.assign(COV,{on:true,n,t,ax:w.ax,face:w.face,a0:w.a0,a1:w.a1,along:w.ax==='x'?P.x:P.z,push:0,away:0,peek:0,mv:false,edge:false,cs,side:side||cs});
  COV.dirL=covLocal(t[0]*COV.side,t[1]*COV.side);COV.lookL=covLocal(t[0]*COV.cs,t[1]*COV.cs);PAD.tgt=PAD.H+wrapA(Math.atan2(n[0],n[1])-PAD.H);}
-const wallOf=(b,n)=>n[0]===0?{n,ax:'x',face:n[1]>0?b.z1:b.z0,a0:b.x0,a1:b.x1}:{n,ax:'z',face:n[0]>0?b.x1:b.x0,a0:b.z0,a1:b.z1};
+const wallOf=(b,n)=>n[0]===0?{n,h:b.h,ax:'x',face:n[1]>0?b.z1:b.z0,a0:b.x0,a1:b.x1}:{n,h:b.h,ax:'z',face:n[0]>0?b.x1:b.x0,a0:b.z0,a1:b.z1};
 // カメラのいる側（t 方向の ±1 の逆）: 壁沿いのどちら側からカメラが見ているか
 const camSide=t=>{const P=TPS.pos,cx=camera.position.x-P.x,cz=camera.position.z-P.z;return-(Math.sign(cx*t[0]+cz*t[1])||1);};
 function covStep(dt,iw){const m=PAD.m,n=COV.n,t=COV.t,[lat,away]=latAway(iw,t,n);
@@ -83,7 +83,7 @@ function cwFindPush(P,maxd){let best=null;for(const b of TPS.boxes){if(b.h<.5)co
  const ix=P.x>b.x0&&P.x<b.x1,iz=P.z>b.z0&&P.z<b.z1;let n;if(ix&&!iz)n=[0,Math.sign(dz)];else if(iz&&!ix)n=[Math.sign(dx),0];else continue;
  if((n[0]===0?b.x1-b.x0:b.z1-b.z0)<.8)continue;best={...wallOf(b,n),d};}return best;}
 // 壁に入る: w は壁の情報（n, ax, face, a0, a1）、dir は壁沿いに進む向き（t 方向の ±1）
-function cwEnter(w,dir,cs){const n=w.n,t=[-n[1],n[0]];Object.assign(CW,{on:true,n,t,ax:w.ax,face:w.face,a0:w.a0,a1:w.a1,dir:dir||1,cs:cs||dir||1,push:0,away:0,end:false,mv:false,turn:false,ahead:9,ahs:{}});cwFace();}
+function cwEnter(w,dir,cs){const n=w.n,t=[-n[1],n[0]];Object.assign(CW,{on:true,n,t,h:w.h||9,ax:w.ax,face:w.face,a0:w.a0,a1:w.a1,dir:dir||1,cs:cs||dir||1,push:0,away:0,end:false,mv:false,turn:false,ahead:9,ahs:{}});cwFace();}
 function cwFace(){const t=CW.t,n=CW.n,fx=t[0]*CW.dir,fz=t[1]*CW.dir;const a=Math.atan2(fx,fz);PAD.tgt=PAD.H+wrapA(a-PAD.H);
  // 壁が体の左（+1）か右（-1）か: 左向きベクトル (cos a, -sin a) と、体から壁への向き (-n)
  CW.side=Math.sign(-(n[0]*Math.cos(a)-n[1]*Math.sin(a)))||1;}
