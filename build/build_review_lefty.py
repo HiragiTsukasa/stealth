@@ -24,10 +24,30 @@ rep("CA.lean=(CA.nat?1:-1)*T[2];",
     "CA.lean=((CA.nat||window.__lefty)?1:-1)*T[2];")
 rep("const p=CA.pushE||0;if(need>0)CA.pushE=p+need*Math.min(1,dt*12);",
     "if(window.__lefty&&!CA.nat){CA.pushE=0;return;}\n const p=CA.pushE||0;if(need>0)CA.pushE=p+need*Math.min(1,dt*12);")
+# ① 体のスライド: 角へ出る間、構える位置まで 0.12m より遠い間は 足を運ぶ（歩きの脚）。すべる移動に見えないように
+rep("case 'caturn':baseLower(s,t,{...o,mv:'turn'});return;",
+    "case 'caturn':{const far=window.CA&&CA.on&&CA.pos&&Math.hypot(TPS.pos.x-CA.pos[0],TPS.pos.z-CA.pos[1])>.12;baseLower(s,t,{...o,mv:far?'walk':'turn'});return;}")
+# ② 持ち替えの間は 銃口を上げた持ち方（胸の前で立てて持ち直す）。振り下ろしてから座標が変わる見た目をなくす
+rep("CA.hi=CA.hi==null?(blk?1:0):CA.hi+((blk?1:0)-CA.hi)*.3;const up=CA.hi;",
+    "const b2=blk||(window.__lefty&&!CA.nat);CA.hi=CA.hi==null?(b2?1:0):CA.hi+((b2?1:0)-CA.hi)*.3;const up=CA.hi;")
+# ③ 側方カメラ: 角で敵に照準を合わせている間、カメラを側方へ回り込ませ、自分と敵を横から収める（ふさがる側なら反対へ）
+rep("const apos=at(C.acc).sub(O).multiplyScalar(Math.min(1,Math.max(.2,C.acc[3]))).add(O);",
+    """let apos=at(C.acc).sub(O).multiplyScalar(Math.min(1,Math.max(.2,C.acc[3]))).add(O);
+   if(CAI&&window.__caSideCam){const L=window.AA&&AA.lock;if(L){const tp=L.ch.getWorldPosition(new THREE.Vector3());
+    const ya=Math.atan2(dir.x,dir.z);let pk=null,ok=false;
+    for(const ang of[.9,.7,.5,.35]){for(const sd of[sg,-sg]){const ca=ya+Math.PI-sd*ang;
+      const pp=new THREE.Vector3(O.x+Math.sin(ca)*3.4,O.y+.5,O.z+Math.cos(ca)*3.4);
+      if(camOccF(pp,PC,mzC.y-.15)>=1&&camOccF(pp,{x:tp.x,z:tp.z},tp.y-.15)>=1){pk=pp;ok=true;break;}}if(ok)break;}
+    if(pk){apos=pk;ap.copy(O).addScaledVector(dir,1.6);ap.y=mzC.y;}}}""")
+# ④ 持ち替えのつなぎは長め（1.1 秒）
+rep("dur:Math.max(rem,wallChg?.7:",
+    "dur:Math.max(rem,wallChg?((window.__lefty&&window.CA&&CA.on&&!CA.nat)?1.1:.7):")
+# ③b 側方カメラの間は 視野を少し広げる（縦画面で 2 人が入るように）
+rep("const af=aiming&&(AIMCAM[AIMCAMSEL]||{}).fov;","const af=(aiming&&window.__caSideCam&&window.CA&&CA.on&&!CA.ret&&window.AA&&AA.lock)?64:(aiming&&(AIMCAM[AIMCAMSEL]||{}).fov);")
 flow=open('build/review_mirror.js').read()+open('build/review_wallflow.js').read()+open('build/review_bar.js').read()
 ui=r"""
 setTimeout(()=>{
- REVIEWBAR({hold:9,plans:[['0','今 右肩',()=>{window.__lefty=false;}],['A','案A 左肩',()=>{window.__lefty=true;}]]});
+ REVIEWBAR({hold:9,plans:[['0','今 右肩',()=>{window.__lefty=false;window.__caSideCam=false;}],['A','案A 左肩',()=>{window.__lefty=true;window.__caSideCam=false;}],['S','案S 左肩+側方カメラ',()=>{window.__lefty=true;window.__caSideCam=true;}]]});
  // 横から見る: 描く直前に カメラを キャラの斜め前（体の右前・左前 2m）へ置いて 胸を見る（構えの形を確かめる用）
  const sb=document.createElement('div');sb.className='pb';sb.textContent='横から見る';
  sb.style.cssText='position:fixed;right:12px;bottom:calc(150px + env(safe-area-inset-bottom));padding:8px 12px;border-radius:12px;font-size:13px;z-index:90';

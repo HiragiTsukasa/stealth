@@ -2062,7 +2062,7 @@ function padLower2(s,t,o){switch(o.mv){
  case 'cov':case 'covm':covLower(s,t,o);return;
  case 'cwidle':case 'cwend':cwLower(s,t,o);return;
  case 'cwwalk':case 'cwturn':crouchWallSolve(s,t,o.mv==='cwturn'?.12:1,o.ws);return;
- case 'caturn':baseLower(s,t,{...o,mv:'turn'});return;
+ case 'caturn':{const far=window.CA&&CA.on&&CA.pos&&Math.hypot(TPS.pos.x-CA.pos[0],TPS.pos.z-CA.pos[1])>.12;baseLower(s,t,{...o,mv:far?'walk':'turn'});return;}
  case 'caim':caLower(s,t,o);return;}
  baseLower(s,t,o);}
 // ---- 振り分け（銃）----
@@ -2123,7 +2123,7 @@ PAD.update=(dt,cam,tgtV)=>{PAD.dt=dt;PAD.tick=(PAD.tick||0)+1;
   const wallChg=(!!WALLMV[lo.mv])!==(!!WALLMV[o.mv])||(lo.ws&&o.ws&&lo.ws!==o.ws)||((lo.mv==='caturn')!==(o.mv==='caturn'))||(WALLMV[lo.mv]&&WALLMV[o.mv]&&WALLMV[lo.mv]!==WALLMV[o.mv]);
   // 前のつなぎの途中なら、その残り時間より短くしない（新しい段が乗り切ると古い段は消えるので、短いと前のゆっくりしたつなぎが縮む）
   const last=PAD.L[PAD.L.length-1],rem=last&&last.bw<1?(1-last.bw)*last.dur:0;
-  PAD.L.push({o,bw:0,dur:Math.max(rem,wallChg?.7:ost!==o.st?(ost==='prone'||o.st==='prone'?.5:.35):.3)});}else PAD.L=[{o,bw:1}];PAD.key=k;}
+  PAD.L.push({o,bw:0,dur:Math.max(rem,wallChg?((window.__lefty&&window.CA&&CA.on&&!CA.nat)?1.1:.7):ost!==o.st?(ost==='prone'||o.st==='prone'?.5:.35):.3)});}else PAD.L=[{o,bw:1}];PAD.key=k;}
  else if(PAD.L.length)PAD.L[PAD.L.length-1].o=o;
  PAD.lastO=o;
  PAD.lastSt=o.st;
@@ -2821,7 +2821,7 @@ function caLower(s,t,o){if(o.st==='prone'||!window.WALLAIM_P){baseLower(s,t,{...
 function caLowReady(s,t,o){const Y=window.HEADING||0,dw=[Math.sin(Y)+CA.n[0]*.8,Math.cos(Y)+CA.n[1]*.8];let py=Math.max(-.6,Math.min(.6,wrapA(Math.atan2(dw[0],dw[1])-Y)));/* 銃口は今の向きから壁と反対側へ */
  /* 体が壁の方を向くと左右が急に入れ替わるので、前の値からなめらかに（1 秒に 2.5 まで） */if(CA.pyS==null||!CA.on)CA.pyS=py;else{const mx=2.5*(PAD.dt||1/60);CA.pyS+=Math.max(-mx,Math.min(mx,py-CA.pyS));}py=CA.pyS;
  /* 銃口の先に腰の高さの箱などがあるときは、銃口を上げた持ち方にする */const P0=TPS.pos,fy=Y+py;const blk=[.35,.65,.95].some(r=>[-.5,0,.5].some(da=>{const qx=P0.x+Math.sin(fy+da)*r,qz=P0.z+Math.cos(fy+da)*r;return TPS.boxes.some(b=>b.h>.2&&b.h<1.2&&qx>b.x0-.15&&qx<b.x1+.15&&qz>b.z0-.15&&qz<b.z1+.15);}));
- CA.hi=CA.hi==null?(blk?1:0):CA.hi+((blk?1:0)-CA.hi)*.3;const up=CA.hi;
+ const b2=blk||(window.__lefty&&!CA.nat);CA.hi=CA.hi==null?(b2?1:0):CA.hi+((b2?1:0)-CA.hi)*.3;const up=CA.hi;
  const LOW=o.st==='crouch'?{g:[-.05,-.07,.32],d:[Math.sin(py)*.94,-.28+.7*up,Math.cos(py)*.94],up:[0,.95,.3-.6*up]}:{g:[-.03,.1+.06*up,.2-.04*up],d:[Math.sin(py)*.8,-.6+1.1*up,Math.cos(py)*.8],up:[0,.8,.6-1.1*up]};
  carryPose(s,t,{...o,st:'crouch',mv:'cwidle',ws:0},LOW);}
 // floor grid for movement
@@ -3155,7 +3155,7 @@ window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back
       if(ok&&t0>0&&t0<f)f=t0;}}return f;};
  const PEEKCAM=window.PEEKCAM={e:1.0,n:2.6,y:1.3,le:-.4,ln:-3,ly:.6};window.__camC=C;window.camRig=(dt)=>{const m=MODES[CAMMODE];const P=window.ACT&&ACT.camP?ACT.camP(dt):TPS.pos;/* 行動の終わりに世界の位置を移すとき、カメラは飛ばずになめらかに追う（actions.js） */const aiming=PAD.wp&&(PAD.md==='aim'||PAD.firing)&&curM==='pad'&&(PAD.band!=='caturn'||!!(window.CA&&CA.on&&!CA.ret&&CA.yaw0!=null));/* 角へ戻る途中は銃を下げているので構えのカメラにしない。角へ出る途中は 構えのカメラ（置き場所は 角で構える向き CAI）へまっすぐ移す（2026-11-30: ふだんのカメラのままだと 体の向きの真後ろへ回り込もうとして キャラのまわりを最大 3m 回ってから 構えのカメラへ戻っていた。tests/wall_weapons.py で見つけた） */const a=(aiming&&m.aim)?{...m,...m.aim}:m;
   const ty=(PAD.sst==='prone'?.22:PAD.sst==='crouch'?.44:.64)+((aiming&&m.aim?m.aim.tyA:0)||0)+(m.tyAdd||0)*(PAD.sst==='prone'?.4:1);const k=1-Math.exp(-dt*6);
-  C.ty+=(ty-C.ty)*k;C.dist+=(a.dist-C.dist)*k;C.side+=((a.side||0)-C.side)*k;C.up+=((a.up||0)+(PAD.sst==='prone'?.55:PAD.sst==='crouch'?.12:0)-C.up)*k;{const af=aiming&&(AIMCAM[AIMCAMSEL]||{}).fov;C.fov+=((af||a.fov)-C.fov)*k;}/* 構えの視野は案ごと（AIMCAM の fov） */C.elev+=((a.elev??.25)-C.elev)*k;
+  C.ty+=(ty-C.ty)*k;C.dist+=(a.dist-C.dist)*k;C.side+=((a.side||0)-C.side)*k;C.up+=((a.up||0)+(PAD.sst==='prone'?.55:PAD.sst==='crouch'?.12:0)-C.up)*k;{const af=(aiming&&window.__caSideCam&&window.CA&&CA.on&&!CA.ret&&window.AA&&AA.lock)?64:(aiming&&(AIMCAM[AIMCAMSEL]||{}).fov);C.fov+=((af||a.fov)-C.fov)*k;}/* 構えの視野は案ごと（AIMCAM の fov） */C.elev+=((a.elev??.25)-C.elev)*k;
   const H=window.HEADING||0;C.manual=Math.max(0,C.manual-dt);const yaw0=C.yaw;
   if(m.fixed){const want=Math.PI*.95;C.yaw+=Math.atan2(Math.sin(want-C.yaw),Math.cos(want-C.yaw))*k;}
   else if(C.manual||drag){C.fr=0;}
@@ -3229,7 +3229,13 @@ window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back
    C.lastPick=pick;if(!pick&&CAI)C.pullPick=best;if(!CAI)C.pullPick=null;let pull=1;if(!pick){pick=best;const L=at(pick).distanceTo(O);pull=Math.max(Math.min(1,.9/L),bestF-.1/L);}
    // 位置の切り替えはばねでなめらかに
    {const w=7;C.acv=C.acv||[0,0,0,0];const tg=[pick[0],pick[1],pick[2],pull];C.acc=C.acc||(CAI?tg.slice():[ac.back,ac.side,ac.up,1]);for(let k=0;k<4;k++){const a=w*w*(tg[k]-C.acc[k])-2*w*C.acv[k];C.acv[k]+=a*dt;C.acc[k]+=C.acv[k]*dt;}}
-   const apos=at(C.acc).sub(O).multiplyScalar(Math.min(1,Math.max(.2,C.acc[3]))).add(O);
+   let apos=at(C.acc).sub(O).multiplyScalar(Math.min(1,Math.max(.2,C.acc[3]))).add(O);
+   if(CAI&&window.__caSideCam){const L=window.AA&&AA.lock;if(L){const tp=L.ch.getWorldPosition(new THREE.Vector3());
+    const ya=Math.atan2(dir.x,dir.z);let pk=null,ok=false;
+    for(const ang of[.9,.7,.5,.35]){for(const sd of[sg,-sg]){const ca=ya+Math.PI-sd*ang;
+      const pp=new THREE.Vector3(O.x+Math.sin(ca)*3.4,O.y+.5,O.z+Math.cos(ca)*3.4);
+      if(camOccF(pp,PC,mzC.y-.15)>=1&&camOccF(pp,{x:tp.x,z:tp.z},tp.y-.15)>=1){pk=pp;ok=true;break;}}if(ok)break;}
+    if(pk){apos=pk;ap.copy(O).addScaledVector(dir,1.6);ap.y=mzC.y;}}}
    if(!C.ap){C.ap=apos.clone();C.al=ap.clone();}{const kc=1-Math.exp(-dt*(PAD.firing?6:14));/* 撃っている間は反動でカメラが跳ねないよう、追従をゆるめる */C.ap.lerp(apos,kc);C.al.lerp(ap,kc);}
    pos=pos.clone().lerp(C.ap,C.aw);look=tgt.clone().lerp(C.al,C.aw);}else{C.ap=null;C.lastPick=null;C.pullPick=null;C.clrT=0;C.caHold=false;}
   // wall cover: camera slides to a view along the wall from behind the shoulder, swinging round the corner when peeking
@@ -4358,7 +4364,7 @@ window.REVIEWBAR=o=>{
 };
 
 setTimeout(()=>{
- REVIEWBAR({hold:9,plans:[['0','今 右肩',()=>{window.__lefty=false;}],['A','案A 左肩',()=>{window.__lefty=true;}]]});
+ REVIEWBAR({hold:9,plans:[['0','今 右肩',()=>{window.__lefty=false;window.__caSideCam=false;}],['A','案A 左肩',()=>{window.__lefty=true;window.__caSideCam=false;}],['S','案S 左肩+側方カメラ',()=>{window.__lefty=true;window.__caSideCam=true;}]]});
  // 横から見る: 描く直前に カメラを キャラの斜め前（体の右前・左前 2m）へ置いて 胸を見る（構えの形を確かめる用）
  const sb=document.createElement('div');sb.className='pb';sb.textContent='横から見る';
  sb.style.cssText='position:fixed;right:12px;bottom:calc(150px + env(safe-area-inset-bottom));padding:8px 12px;border-radius:12px;font-size:13px;z-index:90';
