@@ -32,6 +32,9 @@ rep("CA.lean=((CA.nat||PAD.wp==='rf')?1:-1)*T[2];",
 # 案C: 押し出しの上限を 0.12m に / 案D: 構えて 0.8 秒たったら押し出しを増やさない（固定）
 rep("const p=CA.pushE||0;if(need>0)CA.pushE=Math.min(.45,p+need*Math.min(1,dt*12));",
     "const p=CA.pushE||0;if(need>0&&!(window.__fxD&&(CA.pushT||0)>.8))CA.pushE=Math.min(window.__fxC?.12:.45,p+need*Math.min(1,dt*12));")
+# 案A: 構え上げ中の「手を左右交差で銃に貼る」処理（左肩用）もやめる（右肩のままだと交差が持ち替えに見える）
+rep("const raise=!cross&&window.CA&&CA.on&&!CA.nat&&l.o&&l.o.mv==='caim'&&l.o.wp==='rf';",
+    "const raise=!cross&&!window.__fxA&&window.CA&&CA.on&&!CA.nat&&l.o&&l.o.mv==='caim'&&l.o.wp==='rf';")
 # 案A/B: 「持ち替えが終わるまで角で構えに入らない」待ちをやめる
 rep("const swp=!CA.nat&&PAD.wp==='rf'&&CA.swapT0&&performance.now()-CA.swapT0<1700;",
     "const swp=!window.__fxA&&!window.__fxB&&!CA.nat&&PAD.wp==='rf'&&CA.swapT0&&performance.now()-CA.swapT0<1700;")
