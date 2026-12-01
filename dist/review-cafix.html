@@ -2070,7 +2070,7 @@ function padWeapon(s,t,o){if(!o.wp)return;
  if(o.mv==='caturn'&&o.wp==='rf'&&o.st!=='prone'){caLowReady(s,t,o);return;}
  if(WALLMV[o.mv]===2&&o.md==='low'){cwCarry(s,t,o);return;}// しゃがみ壁際: 壁側の手は壁、銃は反対の手で片手持ち
  if(o.wp==='hg'&&o.md==='low'&&(o.mv==='cov'||o.mv==='covm')){carryPose(s,t,o,CARRY.hgcov[o.hold]||CARRY.hgcov.A);return;}// 立ちの張り付き中の拳銃
- const mv={cwwalk:'walk',cwturn:'turn',caturn:'turn',caim:'idle'}[o.mv]||o.mv;if(o.mv==='caim')caPitch(s,CA.pitch||0);baseWeapon(s,t,mv===o.mv?o:{...o,mv});
+ const mv={cwwalk:'walk',cwturn:'turn',caturn:'turn',caim:window.__caAimPose?'turn':'idle'}[o.mv]||o.mv;if(o.mv==='caim')caPitch(s,CA.pitch||0);baseWeapon(s,t,mv===o.mv?o:{...o,mv});
  if(o.mv==='caim'&&o.wp==='hg'&&s.head)s.head=[s.head[0]-(CA.pitch||0)*.8,s.head[1],s.head[2]];}
 function padEval(t,o){const s=S0();padLower2(s,t,o);padWeapon(s,o.md==='fire'?PAD.fireT:t,o);return s;}
 window.__padEval=padEval;// 調整用（テストから姿勢だけを計算する）
@@ -2692,7 +2692,7 @@ window.wallPost=wallPost;
  // ---- 下半身の姿勢 ----
  function restP(st,t){if(st==='stand'){const P={...DEF_POSE,...WALLP,fL:WALLP.fL.slice(),fR:WALLP.fR.slice(),ch:WALLP.ch.slice()};breathe(t,P);P.hd=[0,.55,.04];return P;}
   const P=lowWalkPose(LOWSTEP.TS*2-1e-4,1);P.scroll=0;P.hd=[-.02,.25,0];return P;}
- function standP(wp){if(wp==='rf')return{...DEF_POSE,h:.965,lean:window.__caLevel?.1:.08,pry:RF_ST,fL:rotF([.075,.13,.3,0,'mid'],RF_ST,0),fR:rotF([-.085,-.13,-.75,0,'mid'],RF_ST,0),kL:[.3,0],kR:[-.35,0],ch:[0,0,0],lv:1};
+ function standP(wp){if(wp==='rf')return{...DEF_POSE,h:.965,lean:.08,pry:RF_ST,fL:rotF([.075,.13,.3,0,'mid'],RF_ST,0),fR:rotF([-.085,-.13,-.75,0,'mid'],RF_ST,0),kL:[.3,0],kR:[-.35,0],ch:[0,0,0],lv:1};
   return{...DEF_POSE,lean:.06,fL:[.1,.05,.15,0,'mid'],fR:[-.1,-.07,-.2,0,'mid'],ch:[0,0,0],lv:1};}
  function kneelP(wp){const P={...DEF_POSE,...KNEEL,h:kneelH(.12),lean:.12,fL:KNEEL.fL.slice(),fR:KNEEL.fR.slice(),ch:[0,0,0],lv:1};if(wp==='rf'){P.pry=RF_KN;P.fL=rotF(KNEEL.fL,RF_KN,0);P.fR=rotF(KNEEL.fR,RF_KN,0);}return P;}
  function lowP(){return{...DEF_POSE,h:.74,lean:.28,fL:[.1,.07,.15,0,'mid'],fR:[-.1,-.11,-.2,0,'mid'],kL:[.25,0],kR:[-.25,0],ch:[0,0,0],lv:1};}
@@ -2815,7 +2815,7 @@ function caPost(P,dt){const g=CA.ret&&Math.abs(wrapA(CA.save.tgt-PAD.Y))<.6?CA.s
 function caPitch(s,p){if(!p)return;s.aimPitch=p;s.spine=(s.spine||0)-p*.4;}
 // 体（caim）: 構えの立ち方（しゃがみは片膝）に、外側の足へ体重を乗せる傾けを足す。ライフルは傾けない
 function caLower(s,t,o){if(o.st==='prone'||!window.WALLAIM_P){baseLower(s,t,{...o,mv:'idle'});return;}const W=WALLAIM_P;
- const P=W.leanPS(o.st==='crouch'?W.kneelP(o.wp):W.standP(o.wp),CA.lean);if(window.__caLevel&&o.st!=='crouch')P.h=(P.h||.965)+.006;/* 傾けたぶん腰が 5.8mm 下がるのを戻す */solveP(s,P);s.gunRoll=-(P.prz||0);}
+ const P=W.leanPS(o.st==='crouch'?W.kneelP(o.wp):W.standP(o.wp),CA.lean);solveP(s,P);s.gunRoll=-(P.prz||0);}
 // 銃（caturn のライフル）: 胸の前の横持ちではなく、銃口を前下・壁と反対へ向けたローレディ（横持ちだと銃口が壁に入る）
 function caLowReady(s,t,o){const Y=window.HEADING||0,dw=[Math.sin(Y)+CA.n[0]*.8,Math.cos(Y)+CA.n[1]*.8];let py=Math.max(-.6,Math.min(.6,wrapA(Math.atan2(dw[0],dw[1])-Y)));/* 銃口は今の向きから壁と反対側へ */
  /* 体が壁の方を向くと左右が急に入れ替わるので、前の値からなめらかに（1 秒に 2.5 まで） */if(CA.pyS==null||!CA.on)CA.pyS=py;else{const mx=2.5*(PAD.dt||1/60);CA.pyS+=Math.max(-mx,Math.min(mx,py-CA.pyS));}py=CA.pyS;
@@ -4237,7 +4237,7 @@ const pu=PAD.update;PAD.update=(dt,c,t)=>{const rdt=dt/(window.__ts||1);
   if(f9&&!A.rel){const d=Math.hypot(f9.dx,f9.dy);if(d>25&&-f9.dy>1.2*Math.abs(f9.dx)){hold9+=dt;if(hold9>.15){hold9=0;f9=null;fst.classList.remove('on');peekToOpen();}}else if(d>25&&f9.dy>1.2*Math.abs(f9.dx)){hold9=0;A.rel=1;}else hold9=0;}}
  pushTick(rdt);glowTick(rdt);};
 setTimeout(()=>{equip('');},200);
-TH.dbg={get wk(){return WK},get ammo(){return ammo[WK]},get scope(){return SC.on},get u(){return SC.u},get breath(){return SC.breath},get calm(){return SC.calm},get reloading(){return reloading},get band(){return bOpen},get vms(){return VMS},get tapLog(){return tapLog},get F(){return F?{id:F.id,mx:F.mx,age:Math.round(performance.now()-F.t)}:null},get cs(){return cs?[+cs.t.toFixed(2),...cs.p.toArray().map(v=>+v.toFixed(2))]:-1},get bolt(){return BOLT.t},get rc(){return GUN.rf.R.c},get fl(){return FL.rf.visible},gap:()=>{const hr=B.handR.getWorldPosition(new V()),hl=B.handL.getWorldPosition(new V());const G=GUN[PAD.wp];if(!G)return "-";G.g.updateMatrixWorld(true);const c=G.g.localToWorld(new V(...G.R.c)),l=G.g.localToWorld(new V(...G.L.c));const k=WK==="sr"?"sr":WK==="hg"?"hg":"rf";const vp=VMR[k].getWorldPosition(new V()),wp=new V().setFromMatrixPosition(wm(k));G.g.updateMatrixWorld(true);return JSON.stringify({wp:PAD.wp,wk:WK,band:PAD.band,gunVis:G.g.visible,u:+SC.u.toFixed(2),vmVsGun:+vp.distanceTo(wp).toFixed(3),gunToHandR:+G.g.getWorldPosition(new V()).distanceTo(hr).toFixed(3),gunToHand:+Math.min(G.g.getWorldPosition(new V()).distanceTo(hr),G.g.getWorldPosition(new V()).distanceTo(hl)).toFixed(3),caOn:!!(window.CA&&CA.on)});},get vsr(){return VMR.sr},scopePix:()=>{const b=new Uint8Array(4*9);renderer.readRenderTargetPixels(scopeRT,250,250,3,3,b);return [...b].join(",")+" cam "+scopeCam.position.toArray().map(v=>v.toFixed(2))+" dir "+scopeCam.getWorldDirection(new V()).toArray().map(v=>v.toFixed(2))+" main "+camera.getWorldDirection(new V()).toArray().map(v=>v.toFixed(2))+" lens "+(VMS.LENS.material===lensLive)},get ads(){return{u:SC.u,eye:vmEye(),headVis:headMs.some(m=>m.visible),handVis:ownR.filter(m=>m.visible).length+"/"+ownR.length,vm:VMR[WK]?VMR[WK].visible:false}},get ts(){return window.__ts},
+TH.dbg={get wk(){return WK},get ammo(){return ammo[WK]},get scope(){return SC.on},get u(){return SC.u},get breath(){return SC.breath},get calm(){return SC.calm},get reloading(){return reloading},get band(){return bOpen},get vms(){return VMS},get tapLog(){return tapLog},get F(){return F?{id:F.id,mx:F.mx,age:Math.round(performance.now()-F.t)}:null},get cs(){return cs?[+cs.t.toFixed(2),...cs.p.toArray().map(v=>+v.toFixed(2))]:-1},get bolt(){return BOLT.t},get rc(){return GUN.rf.R.c},get fl(){return FL.rf.visible},gap:()=>{const hr=B.handR.getWorldPosition(new V()),hl=B.handL.getWorldPosition(new V());const G=GUN[PAD.wp];if(!G)return "-";G.g.updateMatrixWorld(true);const c=G.g.localToWorld(new V(...G.R.c)),l=G.g.localToWorld(new V(...G.L.c));const k=WK==="sr"?"sr":WK==="hg"?"hg":"rf";const vp=VMR[k].getWorldPosition(new V()),wp=new V().setFromMatrixPosition(wm(k));G.g.updateMatrixWorld(true);return JSON.stringify({wp:PAD.wp,wk:WK,band:PAD.band,gunVis:G.g.visible,u:+SC.u.toFixed(2),vmVsGun:+vp.distanceTo(wp).toFixed(3),gunToHandR:+G.g.getWorldPosition(new V()).distanceTo(hr).toFixed(3),gunToHand:+Math.min(G.g.getWorldPosition(new V()).distanceTo(hr),G.g.getWorldPosition(new V()).distanceTo(hl)).toFixed(3),caOn:!!(window.CA&&CA.on),gunY:+G.g.getWorldPosition(new V()).y.toFixed(4),pelY:+B.pelvis.getWorldPosition(new V()).y.toFixed(4),alongE:+(window.CA&&CA.c?((TPS.pos.x-CA.c[0])*CA.e[0]+(TPS.pos.z-CA.c[1])*CA.e[1]):0).toFixed(3),pushE:+((window.CA&&CA.pushE)||0).toFixed(3)});/* 2026-12-01 銃の高さ・腰の高さ・壁に沿う位置・押し出し量（壁際の構えの確かめ用） */},get vsr(){return VMR.sr},scopePix:()=>{const b=new Uint8Array(4*9);renderer.readRenderTargetPixels(scopeRT,250,250,3,3,b);return [...b].join(",")+" cam "+scopeCam.position.toArray().map(v=>v.toFixed(2))+" dir "+scopeCam.getWorldDirection(new V()).toArray().map(v=>v.toFixed(2))+" main "+camera.getWorldDirection(new V()).toArray().map(v=>v.toFixed(2))+" lens "+(VMS.LENS.material===lensLive)},get ads(){return{u:SC.u,eye:vmEye(),headVis:headMs.some(m=>m.visible),handVis:ownR.filter(m=>m.visible).length+"/"+ownR.length,vm:VMR[WK]?VMR[WK].visible:false}},get ts(){return window.__ts},
  retXY,self:()=>sp(B.chest.getWorldPosition(new V())),scr:i=>sp(TPS.enemies[i].ch.getWorldPosition(new V())),doorPts:i=>doorPts(TPS.doors[i]).map(p=>sp(p)),get cam(){return camera},get latch(){return !!latch},equip,sway,glowN:()=>glow.size};
 },0);
 
@@ -4310,10 +4310,10 @@ window.REVIEWBAR=o=>{
 };
 
 setTimeout(()=>{
- const set=(lv,sk)=>{window.__caLevel=lv;window.__slideK=sk;};
+ const set=(lv,sk)=>{window.__caAimPose=lv;window.__slideK=sk;};
  REVIEWBAR({hold:9,plans:[
   ['0','今',()=>set(false,3)],
-  ['A','案A 高さ',()=>set(true,3)],
+  ['A','案A 構えの高さ',()=>set(true,3)],
   ['B','案B 戻さない',()=>set(false,0)],
   ['D','案D ゆっくり',()=>set(false,.5)],
   ['C','案C A+B',()=>set(true,0)]]});
