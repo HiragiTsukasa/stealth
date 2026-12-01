@@ -1,0 +1,84 @@
+# 右手所持の毎フレーム検査（2026-12-01 Shuji「すべてのアニメーションでフレームごとにコマ撮りして右手から離れていないかを確認して」）
+# 通常の歩き・向き替え → 壁に張り付き → 壁沿い移動 → 向き替え×2 → 端でのぞく → （銃なら）左端で構える → のぞく → 撃つ → やめる → 離れる
+# を 1 本の流れで動かし、ページ側で描画フレームごとに 手と握りの距離・手と銃の位置を記録して、あとから全コマを判定する。
+#   判定A 右手: 持ち替えの時間帯の外では、右手と握りの距離が 0.09m を超えるコマが 1 つもないこと
+#   判定B 持ち替え中（逆側の角 CA.on&&!CA.nat の間と、その後 2.5 秒）: どちらかの手が銃の握りのどれかから 0.12m 以内に必ずあること
+#   判定C 飛び: 手と銃の位置が 1 コマで 0.30m 以上動かないこと（ワープしない）
+# 使い方: python3 tests/handwatch.py [姿勢:武器,...]  既定 stand:hg,stand:rf,stand:sr,crouch:hg,crouch:rf,crouch:sr
+import asyncio,sys,os,json,math
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import touch
+touch.URL=os.environ.get('GAME_URL','http://localhost:8765/gamereal.html');touch.REC='()=>0'
+from touch import *
+import wall_weapons as WW
+REC=r"""(()=>{window.__hw=[];const f=()=>{try{const d=JSON.parse(THUMB.dbg.gap());
+ __hw.push([Math.round(performance.now()),PAD.band,(window.CA&&CA.on)?1:0,(window.CA&&CA.on&&CA.nat)?1:0,
+  +d.grRhr.toFixed(3),+d.grRhl.toFixed(3),+d.grLhr.toFixed(3),+d.grLhl.toFixed(3),
+  d.pos.hr.map(v=>+v.toFixed(3)),d.pos.hl.map(v=>+v.toFixed(3)),d.pos.g0.map(v=>+v.toFixed(3))]);}catch(e){}
+ requestAnimationFrame(f);};f();})()"""
+def dist(a,b):return math.dist(a,b)
+def judge(rows,wk):
+    bad=[]
+    swap=[False]*len(rows)
+    if wk in('rf','sr'):
+        last=-1e9
+        for i,r in enumerate(rows):
+            if r[2] and not r[3]:swap[i]=True;last=r[0]
+            elif r[0]-last<2500:swap[i]=True
+    for i,r in enumerate(rows):
+        t,band=r[0],r[1]
+        if swap[i]:
+            if min(r[4],r[5],r[6],r[7])>0.12:bad.append((t,band,'持ち替え中どの手も銃にない',min(r[4],r[5],r[6],r[7])))
+        else:
+            if r[4]>0.09:bad.append((t,band,'右手が握りから離れた',r[4]))
+        if i>0:
+            for k,n in((8,'右手'),(9,'左手'),(10,'銃')):
+                d=dist(r[k],rows[i-1][k])
+                if d>0.30:bad.append((t,band,f'{n}が1コマで飛んだ',round(d,2)))
+    return bad
+async def one(g,st,wk):
+    while await g.st('PAD.st')!=st:await WW.selfTap(g)
+    await g.pg.evaluate(f"THUMB.dbg.equip('{wk}')");await g.wait(800)
+    await g.teleport(2.2,6.0);await g.wait(800)
+    await g.pg.evaluate(REC)
+    # 通常の歩き・向き替え（壁から離れた所）
+    await WW.push(g,[0,1],.7,"false",1800);await WW.push(g,[0,-1],.7,"false",1800);await g.release();await g.wait(400)
+    # 張り付き → 壁沿い → 向き替え×2 → 端でのぞく
+    await WW.push(g,[1,0],.7,"COV.on||CW.on",20000)
+    await WW.push(g,[0,1],.7,"false",1500);await WW.push(g,[0,-1],.7,"false",1500);await WW.push(g,[0,1],.7,"false",1500)
+    await WW.push(g,[0,-1],.7,"(COV.on?COV.peek:CW.ep)>.8",30000);await g.wait(600)
+    await g.release();await g.wait(1500)
+    # 左端で構える → のぞく → 撃つ → やめる（敵が見えるときだけ）
+    v=await g.st(WW.VIS)
+    if v:
+        i,x,y=v[0];await WW.tapAt(g,x,y)
+        await g.until("CA.on&&PAD.band==='caim'",15000,100);await g.wait(3000)
+        r=await g.st("THUMB.dbg.retXY()")
+        if r:
+            await WW.tapAt(g,*r);await g.wait(150);await WW.tapAt(g,*r)
+            if await g.until("THUMB.dbg.u>=1",8000,100):
+                await g.wait(600);a0=await g.st("THUMB.dbg.ammo");await WW.tapAt(g,195,420);await g.until(f"THUMB.dbg.ammo<{a0}",8000,100);await g.wait(1200)
+                await WW.swipeDown(g);await g.until("THUMB.dbg.u<=0",8000,50);await g.wait(2600)
+    # 離れる
+    await WW.push(g,[-1,0],.8,"!(COV.on||CW.on||CA.on)",6000);await g.release();await g.wait(1500)
+    rows=json.loads(await g.pg.evaluate("JSON.stringify(__hw)"))
+    return rows
+async def main():
+    combos=[tuple(x.split(':')) for x in (sys.argv[1].split(',') if len(sys.argv)>1 else 'stand:hg,stand:rf,stand:sr,crouch:hg,crouch:rf,crouch:sr'.split(','))]
+    allok=True
+    async with async_playwright() as p:
+        for st,wk in combos:
+            g=await open_game(p);await g.wait(2000)
+            await g.pg.evaluate("window.__FLICK_MS=700;window.__DTAP_MS=900")
+            rows=await one(g,st,wk)
+            bad=judge(rows,wk)
+            name=f"{WW.NAMES.get(wk,wk)} {'立ち' if st=='stand' else 'しゃがみ'}"
+            json.dump(rows,open(os.path.join(WW.OUT,f'hw_{st}_{wk}.json'),'w'))
+            if bad:
+                allok=False;print(f"== {name} NG {len(rows)}コマ中 問題 {len(bad)} 件")
+                for b in bad[:8]:print('   ',b)
+            else:print(f"== {name} OK（{len(rows)}コマ すべて基準内）")
+            if g.errs:print('    ページのエラー',g.errs[:1]);allok=False
+            await g.browser.close()
+    print('まとめ','すべて OK' if allok else 'NG あり')
+asyncio.run(main())
