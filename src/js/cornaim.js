@@ -7,11 +7,11 @@ const CA={on:false,ret:false,st:'stand',c:null,e:null,n:null,nat:true,off:0,pos:
 const CAT={stand:{rf:[-.19,.29,.08],hg:[-.15,.35,.2]},crouch:{rf:[-.24,.28,.08],hg:[-.12,.28,.3]}};window.CAT=CAT;
 const caAimed=()=>!!PAD.wp&&(PAD.md!=='low'||PAD.firing);
 const caD=()=>[CA.e[0]*.34-CA.n[0]*.94,CA.e[1]*.34-CA.n[1]*.94];// 角を回り込んだ先の向き
-function caTarget(){const T=CAT[CA.st][PAD.wp||'rf'];const ce=T[0]+(CA.nat?0:CA.st==='crouch'?.36:.3)+(CA.pushE||0),cn=T[1];// pushE: 銃が壁の端より外に出るよう、壁の端の外へずらす量（caClearance）
+function caTarget(){const T=CAT[CA.st][PAD.wp||'rf'];const ce=T[0]+(CA.pushE||0),cn=T[1];/* 2026-12-01 左肩の採用で 逆側の余計な出し +0.3/0.36 はやめた */// pushE: 銃が壁の端より外に出るよう、壁の端の外へずらす量（caClearance）
  CA.pos=[CA.c[0]+CA.e[0]*ce+CA.n[0]*cn,CA.c[1]+CA.e[1]*ce+CA.n[1]*cn];
- const D=caD(),en=[CA.c[0]+D[0]*4.5,CA.c[1]+D[1]*4.5];CA.yaw0=Math.atan2(en[0]-CA.pos[0],en[1]-CA.pos[1]);CA.lean=(CA.nat?1:-1)*T[2];}
-function caStart(st,c,e,n,save){Object.assign(CA,{on:true,ret:false,st,c,e,n,off:0,pitch:0,lim:null,pushE:0,pushT:0,dOff:0,dPit:0,save,hi:null,appr:true,pyS:null});const D=caD(),left=[D[1],-D[0]];CA.nat=(-n[0]*left[0]-n[1]*left[1])>0;caTarget();}
-function caEnd(){const S=CA.save;CA.on=false;CA.ret=false;WALL.lf=null;
+ const D=caD(),en=[CA.c[0]+D[0]*4.5,CA.c[1]+D[1]*4.5];CA.yaw0=Math.atan2(en[0]-CA.pos[0],en[1]-CA.pos[1]);CA.lean=T[2];/* 逆側は姿勢の左右反転（pad.js の mirrorPose）が傾けも鏡写しにする */}
+function caStart(st,c,e,n,save){Object.assign(CA,{on:true,ret:false,st,c,e,n,off:0,pitch:0,lim:null,pushE:0,pushT:0,dOff:0,dPit:0,save,hi:null,appr:true,pyS:null,swapT0:performance.now()});const D=caD(),left=[D[1],-D[0]];CA.nat=(-n[0]*left[0]-n[1]*left[1])>0;caTarget();}
+function caEnd(){PAD.caNat=CA.nat;/* 戻りのつなぎ時間の判定用 */const S=CA.save;CA.on=false;CA.ret=false;WALL.lf=null;
  if(S.k==='cov')Object.assign(COV,S.d,{on:true,push:0,away:0,peek:0,mv:false,edge:false});else Object.assign(CW,S.d,{on:true,push:0,away:0,mv:false,turn:false});}
 // 毎フレーム: 構えている間はスティックで狙う（左右: 壁に垂直＝壁の端の面に沿って真っすぐ向こうから、壁の延長方向までの 90°。上下: ±25°）。ドラッグでも狙える（caAimDrag）。構えを下げたら元の壁際へ戻る
 const CA_PIT=.44;
@@ -21,6 +21,7 @@ function caClearance(dt){const G=GUN[PAD.wp||'rf'];if(!G||!G.g.visible)return;G.
  G.g.traverse(m=>{if(!m.isMesh)return;const pos=m.geometry.attributes.position;for(let k=0;k<pos.count;k+=6){v.fromBufferAttribute(pos,k).applyMatrix4(m.matrixWorld);if(v.y>2.2)continue;
   const dn=(v.x-c[0])*n[0]+(v.z-c[1])*n[1],de=(v.x-c[0])*e[0]+(v.z-c[1])*e[1];if(dn<.02){need=Math.max(need,.03-de);slack=Math.min(slack,de-.03);}}});
  // （2026-11-30 一度「ずらした量を減らさない」にしたが、Shuji「壁端での身体の動きが違う」で元に戻した。狙いが壁から離れたら 角へ戻って縁に手を当てる。カメラの方で付いていかないようにする）
+ if(!CA.nat){const p=CA.pushE||0;if(need>0)CA.pushE=Math.min(.45,p+need*Math.min(1,dt*12));CA.pushT=CA.pushE-p>.001?0:(CA.pushT||0)+dt;return;}/* 逆側（左肩）: 増えるだけで戻さない */
  const p=CA.pushE||0;if(need>0)CA.pushE=p+need*Math.min(1,dt*12);else if(slack>.02&&p>0)CA.pushE=Math.max(0,p-Math.min(slack-.02,p)*Math.min(1,dt*3));CA.pushE=Math.min(.45,CA.pushE||0);CA.pushT=CA.pushE-p>.001?0:(CA.pushT||0)+dt;/* pushT: ずらしが止まってからの時間（カメラが落ち着いたかを見る） */}
 // 左右の範囲（決定 2026-11-27、Shuji の絵）: 壁の端の面に沿って真っすぐ向こう（壁に垂直、-n）から、壁の延長方向（e）までの 90°。
 // 構えた姿勢では体と銃口の向きが少しずれるので、両端とも実際の銃口の向きから計算する
@@ -35,13 +36,13 @@ function caUpdate(dt){if(PAD.sst!==CA.st&&PAD.st!==CA.st){CA.on=false;return;}
  if(!CA.ret){caTarget();{const k=1-Math.exp(-dt*25),a=(CA.dOff||0)*k,b=(CA.dPit||0)*k;CA.off+=a;CA.pitch=(CA.pitch||0)+b;CA.dOff=(CA.dOff||0)-a;CA.dPit=(CA.dPit||0)-b;}if(PAD.band==='caim'){caClearance(dt);const nl=caLimits();/* 範囲は今の銃口の向きから計算するので、そのまま使うと体の向きと範囲が揺れ合う。ゆっくり追わせる */if(nl){if(!CA.lim)CA.lim=nl;else{const k=Math.min(1,dt*1.5);CA.lim=[CA.lim[0]+(nl[0]-CA.lim[0])*k,CA.lim[1]+(nl[1]-CA.lim[1])*k];}}CA.off-=PAD.sx*Math.abs(PAD.sx)*1.6*dt;CA.pitch=(CA.pitch||0)-PAD.sy*Math.abs(PAD.sy)*1.0*dt;}caClamp();}}
 function caBand(){const P=TPS.pos;
  if(CA.ret){PAD.tgt=PAD.H+wrapA(CA.save.tgt-PAD.H);const d=Math.hypot(P.x-CA.save.p[0],P.z-CA.save.p[1]);
-  if(d<.03&&Math.abs(wrapA(CA.save.tgt-PAD.Y))<.12){caEnd();return CA.save.k==='cov'?'cov':'cwidle';}return 'caturn';}
+  if(d<.10&&Math.abs(wrapA(CA.save.tgt-PAD.Y))<.12){caEnd();return CA.save.k==='cov'?'cov':'cwidle';}return 'caturn';}
  const y=CA.yaw0+CA.off;PAD.tgt=PAD.H+wrapA(y-PAD.H);const d=Math.hypot(P.x-CA.pos[0],P.z-CA.pos[1]),dy=Math.abs(wrapA(y-PAD.Y));
  // 角の位置へ向かっている間は銃を下げたまま（着いてから構える）。着いたあとの小さな狙い直しは足を踏まずに体ごと回す（着いたら少し離れても構えたまま）
  // 構えたあとは、狙いを大きく振っても構え直しに戻らない（位置が離れたときだけ）
  // 構えたあと 銃が壁に入らないよう構える位置を壁の外へずらす（pushE、最大 0.45m）ぶんは、構え直しにしない（構えたまま caPost でなめらかに寄る）。
  // 以前は ずらしが 0.12m を超えると 銃を下げて角へ出直し、また構えていた（狙撃銃・小銃。2026-11-30 tests/wall_weapons.py で見つけた）
- CA.appr=CA.appr?(d>.05||dy>.5):d>.12+(CA.pushE||0);return CA.appr?'caturn':'caim';}
+ const swp=!CA.nat&&CA.swapT0&&performance.now()-CA.swapT0<1700;CA.appr=swp||(CA.appr?(d>.05||dy>.5):d>.12+(CA.pushE||0));return CA.appr?'caturn':'caim';}
 // 張り付き中（壁の端以外）は銃を構えられない。構え・撃つボタンも薄くする
 function caLock(){const lock=(COV.on&&!covEnd())||(CW.on&&!CW.end);if(lock&&PAD.wp&&(PAD.md!=='low'||PAD.firing)){PAD.md='low';PAD.firing=false;}
  for(const q of['#aimB','#fireB']){const b=document.querySelector(q);if(b)b.classList.toggle('walllock',!!(lock&&PAD.wp));}return lock;}
@@ -57,6 +58,6 @@ function caLower(s,t,o){if(o.st==='prone'||!window.WALLAIM_P){baseLower(s,t,{...
 function caLowReady(s,t,o){const Y=window.HEADING||0,dw=[Math.sin(Y)+CA.n[0]*.8,Math.cos(Y)+CA.n[1]*.8];let py=Math.max(-.6,Math.min(.6,wrapA(Math.atan2(dw[0],dw[1])-Y)));/* 銃口は今の向きから壁と反対側へ */
  /* 体が壁の方を向くと左右が急に入れ替わるので、前の値からなめらかに（1 秒に 2.5 まで） */if(CA.pyS==null||!CA.on)CA.pyS=py;else{const mx=2.5*(PAD.dt||1/60);CA.pyS+=Math.max(-mx,Math.min(mx,py-CA.pyS));}py=CA.pyS;
  /* 銃口の先に腰の高さの箱などがあるときは、銃口を上げた持ち方にする */const P0=TPS.pos,fy=Y+py;const blk=[.35,.65,.95].some(r=>[-.5,0,.5].some(da=>{const qx=P0.x+Math.sin(fy+da)*r,qz=P0.z+Math.cos(fy+da)*r;return TPS.boxes.some(b=>b.h>.2&&b.h<1.2&&qx>b.x0-.15&&qx<b.x1+.15&&qz>b.z0-.15&&qz<b.z1+.15);}));
- CA.hi=CA.hi==null?(blk?1:0):CA.hi+((blk?1:0)-CA.hi)*.3;const up=CA.hi;
+ const b2=blk||!CA.nat;/* 逆側は持ち替え中なので銃口を上げて持つ */CA.hi=CA.hi==null?(b2?1:0):CA.hi+((b2?1:0)-CA.hi)*.3;const up=CA.hi;
  const LOW=o.st==='crouch'?{g:[-.05,-.07,.32],d:[Math.sin(py)*.94,-.28+.7*up,Math.cos(py)*.94],up:[0,.95,.3-.6*up]}:{g:[-.03,.1+.06*up,.2-.04*up],d:[Math.sin(py)*.8,-.6+1.1*up,Math.cos(py)*.8],up:[0,.8,.6-1.1*up]};
  carryPose(s,t,{...o,st:'crouch',mv:'cwidle',ws:0},LOW);}

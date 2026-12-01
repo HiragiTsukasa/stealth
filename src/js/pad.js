@@ -32,7 +32,7 @@ function padLower2(s,t,o){switch(o.mv){
  case 'cov':case 'covm':covLower(s,t,o);return;
  case 'cwidle':case 'cwend':cwLower(s,t,o);return;
  case 'cwwalk':case 'cwturn':crouchWallSolve(s,t,o.mv==='cwturn'?.12:1,o.ws);return;
- case 'caturn':baseLower(s,t,{...o,mv:'turn'});return;
+ case 'caturn':{const far=window.CA&&CA.on&&CA.pos&&Math.hypot(TPS.pos.x-CA.pos[0],TPS.pos.z-CA.pos[1])>.12;baseLower(s,t,{...o,mv:far?'walk':'turn'});return;}
  case 'caim':caLower(s,t,o);return;}
  baseLower(s,t,o);}
 // ---- 振り分け（銃）----
@@ -42,13 +42,45 @@ function padWeapon(s,t,o){if(!o.wp)return;
  if(o.wp==='hg'&&o.md==='low'&&(o.mv==='cov'||o.mv==='covm')){carryPose(s,t,o,CARRY.hgcov[o.hold]||CARRY.hgcov.A);return;}// 立ちの張り付き中の拳銃
  const mv={cwwalk:'walk',cwturn:'turn',caturn:'turn',caim:'idle'}[o.mv]||o.mv;if(o.mv==='caim')caPitch(s,CA.pitch||0);baseWeapon(s,t,mv===o.mv?o:{...o,mv});
  if(o.mv==='caim'&&o.wp==='hg'&&s.head)s.head=[s.head[0]-(CA.pitch||0)*.8,s.head[1],s.head[2]];}
-function padEval(t,o){const s=S0();padLower2(s,t,o);padWeapon(s,o.md==='fire'?PAD.fireT:t,o);return s;}
+const MIR_PAIRS=[['armL','armR'],['foreL','foreR'],['handL','handR'],['thighL','thighR'],['shinL','shinR'],['footL','footR'],['_knL','_knR'],['gripL','gripR'],['shOL','shOR']];
+const MIR_ANG=['armL','armR','foreL','foreR','handL','handR','thighL','thighR','shinL','shinR','footL','footR','neck','head','chq'];
+const MIR_NEG=['pry','prz','ry','rz','pxo','scrollX','yaw','gunRoll'];
+// 姿勢の左右反転（2026-12-01 Shuji「これ場所によって逆の手に持たすことはできないの？」で採用。壁が右にある角では左肩で構える）
+function mirrorPose(s){const A=v=>Array.isArray(v)&&v.length>=3?[v[0],-v[1],-v[2],...v.slice(3)]:v;
+ for(const[a,b]of MIR_PAIRS){const t=s[a];s[a]=s[b];s[b]=t;}
+ for(const k of MIR_ANG)if(s[k])s[k]=A(s[k]);
+ for(const k of MIR_NEG)if(typeof s[k]==='number')s[k]=-s[k];
+ if(s.gunP)s.gunP=[-s.gunP[0],s.gunP[1],s.gunP[2]];
+ if(s.gunR)s.gunR=A(s.gunR);return s;}
+function padEval(t,o){const s=S0();padLower2(s,t,o);padWeapon(s,o.md==='fire'?PAD.fireT:t,o);
+ if((o.mv==='caim'||o.mv==='caturn')&&window.CA&&CA.on&&!CA.nat)mirrorPose(s);/* 逆側の角（壁が右）は左肩 */
+ return s;}
 window.__padEval=padEval;// 調整用（テストから姿勢だけを計算する）
 window.__GAIT={WALK,RUN,SNEAK,CRUN};
 // 補間の段（PAD.L）を古い順に重ねる。新しい段は 0→1 で乗っていき、乗り切ったらそれより古い段は捨てる。
 // 途中で次の切り替えが来ても、いま出ている重ね合わせの上に新しい段を足すだけなので、姿勢は飛ばない
 const smooth01=x=>x*x*(3-2*x);
-function padChain(t,L){let r=null;for(const l of L){const b=l.snap?structuredClone(l.snap):padEval(t,l.o);if(!r){r=b;continue;}const e=smooth01(l.bw),a=r;r=blendS(a,b,e);gunBlendFix(r,a,b,e);}return r;}
+function padChain(t,L){let r=null;for(const l of L){const b=l.snap?structuredClone(l.snap):padEval(t,l.o);if(!r){r=b;continue;}const e=smooth01(l.bw),a=r;r=blendS(a,b,e);gunBlendFix(r,a,b,e);
+ // 左肩への持ち替え（銃が体の左右をまたぐ混ぜ）と 左肩の構え上げでは、腕の角度の混ぜだと手が銃から離れて浮くので、
+ // 混ぜた銃の上の点へ 位置だけ IK で付けたままにする（手首の角度は混ぜのまま借りる）。2026-12-01 Shuji「ここの部分、持ち替えながらじゃないの？」
+ if(l.bw<1&&r.gunP&&r.gunR){
+  const lp=(u,v,w)=>u.map((x,i)=>x+(v[i]-x)*w);
+  const cross=a.gunP&&b.gunP&&a.gunP[0]*b.gunP[0]<-1e-4;
+  const raise=!cross&&window.CA&&CA.on&&!CA.nat&&l.o&&l.o.mv==='caim';
+  if(cross||raise){
+   const eA=smooth01(Math.min(1,l.bw/.45)),eB=smooth01(Math.max(0,(l.bw-.55)/.45));/* 先に運ぶ手 0〜45%、もう片方 55〜100%（重ねない） */
+   if(cross&&a.gunR&&b.gunR){r.gunP=lp(a.gunP,b.gunP,eA);const qa=_eQ(a.gunR,'YXZ'),qb=_eQ(b.gunR,'YXZ');r.gunR=_qE(qa.slerp(qb,eA),'YXZ');}
+   const q=_eQ(r.gunR,'YXZ'),P=new THREE.Vector3(...r.gunP);const G=GUN[r.gunType||'rf'];if(G){const T=gunTargets(r,G,q,P);
+    const ex=r.armExt||1,LU0=LU,LF0=LF;LU*=ex;LF*=ex;
+    const glue=(k,W,pole)=>{const h=r['hand'+k]?r['hand'+k].slice():null;armIK(r,k,W,pole||[k==='L'?.3:-.5,-1,.05],T.R.qd);if(h)r['hand'+k]=h;};
+    try{
+     if(cross){const EL=b.gunP[0]>0,C=EL?'L':'R',O=EL?'R':'L';/* 行き先が左なら左手が運ぶ、右なら右手が運ぶ */
+      glue(C,T.L.W.clone().lerp(T.R.W,eA),b['_pole'+C]);/* 運ぶ手は 前の支え→後ろの握りへ 銃の上を滑る */
+      if(l.bw<.45)glue(O,T.R.W,a['_pole'+O]);/* もう片方は 離すまで後ろの握りに付けたまま */
+      else for(const k of['arm'+O,'fore'+O,'hand'+O])if(a[k]&&b[k]&&a[k].length===b[k].length)r[k]=lp(a[k],b[k],eB);}
+     else{glue('L',T.R.W,b._poleL);glue('R',T.L.W,b._poleR);}/* 構え上げ: 左手は握り・右手は支えに付けたまま銃と一緒に上がる */
+    }finally{LU=LU0;LF=LF0;}}}}
+ }return r;}
 CLIPS.pad={id:'pad',cat:'-',name:'操作',dur:1e6,loop:true,v2:true,pose:(t,s)=>{
  if(!PAD.L.length)PAD.L=[{o:padO(),bw:1}];const L=PAD.L;
  // 段が4つ以上たまったら、古い2つをその時点の姿勢にまとめる（計算を軽く保つ）
@@ -93,7 +125,7 @@ PAD.update=(dt,cam,tgtV)=>{PAD.dt=dt;PAD.tick=(PAD.tick||0)+1;
   const wallChg=(!!WALLMV[lo.mv])!==(!!WALLMV[o.mv])||(lo.ws&&o.ws&&lo.ws!==o.ws)||((lo.mv==='caturn')!==(o.mv==='caturn'))||(WALLMV[lo.mv]&&WALLMV[o.mv]&&WALLMV[lo.mv]!==WALLMV[o.mv]);
   // 前のつなぎの途中なら、その残り時間より短くしない（新しい段が乗り切ると古い段は消えるので、短いと前のゆっくりしたつなぎが縮む）
   const last=PAD.L[PAD.L.length-1],rem=last&&last.bw<1?(1-last.bw)*last.dur:0;
-  PAD.L.push({o,bw:0,dur:Math.max(rem,wallChg?.7:ost!==o.st?(ost==='prone'||o.st==='prone'?.5:.35):.3)});}else PAD.L=[{o,bw:1}];PAD.key=k;}
+  PAD.L.push({o,bw:0,dur:Math.max(rem,wallChg?(((lo.mv!=='caturn'&&o.mv==='caturn'&&window.CA&&CA.on&&!CA.nat)||(lo.mv==='caturn'&&o.mv==='cov'&&PAD.caNat===false))?1.6:.7):ost!==o.st?(ost==='prone'||o.st==='prone'?.5:.35):.3)});}else PAD.L=[{o,bw:1}];PAD.key=k;}
  else if(PAD.L.length)PAD.L[PAD.L.length-1].o=o;
  PAD.lastO=o;
  PAD.lastSt=o.st;
@@ -136,6 +168,6 @@ function jointRate(s){const dt=PAD.dt||1/60;if(PAD.jrTick!==PAD.tick){PAD.jrPrev
  for(const k in RATE){const v=s[k];if(!v||v.length!==3)continue;let q=_eQ(v);if(prev&&prev[k]){const p=prev[k],a=p.angleTo(q),mx=RATE[k]*JD*dt;if(a>mx){q=p.clone().slerp(q,mx/a);s[k]=_qE(q);}}cur[k]=q;}
  if(s.gunType&&s.gunR&&s.gunP){const q=_eQ(s.gunR,'YXZ'),P=new THREE.Vector3(...s.gunP);const pg=prev&&prev.gun;
   if(pg&&pg.t===s.gunType){const a=pg.q.angleTo(q),mx=450*JD*dt;if(a>mx){const q2=pg.q.clone().slerp(q,mx/a);s.gunR=_qE(q2,'YXZ');q.copy(q2);}
-   const d=P.distanceTo(pg.P),mp=3*dt;if(d>mp){P.copy(pg.P).lerp(P,mp/d);s.gunP=[P.x,P.y,P.z];}}
+   const d=P.distanceTo(pg.P),mp=3*dt;if(d>mp){const T=P.clone();P.copy(pg.P).lerp(T,mp/d);s.gunP=[P.x,P.y,P.z];}}
   cur.gun={t:s.gunType,q,P};}
  PAD.jrCur=cur;}

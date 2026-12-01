@@ -11,6 +11,7 @@
 #   案B : 押し出さない（銃が壁にめり込んでも 体を角の位置から動かさない）
 #   案C : 案F に加えて 押し出さない
 # build_pp.py のあとに実行する
+print('skip: 壁際の構えの高さとスライドの案は 2026-12-01 の左肩の採用で役目を終えた（dist/のページは決める前のもの）');raise SystemExit
 import re
 s=open('dist/posture-proto.html').read()
 def rep(a,b):

@@ -5,6 +5,7 @@
 #   案A : 逆側の角では 左肩で構える（姿勢を左右反転。押し出さない）
 # 公開するゲームそのものに 案の切り替え（build/review_bar.js）と見本（build/review_wallflow.js）を足す。ゲームのソースは変えない
 # build_pp.py のあとに実行する
+print('skip: 左肩の持ち替え・側方カメラは 2026-12-01 に本体へ入れた（dist/のページは決める前のもの）');raise SystemExit
 import re
 s=open('dist/posture-proto.html').read()
 def rep(a,b):
