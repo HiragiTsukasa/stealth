@@ -21,8 +21,8 @@ rep("if(v.y>2.2||v.y>(CA.topH||9))continue;",
     "if(v.y>2.2||(window.__lw!==2&&v.y>(CA.topH||9)))continue;")
 rep("const ce=T[0]+((CA.nat||PAD.wp==='rf'||(CA.topH||9)<1.2)?0:CA.st==='crouch'?.36:.3)+(CA.pushE||0),cn=T[1];",
     "const ce=T[0]+((CA.nat||PAD.wp==='rf'||((CA.topH||9)<1.2&&window.__lw!==2))?0:CA.st==='crouch'?.36:.3)+(CA.pushE||0),cn=T[1];")
-rep("else if((CA.topH||9)<1.2&&slack>.02&&p>0)",
-    "else if((CA.topH||9)<1.2&&window.__lw!==2&&slack>.02&&p>0)")
+rep("if((CA.topH||9)<1.2){if(CA.pushE)CA.pushE=0;CA.pushT=(CA.pushT||0)+dt;return;}",
+    "if((CA.topH||9)<1.2&&window.__lw!==2){if(CA.pushE)CA.pushE=0;CA.pushT=(CA.pushT||0)+dt;return;}")
 # 案E 依託: 銃の前の握り（被筒）を壁の上端の高さへ沈めて乗せ、手を付け直す（鏡写しの前・小銃系のみ）
 rep("if(o.wp==='rf'&&(o.mv==='caim'||o.mv==='caturn')&&window.CA&&(CA.on?!CA.nat:(PAD.caNat===false&&performance.now()-(PAD.swapRet||0)<2200)))mirrorPose(s);",
     "if(window.__lw===5&&o.mv==='caim'&&o.wp==='rf'&&window.CA&&CA.on&&(CA.topH||9)<1.2&&s.gunType&&s.gunP){"
