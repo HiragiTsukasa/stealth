@@ -4,8 +4,8 @@
 #   判定A 右手: 持ち替えの時間帯の外では、右手と握りの距離が 0.09m を超えるコマが 1 つもないこと
 #   判定B 持ち替え中（逆側の角 CA.on&&!CA.nat の間と、その後 2.5 秒）: どちらかの手が銃の握りのどれかから 0.17m 以内に必ずあること
 #          （手渡しの滑り中は手が握りと握りの中間＝銃身の上にあり、近い方の握りから最大 0.15m 離れるのが正しい形）
-#   判定C 飛び: 各手の「近い方の握りまでの距離」が 1 コマで 0.15m 以上変わらないこと（付く・離れるの急変＝ワープだけを
-#          捕まえる。体や銃ごと速く回るときは距離が変わらないので誤検知しない）。銃そのものは世界で 1 コマ 0.45m まで
+#   判定C 飛び: 直前 2 コマとも握りに付いていた手（0.09m 以内）の距離が 1 コマで 0.15m 以上変わらないこと
+#          （離れるワープだけを捕まえる。握っていない手が腕振りで銃のそばを通るのは問題にしない）。銃は世界で 1 コマ 0.45m まで
 # 使い方: python3 tests/handwatch.py [姿勢:武器,...]  既定 stand:hg,stand:rf,stand:sr,crouch:hg,crouch:rf,crouch:sr
 import asyncio,sys,os,json,math
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
@@ -34,9 +34,10 @@ def judge(rows,wk):
             if min(r[4],r[5],r[6],r[7])>0.17:bad.append((t,band,'持ち替え中どの手も銃にない',min(r[4],r[5],r[6],r[7])))
         else:
             if r[4]>0.09:bad.append((t,band,'右手が握りから離れた',r[4]))
-        if i>0:
-            p=rows[i-1]
+        if i>1:
+            p=rows[i-1];pp=rows[i-2]
             for a,b2,n in((4,5,'右手'),(6,7,'左手')):
+                if min(p[a],p[b2])>0.09 or min(pp[a],pp[b2])>0.09:continue
                 d=abs(min(r[a],r[b2])-min(p[a],p[b2]))
                 if d>0.15:bad.append((t,band,f'{n}と握りの距離が1コマで急変',round(d,2)))
             d=dist(r[10],p[10])
