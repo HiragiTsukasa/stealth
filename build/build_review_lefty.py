@@ -47,10 +47,18 @@ rep("dur:Math.max(rem,wallChg?.7:",
 rep("const af=aiming&&(AIMCAM[AIMCAMSEL]||{}).fov;","const af=(aiming&&window.__caSideCam&&window.CA&&CA.on&&!CA.ret&&window.AA&&AA.lock)?64:(aiming&&(AIMCAM[AIMCAMSEL]||{}).fov);")
 # 構え始めに 壁から離す量をリセット
 rep("pushE:0,pushT:0,dOff:0","pushE:0,pushT:0,pushN:0,dOff:0")
+# ⑤ 案T: 持ち替えのつなぎの間、腕を 1 本ずつ動かす（右腕が先に前の支えへ 0〜60%、左腕があとから握りへ 38〜100%）
+rep("function padChain(t,L){let r=null;for(const l of L){const b=l.snap?structuredClone(l.snap):padEval(t,l.o);if(!r){r=b;continue;}const e=smooth01(l.bw),a=r;r=blendS(a,b,e);gunBlendFix(r,a,b,e);}return r;}",
+    """function padChain(t,L){let r=null;for(const l of L){const b=l.snap?structuredClone(l.snap):padEval(t,l.o);if(!r){r=b;continue;}const e=smooth01(l.bw),a=r;r=blendS(a,b,e);gunBlendFix(r,a,b,e);
+ if(window.__armStagger&&window.__lefty&&window.CA&&CA.on&&!CA.nat&&l.o&&l.o.mv==='caturn'&&l.bw<1){
+  const lp=(u,v,w)=>u.map((x,i)=>x+(v[i]-x)*w);
+  const eR=smooth01(Math.min(1,l.bw/.6)),eL=smooth01(Math.max(0,(l.bw-.38)/.62));
+  for(const[k,w]of[['armR',eR],['foreR',eR],['handR',eR],['armL',eL],['foreL',eL],['handL',eL]])if(a[k]&&b[k]&&a[k].length===b[k].length)r[k]=lp(a[k],b[k],w);}
+ }return r;}""")
 flow=open('build/review_mirror.js').read()+open('build/review_wallflow.js').read()+open('build/review_bar.js').read()
 ui=r"""
 setTimeout(()=>{
- REVIEWBAR({hold:9,plans:[['0','今 右肩',()=>{window.__lefty=false;window.__caSideCam=false;}],['A','案A 左肩',()=>{window.__lefty=true;window.__caSideCam=false;}],['S','案S 左肩+側方カメラ',()=>{window.__lefty=true;window.__caSideCam=true;}]]});
+ REVIEWBAR({hold:9,plans:[['0','今 右肩',()=>{window.__lefty=false;window.__caSideCam=false;window.__armStagger=false;}],['A','案A 左肩',()=>{window.__lefty=true;window.__caSideCam=false;window.__armStagger=false;}],['S','案S 左肩+側方カメラ',()=>{window.__lefty=true;window.__caSideCam=true;window.__armStagger=false;}],['T','案T 腕を順に',()=>{window.__lefty=true;window.__caSideCam=true;window.__armStagger=true;}]]});
  // 横から見る: 描く直前に カメラを キャラの斜め前（体の右前・左前 2m）へ置いて 胸を見る（構えの形を確かめる用）
  const sb=document.createElement('div');sb.className='pb';sb.textContent='横から見る';
  sb.style.cssText='position:fixed;right:12px;bottom:calc(150px + env(safe-area-inset-bottom));padding:8px 12px;border-radius:12px;font-size:13px;z-index:90';
