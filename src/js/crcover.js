@@ -21,7 +21,7 @@ function lowStep(t,P,o=LOWSTEP,f=1,cont=false){if(cont)return lowStepCont(t,P,o,
  P.h=o.h+o.hr*Math.sin(Math.PI*Math.min(1,Math.max(0,(w-.18)/.78)));P.prz=.03*(swR?1:-1)*Math.sin(Math.PI*Math.min(1,Math.max(0,b)));
  return {swR,b};}
 // 普段のしゃがみ歩きの上半身: 背中は水平、顔は前、腕は肩の下で軽く前後に振る
-function lowWalkPose(t,f=1,cont=false,o=LOWSTEP){const P={...DEF_POSE,lean:LOWSTEP.lean,ch:[LOWSTEP.ch,0,0],nk:-.02,lv:1,hd:[0,0,0],kL:[.2,0],kR:[-.2,0]};
+function lowWalkPose(t,f=1,cont=false,o=LOWSTEP){const P={...DEF_POSE,lean:o.lean??LOWSTEP.lean,ch:[o.ch??LOWSTEP.ch,0,0],/* lean/ch を引数から（2026-12-01 振り向きの浅い前傾用） */nk:-.02,lv:1,hd:[0,0,0],kL:[.2,0],kR:[-.2,0]};
  const r=lowStep(t,P,o,f,cont);const sw=Math.sin(Math.PI*Math.min(1,Math.max(0,r.b)))*(r.swR?1:-1)*f;
  // 手は肩の真下あたりへ楽に下ろし、肘は軽く曲げて外へ。指は軽く握る
  Object.assign(P,{wL:1,wR:1,tL:[.12,.24,.19+.03*sw],tR:[-.12,.24,.19-.03*sw],pL:[.8,-.2,-.6],pR:[-.8,-.2,-.6],hL:[.35,0,.1],hR:[.35,0,-.1],gL:.55,gR:.55});return P;}
