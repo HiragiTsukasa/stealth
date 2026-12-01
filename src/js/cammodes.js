@@ -102,6 +102,10 @@ window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back
    if(CAI&&window.AA&&AA.lock){const tp=AA.lock.ch.getWorldPosition(new THREE.Vector3());
     const D=Math.hypot(tp.x-PC.x,tp.z-PC.z);
     const wD=(u=>u*u*(3-2*u))(Math.max(0,Math.min(1,(9-D)/4)));/* 5m 以下 1 → 9m 以上 0 */
+    // 敵の方向に自分の頭・体がかぶる置き場所は使わない（2026-12-01 Shuji「敵の体と自分の頭が重ならないようにして」）
+    const headOK=pp=>{const d=tp.clone().sub(pp);const L=d.length();d.normalize();
+     for(const[c,r]of sph){const v=c.clone().sub(pp);const t=v.dot(d);if(t<=.05||t>=L)continue;const perp=v.clone().addScaledVector(d,-t).length();
+      if(Math.atan2(perp,t)<Math.atan2(r,t)+3*Math.PI/180)return false;}return true;};
     if(wD>0){const ya=Math.atan2(dir.x,dir.z);
      const hHalf=Math.atan(Math.tan(32*Math.PI/180)*camera.aspect)-.04;
      let pk=null,pb=0;
@@ -110,8 +114,9 @@ window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back
        const vA=Math.atan2(PC.x-pp.x,PC.z-pp.z),vB=Math.atan2(tp.x-pp.x,tp.z-pp.z);
        let dd=vA-vB;while(dd>Math.PI)dd-=2*Math.PI;while(dd<-Math.PI)dd+=2*Math.PI;
        if(Math.abs(dd)>2*hHalf)continue;
-       if(camOccF(pp,PC,mzC.y-.15)>=1&&camOccF(pp,{x:tp.x,z:tp.z},tp.y-.15)>=1){pk=pp;pb=vB+dd/2;break outer;}}}}
-     if(pk){apos.lerp(pk,wD);ap.lerp(new THREE.Vector3(pk.x+Math.sin(pb)*8,(mzC.y+tp.y)/2,pk.z+Math.cos(pb)*8),wD);C.sideW=wD;}}}
+       if(camOccF(pp,PC,mzC.y-.15)>=1&&camOccF(pp,{x:tp.x,z:tp.z},tp.y-.15)>=1&&headOK(pp)){pk=pp;pb=vB+dd/2;break outer;}}}}
+     if(pk){const mix=apos.clone().lerp(pk,wD);
+      if(headOK(mix)){apos.copy(mix);ap.lerp(new THREE.Vector3(pk.x+Math.sin(pb)*8,(mzC.y+tp.y)/2,pk.z+Math.cos(pb)*8),wD);C.sideW=wD;}}}}/* 混ぜた位置でかぶるなら肩越しのまま */
    if(!C.ap){C.ap=apos.clone();C.al=ap.clone();}{const kc=1-Math.exp(-dt*(PAD.firing?6:14));/* 撃っている間は反動でカメラが跳ねないよう、追従をゆるめる */C.ap.lerp(apos,kc);C.al.lerp(ap,kc);}
    pos=pos.clone().lerp(C.ap,C.aw);look=tgt.clone().lerp(C.al,C.aw);}else{C.ap=null;C.lastPick=null;C.pullPick=null;C.clrT=0;C.caHold=false;}
   // wall cover: camera slides to a view along the wall from behind the shoulder, swinging round the corner when peeking
