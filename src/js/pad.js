@@ -97,6 +97,13 @@ CLIPS.pad={id:'pad',cat:'-',name:'操作',dur:1e6,loop:true,v2:true,pose:(t,s)=>
  if(PAD.hsw>.001&&s.head&&s.neck){const h0=s.head.slice();headSteady(s);const w=PAD.hsw;s.head=h0.map((v,i)=>v+wrapA(s.head[i]-v)*w);}
  // 仕上げ: 人の可動域に収め、関節が回る速さに上限をかける（どの状態・どの切り替えでも、最後に必ず通る）
  if(!window.__noJL)jointLimits(s);if(!window.__noJR)jointRate(s);// __noJL / __noJR: 見比べ用に外から切れる
+ // 速度制限で腕が銃に追いつかず、手が握りから浮くことがある（向き替えで最大 0.15m。2026-12-01 毎フレーム検査で判明）
+ // → 仕上げの一番最後に、握っている手を最終の銃へ当て直す。角の持ち替え・構え上げの演出中は、手の置き場は演出が決めるので触らない
+ if(s.gunType&&s.gunP&&s.gunR&&!s.gunHolster&&!s.gunHold&&GUN[s.gunType]&&
+    !((window.CA&&CA.on&&!CA.nat&&PAD.wp==='rf')||(performance.now()-(PAD.swapRet||0)<2200))){
+  const G=GUN[s.gunType];const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(s.gunR[0],s.gunR[1],s.gunR[2]||0,'YXZ'));const P=new V3(...s.gunP);
+  withExt(s.armExt||1,()=>{const T=gunTargets(s,G,q,P);for(const k of['R','L']){if((s['grip'+k]||0)<.9)continue;const pl=s['_pole'+k];if(!pl)continue;
+   const Tk=(k==='L'&&s._gmL===1)?leftGripTarget(G,q,P):T[k];armIK(s,k,Tk.W,pl,Tk.qd);}});}
  const a=s.yaw||0,x=s.scrollX||0,z=s.scroll||0;s.scrollX=x*Math.cos(a)+z*Math.sin(a);s.scroll=-x*Math.sin(a)+z*Math.cos(a);}};
 PAD.update=(dt,cam,tgtV)=>{PAD.dt=dt;PAD.tick=(PAD.tick||0)+1;
  wallPre(dt,cam,tgtV);const inWall=WALL.mode!=='free';
