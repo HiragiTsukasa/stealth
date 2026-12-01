@@ -5,10 +5,11 @@
 #   スライド  : 構え終わると 銃が壁の面を越えるまで 体を壁の端の外へ押し出す（cornaim.js の caClearance、最大 0.45m）。狙いが動くと押し出す量が増減し、体が壁に沿って左右に動く
 # 案:
 #   今  : 今のまま
-#   案A : 下へのずれだけ直す（角でも 普段の構えと同じ銃の構えにする）
-#   案B : スライドだけ直す（押し出す量を減らさない。狙いを戻しても体は壁の外のまま）
-#   案D : スライドをゆっくりにする（戻す速さを 1/6 に。動いても気づきにくい）
-#   案C : 下へのずれ＋スライドを止める（A+B）
+#   案A : 上半身だけ 普段の構えと同じに（銃が 2.4cm 上がる）
+#   案E : 下半身だけ 普段の構えと同じに
+#   案F : 上下とも 普段の構えと同じに
+#   案B : 押し出さない（銃が壁にめり込んでも 体を角の位置から動かさない）
+#   案C : 案F に加えて 押し出さない
 # build_pp.py のあとに実行する
 import re
 s=open('dist/posture-proto.html').read()
@@ -20,19 +21,23 @@ def rep(a,b):
 #   銃が胸の高さまで下がっていた（腰から銃まで 普段 0.292 → 角 0.213。2026-12-01 に測って分かった）
 rep("const mv={cwwalk:'walk',cwturn:'turn',caturn:'turn',caim:'idle'}[o.mv]||o.mv;",
     "const mv={cwwalk:'walk',cwturn:'turn',caturn:'turn',caim:window.__caAimPose?'turn':'idle'}[o.mv]||o.mv;")
+# 下半身も 普段の構えと同じにする（角専用の caLower を使わない）
+rep("case 'caim':caLower(s,t,o);return;}",
+    "case 'caim':if(window.__caBase){baseLower(s,t,{...o,mv:'idle'});return;}caLower(s,t,o);return;}")
 # 案B: 押し出す量は 構えている間 減らさない
-rep("else if(slack>.02&&p>0)CA.pushE=Math.max(0,p-Math.min(slack-.02,p)*Math.min(1,dt*3));",
-    "else if(slack>.02&&p>0&&window.__slideK!==0)CA.pushE=Math.max(0,p-Math.min(slack-.02,p)*Math.min(1,dt*(window.__slideK||3)));")
+# 押し出さない: 銃が壁にめり込んでも 体を壁の外へずらさない（ずらす量をいつも 0 にする）
+rep("const p=CA.pushE||0;if(need>0)CA.pushE=p+need*Math.min(1,dt*12);",
+    "if(window.__noPush){CA.pushE=0;CA.pushT=(CA.pushT||0)+dt;return;}\n const p=CA.pushE||0;if(need>0)CA.pushE=p+need*Math.min(1,dt*12);")
 flow=open('build/review_wallflow.js').read()+open('build/review_bar.js').read()
 ui=r"""
 setTimeout(()=>{
- const set=(lv,sk)=>{window.__caAimPose=lv;window.__slideK=sk;};
+ const set=(up,low,np)=>{window.__caAimPose=up;window.__caBase=low;window.__noPush=np;};
  REVIEWBAR({hold:9,plans:[
-  ['0','今',()=>set(false,3)],
-  ['A','案A 構えの高さ',()=>set(true,3)],
-  ['B','案B 戻さない',()=>set(false,0)],
-  ['D','案D ゆっくり',()=>set(false,.5)],
-  ['C','案C A+B',()=>set(true,0)]]});
+  ['0','今',()=>set(false,false,false)],
+  ['B','案B 押し出さない',()=>set(false,false,true)],
+  ['A','案A 上半身',()=>set(true,false,false)],
+  ['F','案F 上下',()=>set(true,true,false)],
+  ['C','案C 上下+押さない',()=>set(true,true,true)]]});
 },2000);
 """
 rep("__padTo();frame();",flow+ui+"__padTo();frame();")

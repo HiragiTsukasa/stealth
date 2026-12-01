@@ -25,7 +25,8 @@ window.WALLFLOW=(()=>{
  const setup=async o=>{const my=run;
   PAD.md='low';PAD.firing=false;lift();setSt(o.st);await wait(200);
   THUMB.dbg.equip(o.wk);await wait(300);/* 姿勢を変えると武器が外れることがあるので、姿勢のあとに必ず持たせる */
-  window.__tp=1;TPS.pos.set(2.4,0,5.0);await wait(900);if(my!==run)return false;
+  // 壁（x=3.03〜3.38, z=3〜11）の手前の端のすぐ横に立たせてから張り付く（横歩きの時間を省いて すぐ端でのぞける）
+  window.__tp=1;TPS.pos.set(2.6,0,3.5);await wait(900);if(my!==run)return false;
   await push([1,0],walled,12000);
   await push([0,-1],peekOK,20000);/* 端までのぞけなくても 先へ進む（遅い環境で時間切れになることがある） */
   await wait(600);lift();await wait(1500);return my===run;};
@@ -44,10 +45,14 @@ window.WALLFLOW=(()=>{
     const r=THUMB.dbg.retXY();if(!r)break;
     await tap(r[0],r[1]);await wait(1200);}}
   await wait((o.hold||5)*1000);if(my!==run)return;
+  // 案を押した直後は 構えたまま見られるように待つ（holdAim）
+  while(on&&my===run&&holdUntil>performance.now())await wait(200);
+  if(my!==run)return;
   // 銃を下げる → 端でのぞいた所へ戻る（壁から離れない）
   PAD.md='low';PAD.firing=false;await until(()=>!CA.on,6000);
   if(my!==run)return;await push([0,-1],peekOK,6000);lift();await wait(800);};
  let cur=null;/* いまの姿勢・武器（変わったときだけ用意からやり直す） */
+ let holdUntil=0;/* この時刻まで 構えたまま待つ（案を押したとき） */
  const loop=async o=>{const my=run;
   const need=!cur||cur.st!==o.st||cur.wk!==o.wk||!walled();
   if(need){if(!await setup(o))return;cur={st:o.st,wk:o.wk};}
@@ -60,5 +65,6 @@ window.WALLFLOW=(()=>{
  const stop=()=>{run++;on=false;lift();};
  // 画面を自分で触ったら止める（案の切り替えボタン .pb は除く）
  addEventListener('pointerdown',e=>{if(on&&e.pointerId!==ID&&e.pointerId!==ID+1&&!(e.target.closest&&e.target.closest('.pb')))stop();},true);
- return{start,again,stop,get on(){return on}};
+ const holdAim=sec=>{holdUntil=performance.now()+sec*1000;};
+ return{start,again,stop,holdAim,get on(){return on}};
 })();
