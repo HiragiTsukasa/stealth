@@ -2,8 +2,10 @@
 # 通常の歩き・向き替え → 壁に張り付き → 壁沿い移動 → 向き替え×2 → 端でのぞく → （銃なら）左端で構える → のぞく → 撃つ → やめる → 離れる
 # を 1 本の流れで動かし、ページ側で描画フレームごとに 手と握りの距離・手と銃の位置を記録して、あとから全コマを判定する。
 #   判定A 右手: 持ち替えの時間帯の外では、右手と握りの距離が 0.09m を超えるコマが 1 つもないこと
-#   判定B 持ち替え中（逆側の角 CA.on&&!CA.nat の間と、その後 2.5 秒）: どちらかの手が銃の握りのどれかから 0.12m 以内に必ずあること
-#   判定C 飛び: 手と銃の位置が 1 コマで 0.30m 以上動かないこと（ワープしない）
+#   判定B 持ち替え中（逆側の角 CA.on&&!CA.nat の間と、その後 2.5 秒）: どちらかの手が銃の握りのどれかから 0.17m 以内に必ずあること
+#          （手渡しの滑り中は手が握りと握りの中間＝銃身の上にあり、近い方の握りから最大 0.15m 離れるのが正しい形）
+#   判定C 飛び: 銃に対する手の位置が 1 コマで 0.25m 以上動かないこと（体ごと速く向きを変えるときは手も銃も一緒に動くので
+#          世界座標ではなく銃基準で見る）。銃そのものは世界で 1 コマ 0.45m まで
 # 使い方: python3 tests/handwatch.py [姿勢:武器,...]  既定 stand:hg,stand:rf,stand:sr,crouch:hg,crouch:rf,crouch:sr
 import asyncio,sys,os,json,math
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
@@ -29,13 +31,17 @@ def judge(rows,wk):
     for i,r in enumerate(rows):
         t,band=r[0],r[1]
         if swap[i]:
-            if min(r[4],r[5],r[6],r[7])>0.12:bad.append((t,band,'持ち替え中どの手も銃にない',min(r[4],r[5],r[6],r[7])))
+            if min(r[4],r[5],r[6],r[7])>0.17:bad.append((t,band,'持ち替え中どの手も銃にない',min(r[4],r[5],r[6],r[7])))
         else:
             if r[4]>0.09:bad.append((t,band,'右手が握りから離れた',r[4]))
         if i>0:
-            for k,n in((8,'右手'),(9,'左手'),(10,'銃')):
-                d=dist(r[k],rows[i-1][k])
-                if d>0.30:bad.append((t,band,f'{n}が1コマで飛んだ',round(d,2)))
+            p=rows[i-1]
+            for k,n in((8,'右手'),(9,'左手')):
+                rel=[r[k][j]-r[10][j] for j in range(3)];prl=[p[k][j]-p[10][j] for j in range(3)]
+                d=dist(rel,prl)
+                if d>0.25:bad.append((t,band,f'{n}が銃に対して1コマで飛んだ',round(d,2)))
+            d=dist(r[10],p[10])
+            if d>0.45:bad.append((t,band,'銃が1コマで飛んだ',round(d,2)))
     return bad
 async def one(g,st,wk):
     while await g.st('PAD.st')!=st:await WW.selfTap(g)
