@@ -2297,7 +2297,12 @@ function cwCarry(s,t,o){const free='R',m=1,C=CWHOLD[o.wp],G=GUN[o.wp];foldChest(
  // 壁際で向きを変えている途中など体が壁の方を向いていても、銃口は壁の方へ向けない（体の座標は HEADING だけ回っている）。
  // グリップの位置は体に対して動かさない（壁から離そうとグリップを押すと、肩の近くまで押し込まれて肘が曲がり切る）
  if(CW.n){const Y=new V3(0,1,0),H=window.HEADING||0,nL=new V3(CW.n[0],0,CW.n[1]).applyAxisAngle(Y,-H);
-  const a=dL.dot(nL);if(a<.2){dL.addScaledVector(nL,.2-a).normalize();}}
+  const a=dL.dot(nL);
+  if(a<.1){// 銃口が壁を向いたら、前下がりの角度は保ったまま 水平の向きだけ壁と平行へ寄せる
+   // （以前は壁の法線を足して向きを起こしていたため、壁に正対すると銃が上や横へ振り回されて「固定されていない」ように見えた。2026-12-01 Shuji の低い壁のスクショで判明）
+   const hor=dL.clone();hor.y=0;hor.addScaledVector(new V3(nL.x,0,nL.z),-hor.dot(nL));
+   if(hor.lengthSq()<1e-4)hor.set(-nL.z,0,nL.x);
+   hor.normalize().multiplyScalar(Math.sqrt(Math.max(.05,1-dL.y*dL.y)));dL.set(hor.x,dL.y,hor.z).normalize();}}
  const q=qw2p(s,qBasis(dL.toArray(),uL.toArray()));
  let Pg=gunFromGrip(o.wp,q,w2p(s,Pw));const my=muzzleY(s,q,Pg,o.wp);if(my<.04)Pg.add(new V3(0,.04-my,0).applyQuaternion(pelQ(s).invert()));
  setGun(s,o.wp,q,Pg);
