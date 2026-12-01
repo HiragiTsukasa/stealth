@@ -14,7 +14,8 @@ import wall_weapons as WW
 REC=r"""(()=>{window.__hw=[];const f=()=>{try{const d=JSON.parse(THUMB.dbg.gap());
  __hw.push([Math.round(performance.now()),PAD.band,(window.CA&&CA.on)?1:0,(window.CA&&CA.on&&CA.nat)?1:0,
   +d.grRhr.toFixed(3),+d.grRhl.toFixed(3),+d.grLhr.toFixed(3),+d.grLhl.toFixed(3),
-  d.pos.hr.map(v=>+v.toFixed(3)),d.pos.hl.map(v=>+v.toFixed(3)),d.pos.g0.map(v=>+v.toFixed(3))]);}catch(e){}
+  d.pos.hr.map(v=>+v.toFixed(3)),d.pos.hl.map(v=>+v.toFixed(3)),d.pos.g0.map(v=>+v.toFixed(3)),
+  +window.lastS.gunP[0].toFixed(3),+(PAD.L[PAD.L.length-1].bw||0).toFixed(3),PAD.L.length]);}catch(e){}
  requestAnimationFrame(f);};f();})()"""
 def dist(a,b):return math.dist(a,b)
 def judge(rows,wk):
