@@ -34,7 +34,7 @@ const caClamp=()=>{const s=CA.nat?1:-1;const L=CA.lim||(s>0?[-1.2,.05]:[-.05,1.2
 function caAimDrag(dx,dy){CA.dOff=(CA.dOff||0)-dx*.005;CA.dPit=(CA.dPit||0)-dy*.004;}window.caAimDrag=caAimDrag;
 function caUpdate(dt){if(PAD.sst!==CA.st&&PAD.st!==CA.st){CA.on=false;return;}
  if(!CA.ret&&!caAimed())CA.ret=true;if(CA.ret&&caAimed())CA.ret=false;
- if(!CA.ret){caTarget();{const k=1-Math.exp(-dt*25),a=(CA.dOff||0)*k,b=(CA.dPit||0)*k;CA.off+=a;CA.pitch=(CA.pitch||0)+b;CA.dOff=(CA.dOff||0)-a;CA.dPit=(CA.dPit||0)-b;}if(PAD.band==='caim'){caClearance(dt);const nl=caLimits();/* 範囲は今の銃口の向きから計算するので、そのまま使うと体の向きと範囲が揺れ合う。ゆっくり追わせる */if(nl){if(!CA.lim)CA.lim=nl;else{const k=Math.min(1,dt*1.5);CA.lim=[CA.lim[0]+(nl[0]-CA.lim[0])*k,CA.lim[1]+(nl[1]-CA.lim[1])*k];}}CA.off-=PAD.sx*Math.abs(PAD.sx)*1.6*dt;CA.pitch=(CA.pitch||0)-PAD.sy*Math.abs(PAD.sy)*1.0*dt;}caClamp();}}
+ if(!CA.ret){caTarget();{const k=1-Math.exp(-dt*25),a=(CA.dOff||0)*k,b=(CA.dPit||0)*k;CA.off+=a;CA.pitch=(CA.pitch||0)+b;CA.dOff=(CA.dOff||0)-a;CA.dPit=(CA.dPit||0)-b;}if(PAD.band==='caim'){caClearance(dt);const nl=caLimits();/* 範囲は今の銃口の向きから計算するので、そのまま使うと体の向きと範囲が揺れ合う。ゆっくり追わせる */if(nl){if(!CA.lim)CA.lim=nl;else{const k=Math.min(1,dt*1.5);CA.lim=[CA.lim[0]+(nl[0]-CA.lim[0])*k,CA.lim[1]+(nl[1]-CA.lim[1])*k];}}CA.off-=PAD.sx*Math.abs(PAD.sx)*1.6*dt;CA.pitch=(CA.pitch||0)-PAD.sy*Math.abs(PAD.sy)*1.0*dt;/* ロック中の敵へ構えごと追従。範囲（角の扇）の外へ出たら構えを解除（2026-12-01 Shuji「範囲外ならもはや構えなくていい。範囲内ならきちんと敵に追従」） */if(window.AA&&AA.lock&&AA.lock.g){const tp=AA.lock.g.position,P0=TPS.pos;const to=wrapA(Math.atan2(tp.x-P0.x,tp.z-P0.z)-CA.yaw0);const L=CA.lim||(CA.nat?[-1.2,.05]:[-.05,1.2]);if(to<L[0]-.2||to>L[1]+.2){PAD.md='low';PAD.firing=false;}else{const k=Math.min(1,dt*5);CA.off+=wrapA(to-CA.off)*k;const d=Math.hypot(tp.x-P0.x,tp.z-P0.z),tpit=Math.atan2(.9-(CA.st==='crouch'?.75:1.25),d);/* 敵の胸(0.9)と自分の銃の高さの差 */CA.pitch=(CA.pitch||0)+(Math.max(-CA_PIT,Math.min(CA_PIT,tpit))-(CA.pitch||0))*k;}}}caClamp();}}
 function caBand(){const P=TPS.pos;
  if(CA.ret){PAD.tgt=PAD.H+wrapA(CA.save.tgt-PAD.H);const d=Math.hypot(P.x-CA.save.p[0],P.z-CA.save.p[1]);
   if(d<.10&&Math.abs(wrapA(CA.save.tgt-PAD.Y))<.12){caEnd();return CA.save.k==='cov'?'cov':'cwidle';}return 'caturn';}
@@ -54,7 +54,7 @@ function caPost(P,dt){const g=CA.ret&&Math.abs(wrapA(CA.save.tgt-PAD.Y))<.6?CA.s
 function caPitch(s,p){if(!p)return;s.aimPitch=p;s.spine=(s.spine||0)-p*.4;}
 // 体（caim）: 構えの立ち方（しゃがみは片膝）に、外側の足へ体重を乗せる傾けを足す。ライフルは傾けない
 function caLower(s,t,o){if(o.st==='prone'||!window.WALLAIM_P){baseLower(s,t,{...o,mv:'idle'});return;}const W=WALLAIM_P;
- const P=W.leanPS((o.st==='crouch'&&(CA.topH||9)>=1.2)?W.kneelP(o.wp):W.standP(o.wp),CA.lean);/* 低い壁はしゃがみでも腰を上げ、立ちの構えで壁の上から撃つ（2026-12-01） */solveP(s,P);s.gunRoll=-(P.prz||0);}
+ const P=W.leanPS(o.st==='crouch'?W.kneelP(o.wp):W.standP(o.wp),CA.lean);/* 低い壁も片膝のまま。銃は壁の上端に乗せる依託（pad.js）。2026-12-01 Shuji「このEのまま実装して」 */solveP(s,P);s.gunRoll=-(P.prz||0);}
 // 銃（caturn のライフル）: 胸の前の横持ちではなく、銃口を前下・壁と反対へ向けたローレディ（横持ちだと銃口が壁に入る）
 function caLowReady(s,t,o){const Y=window.HEADING||0,dw=[Math.sin(Y)+CA.n[0]*.8,Math.cos(Y)+CA.n[1]*.8];let py=Math.max(-.6,Math.min(.6,wrapA(Math.atan2(dw[0],dw[1])-Y)));/* 銃口は今の向きから壁と反対側へ */
  /* 体が壁の方を向くと左右が急に入れ替わるので、前の値からなめらかに（1 秒に 2.5 まで） */if(CA.pyS==null||!CA.on)CA.pyS=py;else{const mx=2.5*(PAD.dt||1/60);CA.pyS+=Math.max(-mx,Math.min(mx,py-CA.pyS));}py=CA.pyS;

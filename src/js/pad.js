@@ -55,6 +55,15 @@ function mirrorPose(s){const A=v=>Array.isArray(v)&&v.length>=3?[v[0],-v[1],-v[2
 function padEval(t,o){const s=S0();padLower2(s,t,o);padWeapon(s,o.md==='fire'?PAD.fireT:t,o);
  /* 逆側の角（壁が右）はライフル系だけ左肩（拳銃は持ち替えない。2026-12-01 Shuji）。
     CA が終わっても戻り 2.2 秒は古い caim/caturn 層の鏡写しを保つ（生の CA.on で見ると、混ざり途中の層が 1 コマで反転して手と銃が飛ぶ。2026-12-01 毎フレーム検査で判明） */
+ /* 依託（2026-12-01 Shuji 案E）: 低い壁の構えは、銃の前の握り（被筒）を壁の上端の高さへ沈めて乗せ、握っている手を付け直す */
+ if(o.mv==='caim'&&o.wp==='rf'&&window.CA&&CA.on&&(CA.topH||9)<1.2&&s.gunType&&s.gunP){
+  const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(s.gunR[0],s.gunR[1],s.gunR[2]||0,'YXZ'));
+  const hp=new V3(0,-.01,.27).multiplyScalar(PROP.gun).applyQuaternion(q).add(new V3(...s.gunP));
+  const wy=hp.clone().applyQuaternion(pelQ(s)).add(pelPos(s)).y;const dl=(CA.topH+.035)-wy;
+  if(Math.abs(dl)>.004){const off=new V3(0,dl,0).applyQuaternion(pelQ(s).invert());
+   s.gunP=[s.gunP[0]+off.x,s.gunP[1]+off.y,s.gunP[2]+off.z];
+   const G=GUN[s.gunType],P=new V3(...s.gunP);withExt(s.armExt||1,()=>{const T=gunTargets(s,G,q,P);
+   for(const k of['R','L']){if((s['grip'+k]||0)<.9)continue;const pl=s['_pole'+k];if(!pl)continue;armIK(s,k,T[k].W,pl,T[k].qd);}});}}
  if(o.wp==='rf'&&(o.mv==='caim'||o.mv==='caturn')&&window.CA&&(CA.on?!CA.nat:(PAD.caNat===false&&performance.now()-(PAD.swapRet||0)<2200)))mirrorPose(s);
  return s;}
 window.__padEval=padEval;// 調整用（テストから姿勢だけを計算する）
