@@ -42,17 +42,17 @@ rep("const apos=at(C.acc).sub(O).multiplyScalar(Math.min(1,Math.max(.2,C.acc[3])
     if(pk){apos=pk;ap.copy(O).addScaledVector(dir,1.6);ap.y=mzC.y;}}}""")
 # ④ 持ち替えのつなぎは長め（1.1 秒）
 rep("dur:Math.max(rem,wallChg?.7:",
-    "dur:Math.max(rem,wallChg?((window.__lefty&&window.CA&&CA.on&&!CA.nat)?1.1:.7):")
+    "dur:Math.max(rem,wallChg?((window.__lefty&&window.CA&&CA.on&&!CA.nat)?1.6:.7):")
 # ③b 側方カメラの間は 視野を少し広げる（縦画面で 2 人が入るように）
 rep("const af=aiming&&(AIMCAM[AIMCAMSEL]||{}).fov;","const af=(aiming&&window.__caSideCam&&window.CA&&CA.on&&!CA.ret&&window.AA&&AA.lock)?64:(aiming&&(AIMCAM[AIMCAMSEL]||{}).fov);")
 # 構え始めに 壁から離す量をリセット
 rep("pushE:0,pushT:0,dOff:0","pushE:0,pushT:0,pushN:0,dOff:0")
-# ⑤ 案T: 持ち替えのつなぎの間、腕を 1 本ずつ動かす（右腕が先に前の支えへ 0〜60%、左腕があとから握りへ 38〜100%）
+# ⑤ 案T: 持ち替えのつなぎの間、腕を 1 本ずつ動かす（右腕 0〜45%、左腕 55〜100%。重ねない）
 rep("function padChain(t,L){let r=null;for(const l of L){const b=l.snap?structuredClone(l.snap):padEval(t,l.o);if(!r){r=b;continue;}const e=smooth01(l.bw),a=r;r=blendS(a,b,e);gunBlendFix(r,a,b,e);}return r;}",
     """function padChain(t,L){let r=null;for(const l of L){const b=l.snap?structuredClone(l.snap):padEval(t,l.o);if(!r){r=b;continue;}const e=smooth01(l.bw),a=r;r=blendS(a,b,e);gunBlendFix(r,a,b,e);
- if(window.__armStagger&&window.__lefty&&window.CA&&CA.on&&!CA.nat&&l.o&&l.o.mv==='caturn'&&l.bw<1){
+ if(window.__armStagger&&window.__lefty&&window.CA&&CA.on&&!CA.nat&&l.o&&l.o.mv==='caturn'&&l.bw<1){window.__stg=(window.__stg||0)+1;
   const lp=(u,v,w)=>u.map((x,i)=>x+(v[i]-x)*w);
-  const eR=smooth01(Math.min(1,l.bw/.6)),eL=smooth01(Math.max(0,(l.bw-.38)/.62));
+  const eR=smooth01(Math.min(1,l.bw/.45)),eL=smooth01(Math.max(0,(l.bw-.55)/.45));/* 右腕 0〜45%、左腕 55〜100%。重ねない */
   for(const[k,w]of[['armR',eR],['foreR',eR],['handR',eR],['armL',eL],['foreL',eL],['handL',eL]])if(a[k]&&b[k]&&a[k].length===b[k].length)r[k]=lp(a[k],b[k],w);}
  }return r;}""")
 flow=open('build/review_mirror.js').read()+open('build/review_wallflow.js').read()+open('build/review_bar.js').read()
