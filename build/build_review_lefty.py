@@ -23,7 +23,8 @@ rep("const ce=T[0]+(CA.nat?0:CA.st==='crouch'?.36:.3)+(CA.pushE||0),cn=T[1];",
 rep("CA.lean=(CA.nat?1:-1)*T[2];",
     "CA.lean=((CA.nat||window.__lefty)?1:-1)*T[2];")
 rep("const p=CA.pushE||0;if(need>0)CA.pushE=p+need*Math.min(1,dt*12);",
-    "if(window.__lefty&&!CA.nat){CA.pushE=0;return;}\n const p=CA.pushE||0;if(need>0)CA.pushE=p+need*Math.min(1,dt*12);")
+    """if(window.__lefty&&!CA.nat){const p=CA.pushE||0;if(need>0)CA.pushE=Math.min(.45,p+need*Math.min(1,dt*12));CA.pushT=CA.pushE-p>.001?0:(CA.pushT||0)+dt;return;}
+ const p=CA.pushE||0;if(need>0)CA.pushE=p+need*Math.min(1,dt*12);""")
 # ① 体のスライド: 角へ出る間、構える位置まで 0.12m より遠い間は 足を運ぶ（歩きの脚）。すべる移動に見えないように
 rep("case 'caturn':baseLower(s,t,{...o,mv:'turn'});return;",
     "case 'caturn':{const far=window.CA&&CA.on&&CA.pos&&Math.hypot(TPS.pos.x-CA.pos[0],TPS.pos.z-CA.pos[1])>.12;baseLower(s,t,{...o,mv:far?'walk':'turn'});return;}")
@@ -44,6 +45,8 @@ rep("dur:Math.max(rem,wallChg?.7:",
     "dur:Math.max(rem,wallChg?((window.__lefty&&window.CA&&CA.on&&!CA.nat)?1.1:.7):")
 # ③b 側方カメラの間は 視野を少し広げる（縦画面で 2 人が入るように）
 rep("const af=aiming&&(AIMCAM[AIMCAMSEL]||{}).fov;","const af=(aiming&&window.__caSideCam&&window.CA&&CA.on&&!CA.ret&&window.AA&&AA.lock)?64:(aiming&&(AIMCAM[AIMCAMSEL]||{}).fov);")
+# 構え始めに 壁から離す量をリセット
+rep("pushE:0,pushT:0,dOff:0","pushE:0,pushT:0,pushN:0,dOff:0")
 flow=open('build/review_mirror.js').read()+open('build/review_wallflow.js').read()+open('build/review_bar.js').read()
 ui=r"""
 setTimeout(()=>{

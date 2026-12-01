@@ -2773,7 +2773,7 @@ const caD=()=>[CA.e[0]*.34-CA.n[0]*.94,CA.e[1]*.34-CA.n[1]*.94];// 角を回り�
 function caTarget(){const T=CAT[CA.st][PAD.wp||'rf'];const ce=T[0]+((CA.nat||window.__lefty)?0:CA.st==='crouch'?.36:.3)+(CA.pushE||0),cn=T[1];// pushE: 銃が壁の端より外に出るよう、壁の端の外へずらす量（caClearance）
  CA.pos=[CA.c[0]+CA.e[0]*ce+CA.n[0]*cn,CA.c[1]+CA.e[1]*ce+CA.n[1]*cn];
  const D=caD(),en=[CA.c[0]+D[0]*4.5,CA.c[1]+D[1]*4.5];CA.yaw0=Math.atan2(en[0]-CA.pos[0],en[1]-CA.pos[1]);CA.lean=((CA.nat||window.__lefty)?1:-1)*T[2];}
-function caStart(st,c,e,n,save){Object.assign(CA,{on:true,ret:false,st,c,e,n,off:0,pitch:0,lim:null,pushE:0,pushT:0,dOff:0,dPit:0,save,hi:null,appr:true,pyS:null});const D=caD(),left=[D[1],-D[0]];CA.nat=(-n[0]*left[0]-n[1]*left[1])>0;caTarget();}
+function caStart(st,c,e,n,save){Object.assign(CA,{on:true,ret:false,st,c,e,n,off:0,pitch:0,lim:null,pushE:0,pushT:0,pushN:0,dOff:0,dPit:0,save,hi:null,appr:true,pyS:null});const D=caD(),left=[D[1],-D[0]];CA.nat=(-n[0]*left[0]-n[1]*left[1])>0;caTarget();}
 function caEnd(){const S=CA.save;CA.on=false;CA.ret=false;WALL.lf=null;
  if(S.k==='cov')Object.assign(COV,S.d,{on:true,push:0,away:0,peek:0,mv:false,edge:false});else Object.assign(CW,S.d,{on:true,push:0,away:0,mv:false,turn:false});}
 // 毎フレーム: 構えている間はスティックで狙う（左右: 壁に垂直＝壁の端の面に沿って真っすぐ向こうから、壁の延長方向までの 90°。上下: ±25°）。ドラッグでも狙える（caAimDrag）。構えを下げたら元の壁際へ戻る
@@ -2784,7 +2784,7 @@ function caClearance(dt){const G=GUN[PAD.wp||'rf'];if(!G||!G.g.visible)return;G.
  G.g.traverse(m=>{if(!m.isMesh)return;const pos=m.geometry.attributes.position;for(let k=0;k<pos.count;k+=6){v.fromBufferAttribute(pos,k).applyMatrix4(m.matrixWorld);if(v.y>2.2)continue;
   const dn=(v.x-c[0])*n[0]+(v.z-c[1])*n[1],de=(v.x-c[0])*e[0]+(v.z-c[1])*e[1];if(dn<.02){need=Math.max(need,.03-de);slack=Math.min(slack,de-.03);}}});
  // （2026-11-30 一度「ずらした量を減らさない」にしたが、Shuji「壁端での身体の動きが違う」で元に戻した。狙いが壁から離れたら 角へ戻って縁に手を当てる。カメラの方で付いていかないようにする）
- if(window.__lefty&&!CA.nat){CA.pushE=0;return;}
+ if(window.__lefty&&!CA.nat){const p=CA.pushE||0;if(need>0)CA.pushE=Math.min(.45,p+need*Math.min(1,dt*12));CA.pushT=CA.pushE-p>.001?0:(CA.pushT||0)+dt;return;}
  const p=CA.pushE||0;if(need>0)CA.pushE=p+need*Math.min(1,dt*12);else if(slack>.02&&p>0)CA.pushE=Math.max(0,p-Math.min(slack-.02,p)*Math.min(1,dt*3));CA.pushE=Math.min(.45,CA.pushE||0);CA.pushT=CA.pushE-p>.001?0:(CA.pushT||0)+dt;/* pushT: ずらしが止まってからの時間（カメラが落ち着いたかを見る） */}
 // 左右の範囲（決定 2026-11-27、Shuji の絵）: 壁の端の面に沿って真っすぐ向こう（壁に垂直、-n）から、壁の延長方向（e）までの 90°。
 // 構えた姿勢では体と銃口の向きが少しずれるので、両端とも実際の銃口の向きから計算する
