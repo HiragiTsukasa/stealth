@@ -50,13 +50,23 @@ rep("pushE:0,pushT:0,dOff:0","pushE:0,pushT:0,pushN:0,dOff:0")
 # ⑤ 案T: 持ち替えのつなぎの間、腕を 1 本ずつ動かす（右腕 0〜45%、左腕 55〜100%。重ねない）
 rep("function padChain(t,L){let r=null;for(const l of L){const b=l.snap?structuredClone(l.snap):padEval(t,l.o);if(!r){r=b;continue;}const e=smooth01(l.bw),a=r;r=blendS(a,b,e);gunBlendFix(r,a,b,e);}return r;}",
     """function padChain(t,L){let r=null;for(const l of L){const b=l.snap?structuredClone(l.snap):padEval(t,l.o);if(!r){r=b;continue;}const e=smooth01(l.bw),a=r;r=blendS(a,b,e);gunBlendFix(r,a,b,e);
- if(window.__armStagger&&window.__lefty&&l.bw<1&&a.gunP&&b.gunP&&a.gunP[0]*b.gunP[0]<-1e-4){/* 銃が体の左右をまたぐ混ぜ＝持ち替え。行き（右→左）も戻り（左→右）も腕を順に動かす */
+ if(window.__armStagger&&window.__lefty&&l.bw<1&&r.gunP&&r.gunR){
   const lp=(u,v,w)=>u.map((x,i)=>x+(v[i]-x)*w);
-  const eA=smooth01(Math.min(1,l.bw/.45)),eB=smooth01(Math.max(0,(l.bw-.55)/.45));
-  const EL=b.gunP[0]>0;/* 行き先が左なら 左手＋銃が先、右なら 右手＋銃が先（運ぶ手が先） */
-  const wL=EL?eA:eB,wR=EL?eB:eA;
-  for(const[k,w]of[['armL',wL],['foreL',wL],['handL',wL],['armR',wR],['foreR',wR],['handR',wR]])if(a[k]&&b[k]&&a[k].length===b[k].length)r[k]=lp(a[k],b[k],w);
-  if(a.gunR&&b.gunR){r.gunP=lp(a.gunP,b.gunP,eA);const qa=_eQ(a.gunR,'YXZ'),qb=_eQ(b.gunR,'YXZ');r.gunR=_qE(qa.slerp(qb,eA),'YXZ');}}
+  const cross=a.gunP&&b.gunP&&a.gunP[0]*b.gunP[0]<-1e-4;
+  const raise=!cross&&window.CA&&CA.on&&!CA.nat&&l.o&&l.o.mv==='caim';
+  if(cross||raise){
+   const eA=smooth01(Math.min(1,l.bw/.45)),eB=smooth01(Math.max(0,(l.bw-.55)/.45));
+   if(cross&&a.gunR&&b.gunR){r.gunP=lp(a.gunP,b.gunP,eA);const qa=_eQ(a.gunR,'YXZ'),qb=_eQ(b.gunR,'YXZ');r.gunR=_qE(qa.slerp(qb,eA),'YXZ');}
+   const q=_eQ(r.gunR,'YXZ'),P=new V3(...r.gunP);const G=GUN[r.gunType||'rf'];if(G){const T=gunTargets(r,G,q,P);
+    const ex=r.armExt||1,LU0=LU,LF0=LF;LU*=ex;LF*=ex;
+    const glue=(k,W,pole)=>{const h=r['hand'+k]?r['hand'+k].slice():null;armIK(r,k,W,pole||[k==='L'?.3:-.5,-1,.05],T.R.qd);if(h)r['hand'+k]=h;};/* 位置だけ付ける（手首の角度は混ぜのまま） */
+    try{
+     if(cross){const EL=b.gunP[0]>0,C=EL?'L':'R',O=EL?'R':'L';
+      glue(C,T.L.W.clone().lerp(T.R.W,eA),b['_pole'+C]);/* 運ぶ手は 前の支え→後ろの握りへ 銃の上を滑る */
+      if(l.bw<.45)glue(O,T.R.W,a['_pole'+O]);/* もう片方は 離すまで後ろの握りに付けたまま */
+      else for(const k of['arm'+O,'fore'+O,'hand'+O])if(a[k]&&b[k]&&a[k].length===b[k].length)r[k]=lp(a[k],b[k],eB);}
+     else{glue('L',T.R.W,b._poleL);glue('R',T.L.W,b._poleR);}/* 構え上げ: 左手は握り・右手は支えに付けたまま 銃と一緒に上がる */
+    }finally{LU=LU0;LF=LF0;}}}}
  }return r;}""")
 # 持ち替えが終わるまで構えを上げない（約 1.7 秒 caturn のまま）
 rep("save,hi:null,appr:true,pyS:null});","save,hi:null,appr:true,pyS:null,swapT0:performance.now()});")
