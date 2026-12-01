@@ -2837,7 +2837,7 @@ function caClearance(dt){const G=GUN[PAD.wp||'rf'];if(!G||!G.g.visible)return;G.
   const dn=(v.x-c[0])*n[0]+(v.z-c[1])*n[1],de=(v.x-c[0])*e[0]+(v.z-c[1])*e[1];if(dn<.02){need=Math.max(need,.03-de);slack=Math.min(slack,de-.03);}}});
  // （2026-11-30 一度「ずらした量を減らさない」にしたが、Shuji「壁端での身体の動きが違う」で元に戻した。狙いが壁から離れたら 角へ戻って縁に手を当てる。カメラの方で付いていかないようにする）
  // 押し出しは両側とも 増えるだけで戻さない（2026-12-01 Shuji「右端の場合、体が左右にスライドしてる」。戻しがあると狙いに合わせて行き来していた）
- const p=CA.pushE||0;if(need>0)CA.pushE=Math.min(.45,p+need*Math.min(1,dt*12));CA.pushT=CA.pushE-p>.001?0:(CA.pushT||0)+dt;return;
+ const p=CA.pushE||0;if(need>0)CA.pushE=Math.min(.45,p+need*Math.min(1,dt*12));else if((CA.topH||9)<1.2&&slack>.02&&p>0)CA.pushE=Math.max(0,p-Math.min(slack-.02,p)*Math.min(1,dt*3));/* 低い壁だけ戻す: 構え上げの途中（銃が低い間）に増えた分は、銃が壁の上に出たら不要（2026-12-01）。高い壁は増えるだけ（スライド対策） */CA.pushT=CA.pushE-p>.001?0:(CA.pushT||0)+dt;return;
  /* 以前の戻し: else if(slack>.02&&p>0)CA.pushE=Math.max(0,p-Math.min(slack-.02,p)*Math.min(1,dt*3)); */CA.pushE=Math.min(.45,CA.pushE||0);CA.pushT=CA.pushE-p>.001?0:(CA.pushT||0)+dt;/* pushT: ずらしが止まってからの時間（カメラが落ち着いたかを見る） */}
 // 左右の範囲（決定 2026-11-27、Shuji の絵）: 壁の端の面に沿って真っすぐ向こう（壁に垂直、-n）から、壁の延長方向（e）までの 90°。
 // 構えた姿勢では体と銃口の向きが少しずれるので、両端とも実際の銃口の向きから計算する
