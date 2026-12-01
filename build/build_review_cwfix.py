@@ -8,6 +8,7 @@
 #   案B : 左肩への持ち替えはするが、演出なし（0.7 秒でそのまま切り替え）
 #   案C : 体を端の外へ出さない（固定の足し出しをやめ、押し出しも最大 0.12m まで）
 #   案D : 押し出しは構えて 0.8 秒で固定（構えている間、体は左右に動かない）
+#   案E : C と同じく体は出さず、上体の傾けを 1.8 倍にして銃だけ端の外へ（壁に埋まらないように）
 # build_pp.py のあとに実行する
 import re
 s=open('dist/posture-proto.html').read()
@@ -33,18 +34,22 @@ rep("const p=CA.pushE||0;if(need>0)CA.pushE=Math.min(.45,p+need*Math.min(1,dt*12
 # 案A/B: 「持ち替えが終わるまで角で構えに入らない」待ちをやめる
 rep("const swp=!CA.nat&&PAD.wp==='rf'&&CA.swapT0&&performance.now()-CA.swapT0<1700;",
     "const swp=!window.__fxA&&!window.__fxB&&!CA.nat&&PAD.wp==='rf'&&CA.swapT0&&performance.now()-CA.swapT0<1700;")
+# 案E: 上体の傾けを増やして銃を端の外へ（体は出さない）
+rep("const P=W.leanPS(o.st==='crouch'?W.kneelP(o.wp):W.standP(o.wp),CA.lean);",
+    "const P=W.leanPS(o.st==='crouch'?W.kneelP(o.wp):W.standP(o.wp),CA.lean*(window.__fxE?1.8:1));")
 # 案A: 持ち替えないので「逆側は銃口を上げて持つ」もやめる
 rep("const b2=blk||!CA.nat;","const b2=blk||(!CA.nat&&!window.__fxA);")
 flow=open('build/review_wallflow.js').read()+open('build/review_bar.js').read()
 ui=r"""
 setTimeout(()=>{
- const set=f=>{window.__fxA=f==='A';window.__fxB=f==='B';window.__fxC=f==='C';window.__fxD=f==='D';};
+ const set=f=>{window.__fxA=f==='A';window.__fxB=f==='B';window.__fxC=f==='C'||f==='E';window.__fxD=f==='D';window.__fxE=f==='E';};
  const cc=REVIEWBAR({hold:7,plans:[
   ['0','今',()=>set(0)],
-  ['A','A 持ち替えない',()=>set('A')],
-  ['B','B すっと持ち替え',()=>set('B')],
-  ['C','C 体を出さない',()=>set('C')],
-  ['D','D 押し出し固定',()=>set('D')]]});
+  ['A','A 持ち替えぬ',()=>set('A')],
+  ['B','B すっと',()=>set('B')],
+  ['C','C 出さない',()=>set('C')],
+  ['D','D 固定',()=>set('D')],
+  ['E','E 傾けて外へ',()=>set('E')]]});
  cc.S.st='crouch';cc.go();
 },2000);
 """
