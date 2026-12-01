@@ -2131,7 +2131,7 @@ PAD.update=(dt,cam,tgtV)=>{PAD.dt=dt;PAD.tick=(PAD.tick||0)+1;
   const wallChg=(!!WALLMV[lo.mv])!==(!!WALLMV[o.mv])||(lo.ws&&o.ws&&lo.ws!==o.ws)||((lo.mv==='caturn')!==(o.mv==='caturn'))||(WALLMV[lo.mv]&&WALLMV[o.mv]&&WALLMV[lo.mv]!==WALLMV[o.mv]);
   // 前のつなぎの途中なら、その残り時間より短くしない（新しい段が乗り切ると古い段は消えるので、短いと前のゆっくりしたつなぎが縮む）
   const last=PAD.L[PAD.L.length-1],rem=last&&last.bw<1?(1-last.bw)*last.dur:0;
-  PAD.L.push({o,bw:0,dur:Math.max(rem,wallChg?((window.__lefty&&((window.CA&&CA.on&&!CA.nat)||(window.__armStagger&&lo.mv==='caturn'&&o.mv!=='caturn')))?1.6:.7):ost!==o.st?(ost==='prone'||o.st==='prone'?.5:.35):.3)});}else PAD.L=[{o,bw:1}];PAD.key=k;}
+  PAD.L.push({o,bw:0,dur:Math.max(rem,wallChg?((window.__lefty&&window.CA&&!CA.nat&&((lo.mv!=='caturn'&&o.mv==='caturn'&&CA.on)||(lo.mv==='caturn'&&o.mv==='cov')))?1.6:.7):ost!==o.st?(ost==='prone'||o.st==='prone'?.5:.35):.3)});}else PAD.L=[{o,bw:1}];PAD.key=k;}
  else if(PAD.L.length)PAD.L[PAD.L.length-1].o=o;
  PAD.lastO=o;
  PAD.lastSt=o.st;

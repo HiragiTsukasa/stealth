@@ -42,7 +42,7 @@ rep("const apos=at(C.acc).sub(O).multiplyScalar(Math.min(1,Math.max(.2,C.acc[3])
     if(pk){apos=pk;ap.copy(O).addScaledVector(dir,1.6);ap.y=mzC.y;}}}""")
 # ④ 持ち替えのつなぎは長め（1.1 秒）
 rep("dur:Math.max(rem,wallChg?.7:",
-    "dur:Math.max(rem,wallChg?((window.__lefty&&((window.CA&&CA.on&&!CA.nat)||(window.__armStagger&&lo.mv==='caturn'&&o.mv!=='caturn')))?1.6:.7):")
+    "dur:Math.max(rem,wallChg?((window.__lefty&&window.CA&&!CA.nat&&((lo.mv!=='caturn'&&o.mv==='caturn'&&CA.on)||(lo.mv==='caturn'&&o.mv==='cov')))?1.6:.7):")
 # ③b 側方カメラの間は 視野を少し広げる（縦画面で 2 人が入るように）
 rep("const af=aiming&&(AIMCAM[AIMCAMSEL]||{}).fov;","const af=(aiming&&window.__caSideCam&&window.CA&&CA.on&&!CA.ret&&window.AA&&AA.lock)?64:(aiming&&(AIMCAM[AIMCAMSEL]||{}).fov);")
 # 構え始めに 壁から離す量をリセット
