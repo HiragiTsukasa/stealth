@@ -20,7 +20,7 @@ window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back
       if(ok&&t0>0&&t0<f)f=t0;}}return f;};
  const PEEKCAM=window.PEEKCAM={e:1.0,n:2.6,y:1.3,le:-.4,ln:-3,ly:.6};window.__camC=C;window.camRig=(dt)=>{const m=MODES[CAMMODE];const P=window.ACT&&ACT.camP?ACT.camP(dt):TPS.pos;/* 行動の終わりに世界の位置を移すとき、カメラは飛ばずになめらかに追う（actions.js） */const aiming=PAD.wp&&(PAD.md==='aim'||PAD.firing)&&curM==='pad'&&(PAD.band!=='caturn'||!!(window.CA&&CA.on&&!CA.ret&&CA.yaw0!=null));/* 角へ戻る途中は銃を下げているので構えのカメラにしない。角へ出る途中は 構えのカメラ（置き場所は 角で構える向き CAI）へまっすぐ移す（2026-11-30: ふだんのカメラのままだと 体の向きの真後ろへ回り込もうとして キャラのまわりを最大 3m 回ってから 構えのカメラへ戻っていた。tests/wall_weapons.py で見つけた） */const a=(aiming&&m.aim)?{...m,...m.aim}:m;
   const ty=(PAD.sst==='prone'?.22:PAD.sst==='crouch'?.44:.64)+((aiming&&m.aim?m.aim.tyA:0)||0)+(m.tyAdd||0)*(PAD.sst==='prone'?.4:1);const k=1-Math.exp(-dt*6);
-  C.ty+=(ty-C.ty)*k;C.dist+=(a.dist-C.dist)*k;C.side+=((a.side||0)-C.side)*k;C.up+=((a.up||0)+(PAD.sst==='prone'?.55:PAD.sst==='crouch'?.12:0)-C.up)*k;{const af=(aiming&&window.CA&&CA.on&&!CA.ret&&window.AA&&AA.lock)?64:(aiming&&(AIMCAM[AIMCAMSEL]||{}).fov);/* 角の側方カメラの間は 64 */C.fov+=((af||a.fov)-C.fov)*k;}/* 構えの視野は案ごと（AIMCAM の fov） */C.elev+=((a.elev??.25)-C.elev)*k;
+  C.ty+=(ty-C.ty)*k;C.dist+=(a.dist-C.dist)*k;C.side+=((a.side||0)-C.side)*k;C.up+=((a.up||0)+(PAD.sst==='prone'?.55:PAD.sst==='crouch'?.12:0)-C.up)*k;{const af=(aiming&&C.sideOn)?64:(aiming&&(AIMCAM[AIMCAMSEL]||{}).fov);/* 側方カメラが効いている間は 64 */C.fov+=((af||a.fov)-C.fov)*k;}/* 構えの視野は案ごと（AIMCAM の fov） */C.elev+=((a.elev??.25)-C.elev)*k;
   const H=window.HEADING||0;C.manual=Math.max(0,C.manual-dt);const yaw0=C.yaw;
   if(m.fixed){const want=Math.PI*.95;C.yaw+=Math.atan2(Math.sin(want-C.yaw),Math.cos(want-C.yaw))*k;}
   else if(C.manual||drag){C.fr=0;}
@@ -95,12 +95,20 @@ window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back
    // 位置の切り替えはばねでなめらかに
    {const w=7;C.acv=C.acv||[0,0,0,0];const tg=[pick[0],pick[1],pick[2],pull];C.acc=C.acc||(CAI?tg.slice():[ac.back,ac.side,ac.up,1]);for(let k=0;k<4;k++){const a=w*w*(tg[k]-C.acc[k])-2*w*C.acv[k];C.acv[k]+=a*dt;C.acc[k]+=C.acv[k]*dt;}}
    let apos=at(C.acc).sub(O).multiplyScalar(Math.min(1,Math.max(.2,C.acc[3]))).add(O);
+   // 側方カメラは「自分と敵の両方が画面の横に収まる」角度だけ使う（2026-12-01 Shuji「対象が遠い場合…カメラアウトされて…必ずお互いを表示させるように臨機応変に」）
+   //   注視は 2 人の向きのちょうど間（角度の二等分）。収まる角度がなければ普段の肩越しのまま（肩越しなら敵は照準の先＝画面中央）
+   C.sideOn=false;
    if(CAI&&window.AA&&AA.lock){const tp=AA.lock.ch.getWorldPosition(new THREE.Vector3());
-    const ya=Math.atan2(dir.x,dir.z);let pk=null,ok=false;
-    for(const ang of[.9,.7,.5,.35]){for(const sd of[sg,-sg]){const ca=ya+Math.PI-sd*ang;
-      const pp=new THREE.Vector3(O.x+Math.sin(ca)*3.4,O.y+.5,O.z+Math.cos(ca)*3.4);
-      if(camOccF(pp,PC,mzC.y-.15)>=1&&camOccF(pp,{x:tp.x,z:tp.z},tp.y-.15)>=1){pk=pp;ok=true;break;}}if(ok)break;}
-    if(pk){apos=pk;ap.copy(O).addScaledVector(dir,1.6);ap.y=mzC.y;}}
+    const ya=Math.atan2(dir.x,dir.z);
+    const hHalf=Math.atan(Math.tan(32*Math.PI/180)*camera.aspect)-.04;/* 視野 64 のときの画面の横半分から少し内側 */
+    let pk=null,pb=null;
+    outer:for(const ang of[.9,.7,.5,.35]){for(const rr of[3.4,4.6]){for(const sd of[sg,-sg]){const ca=ya+Math.PI-sd*ang;
+      const pp=new THREE.Vector3(PC.x+Math.sin(ca)*rr,mzC.y+.5,PC.z+Math.cos(ca)*rr);
+      const vA=Math.atan2(PC.x-pp.x,PC.z-pp.z),vB=Math.atan2(tp.x-pp.x,tp.z-pp.z);
+      let dd=vA-vB;while(dd>Math.PI)dd-=2*Math.PI;while(dd<-Math.PI)dd+=2*Math.PI;
+      if(Math.abs(dd)>2*hHalf)continue;/* 2 人が横に収まらない */
+      if(camOccF(pp,PC,mzC.y-.15)>=1&&camOccF(pp,{x:tp.x,z:tp.z},tp.y-.15)>=1){pk=pp;pb=vB+dd/2;break outer;}}}}
+    if(pk){apos=pk;ap.set(pk.x+Math.sin(pb)*8,(mzC.y+tp.y)/2,pk.z+Math.cos(pb)*8);C.sideOn=true;}}
    if(!C.ap){C.ap=apos.clone();C.al=ap.clone();}{const kc=1-Math.exp(-dt*(PAD.firing?6:14));/* 撃っている間は反動でカメラが跳ねないよう、追従をゆるめる */C.ap.lerp(apos,kc);C.al.lerp(ap,kc);}
    pos=pos.clone().lerp(C.ap,C.aw);look=tgt.clone().lerp(C.al,C.aw);}else{C.ap=null;C.lastPick=null;C.pullPick=null;C.clrT=0;C.caHold=false;}
   // wall cover: camera slides to a view along the wall from behind the shoulder, swinging round the corner when peeking

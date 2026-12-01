@@ -7,9 +7,9 @@ const CA={on:false,ret:false,st:'stand',c:null,e:null,n:null,nat:true,off:0,pos:
 const CAT={stand:{rf:[-.19,.29,.08],hg:[-.15,.35,.2]},crouch:{rf:[-.24,.28,.08],hg:[-.12,.28,.3]}};window.CAT=CAT;
 const caAimed=()=>!!PAD.wp&&(PAD.md!=='low'||PAD.firing);
 const caD=()=>[CA.e[0]*.34-CA.n[0]*.94,CA.e[1]*.34-CA.n[1]*.94];// 角を回り込んだ先の向き
-function caTarget(){const T=CAT[CA.st][PAD.wp||'rf'];const ce=T[0]+(CA.pushE||0),cn=T[1];/* 2026-12-01 左肩の採用で 逆側の余計な出し +0.3/0.36 はやめた */// pushE: 銃が壁の端より外に出るよう、壁の端の外へずらす量（caClearance）
+function caTarget(){const T=CAT[CA.st][PAD.wp||'rf'];const ce=T[0]+((CA.nat||PAD.wp==='rf')?0:CA.st==='crouch'?.36:.3)+(CA.pushE||0),cn=T[1];/* ライフル系は左肩に持ち替えるので逆側の余計な出しなし。拳銃は持ち替えないので今までどおり端の外へ */// pushE: 銃が壁の端より外に出るよう、壁の端の外へずらす量（caClearance）
  CA.pos=[CA.c[0]+CA.e[0]*ce+CA.n[0]*cn,CA.c[1]+CA.e[1]*ce+CA.n[1]*cn];
- const D=caD(),en=[CA.c[0]+D[0]*4.5,CA.c[1]+D[1]*4.5];CA.yaw0=Math.atan2(en[0]-CA.pos[0],en[1]-CA.pos[1]);CA.lean=T[2];/* 逆側は姿勢の左右反転（pad.js の mirrorPose）が傾けも鏡写しにする */}
+ const D=caD(),en=[CA.c[0]+D[0]*4.5,CA.c[1]+D[1]*4.5];CA.yaw0=Math.atan2(en[0]-CA.pos[0],en[1]-CA.pos[1]);CA.lean=((CA.nat||PAD.wp==='rf')?1:-1)*T[2];/* ライフル系の逆側は反転が傾けも鏡写しにする。拳銃は今までどおり */}
 function caStart(st,c,e,n,save){Object.assign(CA,{on:true,ret:false,st,c,e,n,off:0,pitch:0,lim:null,pushE:0,pushT:0,dOff:0,dPit:0,save,hi:null,appr:true,pyS:null,swapT0:performance.now()});const D=caD(),left=[D[1],-D[0]];CA.nat=(-n[0]*left[0]-n[1]*left[1])>0;caTarget();}
 function caEnd(){PAD.caNat=CA.nat;/* 戻りのつなぎ時間の判定用 */const S=CA.save;CA.on=false;CA.ret=false;WALL.lf=null;
  if(S.k==='cov')Object.assign(COV,S.d,{on:true,push:0,away:0,peek:0,mv:false,edge:false});else Object.assign(CW,S.d,{on:true,push:0,away:0,mv:false,turn:false});}
@@ -42,7 +42,7 @@ function caBand(){const P=TPS.pos;
  // 構えたあとは、狙いを大きく振っても構え直しに戻らない（位置が離れたときだけ）
  // 構えたあと 銃が壁に入らないよう構える位置を壁の外へずらす（pushE、最大 0.45m）ぶんは、構え直しにしない（構えたまま caPost でなめらかに寄る）。
  // 以前は ずらしが 0.12m を超えると 銃を下げて角へ出直し、また構えていた（狙撃銃・小銃。2026-11-30 tests/wall_weapons.py で見つけた）
- const swp=!CA.nat&&CA.swapT0&&performance.now()-CA.swapT0<1700;CA.appr=swp||(CA.appr?(d>.05||dy>.5):d>.12+(CA.pushE||0));return CA.appr?'caturn':'caim';}
+ const swp=!CA.nat&&PAD.wp==='rf'&&CA.swapT0&&performance.now()-CA.swapT0<1700;/* 持ち替え待ちはライフル系だけ */CA.appr=swp||(CA.appr?(d>.05||dy>.5):d>.12+(CA.pushE||0));return CA.appr?'caturn':'caim';}
 // 張り付き中（壁の端以外）は銃を構えられない。構え・撃つボタンも薄くする
 function caLock(){const lock=(COV.on&&!covEnd())||(CW.on&&!CW.end);if(lock&&PAD.wp&&(PAD.md!=='low'||PAD.firing)){PAD.md='low';PAD.firing=false;}
  for(const q of['#aimB','#fireB']){const b=document.querySelector(q);if(b)b.classList.toggle('walllock',!!(lock&&PAD.wp));}return lock;}

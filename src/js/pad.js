@@ -53,7 +53,7 @@ function mirrorPose(s){const A=v=>Array.isArray(v)&&v.length>=3?[v[0],-v[1],-v[2
  if(s.gunP)s.gunP=[-s.gunP[0],s.gunP[1],s.gunP[2]];
  if(s.gunR)s.gunR=A(s.gunR);return s;}
 function padEval(t,o){const s=S0();padLower2(s,t,o);padWeapon(s,o.md==='fire'?PAD.fireT:t,o);
- if((o.mv==='caim'||o.mv==='caturn')&&window.CA&&CA.on&&!CA.nat)mirrorPose(s);/* 逆側の角（壁が右）は左肩 */
+ if(o.wp==='rf'&&(o.mv==='caim'||o.mv==='caturn')&&window.CA&&CA.on&&!CA.nat)mirrorPose(s);/* 逆側の角（壁が右）はライフル系だけ左肩（拳銃は持ち替えない。2026-12-01 Shuji） */
  return s;}
 window.__padEval=padEval;// 調整用（テストから姿勢だけを計算する）
 window.__GAIT={WALK,RUN,SNEAK,CRUN};
@@ -66,7 +66,7 @@ function padChain(t,L){let r=null;for(const l of L){const b=l.snap?structuredClo
  if(l.bw<1&&r.gunP&&r.gunR){
   const lp=(u,v,w)=>u.map((x,i)=>x+(v[i]-x)*w);
   const cross=a.gunP&&b.gunP&&a.gunP[0]*b.gunP[0]<-1e-4;
-  const raise=!cross&&window.CA&&CA.on&&!CA.nat&&l.o&&l.o.mv==='caim';
+  const raise=!cross&&window.CA&&CA.on&&!CA.nat&&l.o&&l.o.mv==='caim'&&l.o.wp==='rf';
   if(cross||raise){
    const eA=smooth01(Math.min(1,l.bw/.45)),eB=smooth01(Math.max(0,(l.bw-.55)/.45));/* 先に運ぶ手 0〜45%、もう片方 55〜100%（重ねない） */
    if(cross&&a.gunR&&b.gunR){r.gunP=lp(a.gunP,b.gunP,eA);const qa=_eQ(a.gunR,'YXZ'),qb=_eQ(b.gunR,'YXZ');r.gunR=_qE(qa.slerp(qb,eA),'YXZ');}

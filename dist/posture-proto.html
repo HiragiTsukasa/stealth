@@ -2083,7 +2083,7 @@ function mirrorPose(s){const A=v=>Array.isArray(v)&&v.length>=3?[v[0],-v[1],-v[2
  if(s.gunP)s.gunP=[-s.gunP[0],s.gunP[1],s.gunP[2]];
  if(s.gunR)s.gunR=A(s.gunR);return s;}
 function padEval(t,o){const s=S0();padLower2(s,t,o);padWeapon(s,o.md==='fire'?PAD.fireT:t,o);
- if((o.mv==='caim'||o.mv==='caturn')&&window.CA&&CA.on&&!CA.nat)mirrorPose(s);/* 逆側の角（壁が右）は左肩 */
+ if(o.wp==='rf'&&(o.mv==='caim'||o.mv==='caturn')&&window.CA&&CA.on&&!CA.nat)mirrorPose(s);/* 逆側の角（壁が右）はライフル系だけ左肩（拳銃は持ち替えない。2026-12-01 Shuji） */
  return s;}
 window.__padEval=padEval;// 調整用（テストから姿勢だけを計算する）
 window.__GAIT={WALK,RUN,SNEAK,CRUN};
@@ -2096,7 +2096,7 @@ function padChain(t,L){let r=null;for(const l of L){const b=l.snap?structuredClo
  if(l.bw<1&&r.gunP&&r.gunR){
   const lp=(u,v,w)=>u.map((x,i)=>x+(v[i]-x)*w);
   const cross=a.gunP&&b.gunP&&a.gunP[0]*b.gunP[0]<-1e-4;
-  const raise=!cross&&window.CA&&CA.on&&!CA.nat&&l.o&&l.o.mv==='caim';
+  const raise=!cross&&window.CA&&CA.on&&!CA.nat&&l.o&&l.o.mv==='caim'&&l.o.wp==='rf';
   if(cross||raise){
    const eA=smooth01(Math.min(1,l.bw/.45)),eB=smooth01(Math.max(0,(l.bw-.55)/.45));/* 先に運ぶ手 0〜45%、もう片方 55〜100%（重ねない） */
    if(cross&&a.gunR&&b.gunR){r.gunP=lp(a.gunP,b.gunP,eA);const qa=_eQ(a.gunR,'YXZ'),qb=_eQ(b.gunR,'YXZ');r.gunR=_qE(qa.slerp(qb,eA),'YXZ');}
@@ -2802,9 +2802,9 @@ const CA={on:false,ret:false,st:'stand',c:null,e:null,n:null,nat:true,off:0,pos:
 const CAT={stand:{rf:[-.19,.29,.08],hg:[-.15,.35,.2]},crouch:{rf:[-.24,.28,.08],hg:[-.12,.28,.3]}};window.CAT=CAT;
 const caAimed=()=>!!PAD.wp&&(PAD.md!=='low'||PAD.firing);
 const caD=()=>[CA.e[0]*.34-CA.n[0]*.94,CA.e[1]*.34-CA.n[1]*.94];// 角を回り込んだ先の向き
-function caTarget(){const T=CAT[CA.st][PAD.wp||'rf'];const ce=T[0]+(CA.pushE||0),cn=T[1];/* 2026-12-01 左肩の採用で 逆側の余計な出し +0.3/0.36 はやめた */// pushE: 銃が壁の端より外に出るよう、壁の端の外へずらす量（caClearance）
+function caTarget(){const T=CAT[CA.st][PAD.wp||'rf'];const ce=T[0]+((CA.nat||PAD.wp==='rf')?0:CA.st==='crouch'?.36:.3)+(CA.pushE||0),cn=T[1];/* ライフル系は左肩に持ち替えるので逆側の余計な出しなし。拳銃は持ち替えないので今までどおり端の外へ */// pushE: 銃が壁の端より外に出るよう、壁の端の外へずらす量（caClearance）
  CA.pos=[CA.c[0]+CA.e[0]*ce+CA.n[0]*cn,CA.c[1]+CA.e[1]*ce+CA.n[1]*cn];
- const D=caD(),en=[CA.c[0]+D[0]*4.5,CA.c[1]+D[1]*4.5];CA.yaw0=Math.atan2(en[0]-CA.pos[0],en[1]-CA.pos[1]);CA.lean=T[2];/* 逆側は姿勢の左右反転（pad.js の mirrorPose）が傾けも鏡写しにする */}
+ const D=caD(),en=[CA.c[0]+D[0]*4.5,CA.c[1]+D[1]*4.5];CA.yaw0=Math.atan2(en[0]-CA.pos[0],en[1]-CA.pos[1]);CA.lean=((CA.nat||PAD.wp==='rf')?1:-1)*T[2];/* ライフル系の逆側は反転が傾けも鏡写しにする。拳銃は今までどおり */}
 function caStart(st,c,e,n,save){Object.assign(CA,{on:true,ret:false,st,c,e,n,off:0,pitch:0,lim:null,pushE:0,pushT:0,dOff:0,dPit:0,save,hi:null,appr:true,pyS:null,swapT0:performance.now()});const D=caD(),left=[D[1],-D[0]];CA.nat=(-n[0]*left[0]-n[1]*left[1])>0;caTarget();}
 function caEnd(){PAD.caNat=CA.nat;/* 戻りのつなぎ時間の判定用 */const S=CA.save;CA.on=false;CA.ret=false;WALL.lf=null;
  if(S.k==='cov')Object.assign(COV,S.d,{on:true,push:0,away:0,peek:0,mv:false,edge:false});else Object.assign(CW,S.d,{on:true,push:0,away:0,mv:false,turn:false});}
@@ -2837,7 +2837,7 @@ function caBand(){const P=TPS.pos;
  // 構えたあとは、狙いを大きく振っても構え直しに戻らない（位置が離れたときだけ）
  // 構えたあと 銃が壁に入らないよう構える位置を壁の外へずらす（pushE、最大 0.45m）ぶんは、構え直しにしない（構えたまま caPost でなめらかに寄る）。
  // 以前は ずらしが 0.12m を超えると 銃を下げて角へ出直し、また構えていた（狙撃銃・小銃。2026-11-30 tests/wall_weapons.py で見つけた）
- const swp=!CA.nat&&CA.swapT0&&performance.now()-CA.swapT0<1700;CA.appr=swp||(CA.appr?(d>.05||dy>.5):d>.12+(CA.pushE||0));return CA.appr?'caturn':'caim';}
+ const swp=!CA.nat&&PAD.wp==='rf'&&CA.swapT0&&performance.now()-CA.swapT0<1700;/* 持ち替え待ちはライフル系だけ */CA.appr=swp||(CA.appr?(d>.05||dy>.5):d>.12+(CA.pushE||0));return CA.appr?'caturn':'caim';}
 // 張り付き中（壁の端以外）は銃を構えられない。構え・撃つボタンも薄くする
 function caLock(){const lock=(COV.on&&!covEnd())||(CW.on&&!CW.end);if(lock&&PAD.wp&&(PAD.md!=='low'||PAD.firing)){PAD.md='low';PAD.firing=false;}
  for(const q of['#aimB','#fireB']){const b=document.querySelector(q);if(b)b.classList.toggle('walllock',!!(lock&&PAD.wp));}return lock;}
@@ -3187,7 +3187,7 @@ window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back
       if(ok&&t0>0&&t0<f)f=t0;}}return f;};
  const PEEKCAM=window.PEEKCAM={e:1.0,n:2.6,y:1.3,le:-.4,ln:-3,ly:.6};window.__camC=C;window.camRig=(dt)=>{const m=MODES[CAMMODE];const P=window.ACT&&ACT.camP?ACT.camP(dt):TPS.pos;/* 行動の終わりに世界の位置を移すとき、カメラは飛ばずになめらかに追う（actions.js） */const aiming=PAD.wp&&(PAD.md==='aim'||PAD.firing)&&curM==='pad'&&(PAD.band!=='caturn'||!!(window.CA&&CA.on&&!CA.ret&&CA.yaw0!=null));/* 角へ戻る途中は銃を下げているので構えのカメラにしない。角へ出る途中は 構えのカメラ（置き場所は 角で構える向き CAI）へまっすぐ移す（2026-11-30: ふだんのカメラのままだと 体の向きの真後ろへ回り込もうとして キャラのまわりを最大 3m 回ってから 構えのカメラへ戻っていた。tests/wall_weapons.py で見つけた） */const a=(aiming&&m.aim)?{...m,...m.aim}:m;
   const ty=(PAD.sst==='prone'?.22:PAD.sst==='crouch'?.44:.64)+((aiming&&m.aim?m.aim.tyA:0)||0)+(m.tyAdd||0)*(PAD.sst==='prone'?.4:1);const k=1-Math.exp(-dt*6);
-  C.ty+=(ty-C.ty)*k;C.dist+=(a.dist-C.dist)*k;C.side+=((a.side||0)-C.side)*k;C.up+=((a.up||0)+(PAD.sst==='prone'?.55:PAD.sst==='crouch'?.12:0)-C.up)*k;{const af=(aiming&&window.CA&&CA.on&&!CA.ret&&window.AA&&AA.lock)?64:(aiming&&(AIMCAM[AIMCAMSEL]||{}).fov);/* 角の側方カメラの間は 64 */C.fov+=((af||a.fov)-C.fov)*k;}/* 構えの視野は案ごと（AIMCAM の fov） */C.elev+=((a.elev??.25)-C.elev)*k;
+  C.ty+=(ty-C.ty)*k;C.dist+=(a.dist-C.dist)*k;C.side+=((a.side||0)-C.side)*k;C.up+=((a.up||0)+(PAD.sst==='prone'?.55:PAD.sst==='crouch'?.12:0)-C.up)*k;{const af=(aiming&&C.sideOn)?64:(aiming&&(AIMCAM[AIMCAMSEL]||{}).fov);/* 側方カメラが効いている間は 64 */C.fov+=((af||a.fov)-C.fov)*k;}/* 構えの視野は案ごと（AIMCAM の fov） */C.elev+=((a.elev??.25)-C.elev)*k;
   const H=window.HEADING||0;C.manual=Math.max(0,C.manual-dt);const yaw0=C.yaw;
   if(m.fixed){const want=Math.PI*.95;C.yaw+=Math.atan2(Math.sin(want-C.yaw),Math.cos(want-C.yaw))*k;}
   else if(C.manual||drag){C.fr=0;}
@@ -3262,12 +3262,20 @@ window.AIMCAM={A:{back:1.35,side:.37,up:.14},B:{back:2.4,side:.5,up:.25},C:{back
    // 位置の切り替えはばねでなめらかに
    {const w=7;C.acv=C.acv||[0,0,0,0];const tg=[pick[0],pick[1],pick[2],pull];C.acc=C.acc||(CAI?tg.slice():[ac.back,ac.side,ac.up,1]);for(let k=0;k<4;k++){const a=w*w*(tg[k]-C.acc[k])-2*w*C.acv[k];C.acv[k]+=a*dt;C.acc[k]+=C.acv[k]*dt;}}
    let apos=at(C.acc).sub(O).multiplyScalar(Math.min(1,Math.max(.2,C.acc[3]))).add(O);
+   // 側方カメラは「自分と敵の両方が画面の横に収まる」角度だけ使う（2026-12-01 Shuji「対象が遠い場合…カメラアウトされて…必ずお互いを表示させるように臨機応変に」）
+   //   注視は 2 人の向きのちょうど間（角度の二等分）。収まる角度がなければ普段の肩越しのまま（肩越しなら敵は照準の先＝画面中央）
+   C.sideOn=false;
    if(CAI&&window.AA&&AA.lock){const tp=AA.lock.ch.getWorldPosition(new THREE.Vector3());
-    const ya=Math.atan2(dir.x,dir.z);let pk=null,ok=false;
-    for(const ang of[.9,.7,.5,.35]){for(const sd of[sg,-sg]){const ca=ya+Math.PI-sd*ang;
-      const pp=new THREE.Vector3(O.x+Math.sin(ca)*3.4,O.y+.5,O.z+Math.cos(ca)*3.4);
-      if(camOccF(pp,PC,mzC.y-.15)>=1&&camOccF(pp,{x:tp.x,z:tp.z},tp.y-.15)>=1){pk=pp;ok=true;break;}}if(ok)break;}
-    if(pk){apos=pk;ap.copy(O).addScaledVector(dir,1.6);ap.y=mzC.y;}}
+    const ya=Math.atan2(dir.x,dir.z);
+    const hHalf=Math.atan(Math.tan(32*Math.PI/180)*camera.aspect)-.04;/* 視野 64 のときの画面の横半分から少し内側 */
+    let pk=null,pb=null;
+    outer:for(const ang of[.9,.7,.5,.35]){for(const rr of[3.4,4.6]){for(const sd of[sg,-sg]){const ca=ya+Math.PI-sd*ang;
+      const pp=new THREE.Vector3(PC.x+Math.sin(ca)*rr,mzC.y+.5,PC.z+Math.cos(ca)*rr);
+      const vA=Math.atan2(PC.x-pp.x,PC.z-pp.z),vB=Math.atan2(tp.x-pp.x,tp.z-pp.z);
+      let dd=vA-vB;while(dd>Math.PI)dd-=2*Math.PI;while(dd<-Math.PI)dd+=2*Math.PI;
+      if(Math.abs(dd)>2*hHalf)continue;/* 2 人が横に収まらない */
+      if(camOccF(pp,PC,mzC.y-.15)>=1&&camOccF(pp,{x:tp.x,z:tp.z},tp.y-.15)>=1){pk=pp;pb=vB+dd/2;break outer;}}}}
+    if(pk){apos=pk;ap.set(pk.x+Math.sin(pb)*8,(mzC.y+tp.y)/2,pk.z+Math.cos(pb)*8);C.sideOn=true;}}
    if(!C.ap){C.ap=apos.clone();C.al=ap.clone();}{const kc=1-Math.exp(-dt*(PAD.firing?6:14));/* 撃っている間は反動でカメラが跳ねないよう、追従をゆるめる */C.ap.lerp(apos,kc);C.al.lerp(ap,kc);}
    pos=pos.clone().lerp(C.ap,C.aw);look=tgt.clone().lerp(C.al,C.aw);}else{C.ap=null;C.lastPick=null;C.pullPick=null;C.clrT=0;C.caHold=false;}
   // wall cover: camera slides to a view along the wall from behind the shoulder, swinging round the corner when peeking
