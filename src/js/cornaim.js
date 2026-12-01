@@ -26,7 +26,7 @@ function caClearance(dt){const G=GUN[PAD.wp||'rf'];if(!G||!G.g.visible)return;if
  /* 以前の戻し: else if(slack>.02&&p>0)CA.pushE=Math.max(0,p-Math.min(slack-.02,p)*Math.min(1,dt*3)); */CA.pushE=Math.min(.45,CA.pushE||0);CA.pushT=CA.pushE-p>.001?0:(CA.pushT||0)+dt;/* pushT: ずらしが止まってからの時間（カメラが落ち着いたかを見る） */}
 // 左右の範囲（決定 2026-11-27、Shuji の絵）: 壁の端の面に沿って真っすぐ向こう（壁に垂直、-n）から、壁の延長方向（e）までの 90°。
 // 構えた姿勢では体と銃口の向きが少しずれるので、両端とも実際の銃口の向きから計算する
-function caLimits(){const G=GUN[PAD.wp||'rf'];if(!G||!G.g.visible)return null;G.g.updateMatrixWorld(true);const mz=G.g.localToWorld(new V3(...G.muz)),bk=G.g.localToWorld(new V3(G.muz[0],G.muz[1],G.muz[2]-.3));
+function caLimits(){if((CA.topH||9)<1.2){const yn=wrapA(Math.atan2(-CA.n[0],-CA.n[1])-CA.yaw0);return[yn-1.25,yn+1.25];}/* 低い壁は角の扇ではなく壁の正面 ±1.25rad（銃は壁の上から出すので正面全体を狙える。2026-12-01） */const G=GUN[PAD.wp||'rf'];if(!G||!G.g.visible)return null;G.g.updateMatrixWorld(true);const mz=G.g.localToWorld(new V3(...G.muz)),bk=G.g.localToWorld(new V3(G.muz[0],G.muz[1],G.muz[2]-.3));
  const bl=wrapA(Math.atan2(mz.x-bk.x,mz.z-bk.z)-PAD.Y);const off=(dx,dz)=>wrapA(Math.atan2(dx,dz)-bl-CA.yaw0);
  const a=off(-CA.n[0],-CA.n[1]),b=off(CA.e[0],CA.e[1]);return[Math.min(a,b),Math.max(a,b)];}
 const caClamp=()=>{const s=CA.nat?1:-1;const L=CA.lim||(s>0?[-1.2,.05]:[-.05,1.2]);CA.off=Math.max(L[0],Math.min(L[1],CA.off));CA.pitch=Math.max(-CA_PIT,Math.min(CA_PIT,CA.pitch||0));};
