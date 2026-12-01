@@ -10,9 +10,10 @@ window.REVIEWBAR=o=>{
  const S={p:PL[0][0],st:'stand',wk:'rf'};
  const paint=()=>bar.querySelectorAll('[data-k]').forEach(e=>{const k=e.dataset.k;const on=k==='p'+S.p||k==='s'+S.st||k==='w'+S.wk||(k==='demo'&&WALLFLOW.on);e.style.background=on?'#f0b23a':'';e.style.color=on?'#1a1300':'';e.style.borderColor=on?'#f0b23a':'';});
  const go=()=>{WALLFLOW.start({st:S.st,wk:S.wk,hold:o.hold||5,fire:!!o.fire});paint();};
- const pick=k=>{S.p=k;const p=PL.find(q=>q[0]===k);if(p&&p[2])p[2]();paint();};
+ // 案を押したら その場で構え直す（端でのぞいた所から。壁へ歩く所からはやり直さない）
+ const pick=(k,redo)=>{S.p=k;const p=PL.find(q=>q[0]===k);if(p&&p[2])p[2]();paint();if(redo&&WALLFLOW.on)WALLFLOW.again();};
  bar.querySelectorAll('[data-k]').forEach(e=>e.addEventListener('pointerdown',ev=>{ev.stopPropagation();const k=e.dataset.k;
-  if(k[0]==='p'){pick(k.slice(1));return;}
+  if(k[0]==='p'){pick(k.slice(1),true);return;}
   if(k[0]==='s'){S.st=k.slice(1);go();return;}
   if(k[0]==='w'){S.wk=k.slice(1);go();return;}
   if(k==='demo'){WALLFLOW.on?WALLFLOW.stop():go();paint();}}));
