@@ -121,8 +121,11 @@ function wallPre(dt,cam,tgtV){WALL.cf=camF(cam,tgtV);if(!window.TPS)return;
   if(!pad||PAD.st==='prone'){CW.on=false;return;}
   if(PAD.st==='stand'){// 壁際で立つ: 立ちの張り付きへ
    CW.on=false;covEnter({n:CW.n,ax:CW.ax,face:CW.face,a0:CW.a0,a1:CW.a1},CW.cs,CW.dir);return;}
-  if(CW.end&&aimedNow()){const t=CW.t,dA=CW.dir*(CW.ax==='x'?t[0]:t[1]),sg=Math.sign(dA)||1;const ea=sg>0?CW.a1:CW.a0;
-   const c=CW.ax==='x'?[ea,CW.face]:[CW.face,ea],e=CW.ax==='x'?[sg,0]:[0,sg];
+  if((CW.end||(CW.h||9)<1.2)&&aimedNow()){const t=CW.t,dA=CW.dir*(CW.ax==='x'?t[0]:t[1]),sg=Math.sign(dA)||1;const ea=sg>0?CW.a1:CW.a0;
+   // 低い壁は端でなくても その場で構える: 体が動かないよう、角の代わりに「今の位置から構えの基準ぶん先」を基準点に
+   const T0=((window.CAT&&CAT.crouch[PAD.wp||'rf'])||[-.2])[0];const along=CW.ax==='x'?P.x:P.z;
+   const ca=CW.end?ea:along-sg*T0;
+   const c=CW.ax==='x'?[ca,CW.face]:[CW.face,ca],e=CW.ax==='x'?[sg,0]:[0,sg];
    caStart('crouch',c,e,CW.n.slice(),{k:'cw',d:{...CW},p:[P.x,P.z],tgt:Math.atan2(t[0]*CW.dir,t[1]*CW.dir)});CW.on=false;return;}
   cwStep(dt,iw);return;}
  // --- 普段: 壁へ押し込み続けると入る（約 0.3 秒） ---

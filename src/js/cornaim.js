@@ -45,7 +45,7 @@ function caBand(){const P=TPS.pos;
  // 以前は ずらしが 0.12m を超えると 銃を下げて角へ出直し、また構えていた（狙撃銃・小銃。2026-11-30 tests/wall_weapons.py で見つけた）
  const swp=!CA.nat&&PAD.wp==='rf'&&CA.swapT0&&performance.now()-CA.swapT0<1700;/* 持ち替え待ちはライフル系だけ */CA.appr=swp||(CA.appr?(d>.05||dy>.5):d>.12+(CA.pushE||0));return CA.appr?'caturn':'caim';}
 // 張り付き中（壁の端以外）は銃を構えられない。構え・撃つボタンも薄くする
-function caLock(){const lock=(COV.on&&!covEnd())||(CW.on&&!CW.end);if(lock&&PAD.wp&&(PAD.md!=='low'||PAD.firing)){PAD.md='low';PAD.firing=false;}
+function caLock(){const lock=(COV.on&&!covEnd())||(CW.on&&!CW.end&&(CW.h||9)>=1.2);/* 低い壁は端でなくても構えられる（2026-12-01） */if(lock&&PAD.wp&&(PAD.md!=='low'||PAD.firing)){PAD.md='low';PAD.firing=false;}
  for(const q of['#aimB','#fireB']){const b=document.querySelector(q);if(b)b.classList.toggle('walllock',!!(lock&&PAD.wp));}return lock;}
 {const st=document.createElement('style');st.textContent='.walllock{opacity:.3!important;pointer-events:none!important;transition:opacity .2s}';document.head.appendChild(st);}
 // 位置: 角の構える位置へ（戻るときは元の壁際の位置へ）なめらかに寄せる。戻るときは先に向きを変えてから壁へ下がる（銃口を壁に向けたまま下がらない）
