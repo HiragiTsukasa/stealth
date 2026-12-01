@@ -8,7 +8,8 @@
 #   案B : 左肩への持ち替えはするが、演出なし（0.7 秒でそのまま切り替え）
 #   案C : 体を端の外へ出さない（固定の足し出しをやめ、押し出しも最大 0.12m まで）
 #   案D : 押し出しは構えて 0.8 秒で固定（構えている間、体は左右に動かない）
-#   案E : C と同じく体は出さず、上体の傾けを 1.8 倍にして銃だけ端の外へ（壁に埋まらないように）
+#   案E : C と同じく体は出さず、上体の傾けを 1.8 倍にして銃だけ端の外へ → 測ると効果が数 cm しかなく外した
+#         （傾けの元の量が 0.08rad と小さい。小銃の埋まりをなくすには壁沿いに 0.36m 体を出す必要があり、傾けでは届かない）
 # build_pp.py のあとに実行する
 import re
 s=open('dist/posture-proto.html').read()
@@ -25,7 +26,7 @@ rep("const swapNow=(window.CA&&CA.on&&!CA.nat&&PAD.wp==='rf')||(performance.now(
 rep("?1.6:.7)","?(window.__fxA||window.__fxB?.7:1.6):.7)")
 # 案A: ライフルも拳銃と同じく体を端の外へ / 案C: 固定の足し出しをやめる
 rep("const ce=T[0]+((CA.nat||PAD.wp==='rf')?0:CA.st==='crouch'?.36:.3)+(CA.pushE||0),cn=T[1];",
-    "const ce=T[0]+((CA.nat||(PAD.wp==='rf'&&!window.__fxA))?0:window.__fxC?0:CA.st==='crouch'?.36:.3)+(CA.pushE||0),cn=T[1];")
+    "const ce=T[0]+((CA.nat||(PAD.wp==='rf'&&!window.__fxA))?0:(window.__fxC||window.__fxE)?0:CA.st==='crouch'?.36:.3)+(CA.pushE||0),cn=T[1];")
 rep("CA.lean=((CA.nat||PAD.wp==='rf')?1:-1)*T[2];",
     "CA.lean=((CA.nat||(PAD.wp==='rf'&&!window.__fxA))?1:-1)*T[2];")
 # 案C: 押し出しの上限を 0.12m に / 案D: 構えて 0.8 秒たったら押し出しを増やさない（固定）
@@ -42,14 +43,13 @@ rep("const b2=blk||!CA.nat;","const b2=blk||(!CA.nat&&!window.__fxA);")
 flow=open('build/review_wallflow.js').read()+open('build/review_bar.js').read()
 ui=r"""
 setTimeout(()=>{
- const set=f=>{window.__fxA=f==='A';window.__fxB=f==='B';window.__fxC=f==='C'||f==='E';window.__fxD=f==='D';window.__fxE=f==='E';};
+ const set=f=>{window.__fxA=f==='A';window.__fxB=f==='B';window.__fxC=f==='C';window.__fxD=f==='D';window.__fxE=f==='E';};
  const cc=REVIEWBAR({hold:7,plans:[
   ['0','今',()=>set(0)],
   ['A','A 持ち替えぬ',()=>set('A')],
   ['B','B すっと',()=>set('B')],
   ['C','C 出さない',()=>set('C')],
-  ['D','D 固定',()=>set('D')],
-  ['E','E 傾けて外へ',()=>set('E')]]});
+  ['D','D 固定',()=>set('D')]]});
  cc.S.st='crouch';cc.go();
 },2000);
 """
