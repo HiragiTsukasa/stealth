@@ -25,7 +25,7 @@ const okey=o=>o.st+'|'+o.mv+'|'+(o.wp||'-')+'|'+o.md+'|'+o.ws+(o.hold?'|'+o.hold
 function padLower(s,t,o){const aim=o.wp&&o.md!=='low';const turn=o.mv==='turn';const f=turn?.12:1;
  if(o.st==='stand'){if(o.mv==='walk'||turn)walkLike(s,t,{...WALK,SL:legLen()*(aim?.75:1)*f,...(o.wp?AIMWALK:{})});
   else if(o.mv==='run')walkLike(s,t,{...RUN,SL:legLen()*(RUN.slK||2.2),...(o.wp?{arm:0}:{})});else M2.idle(s,t);}
- else if(o.st==='crouch'){const cy=window.ACT&&ACT.carry;/* 担いでいる間（決定 2026-11-28 案D）: 歩きは足の運びを 1.2 倍、いっぱいに倒すと重い小走り（actions.js の CARRYW / CRUNC） */const G=o.mv==='run'?(cy?CRUNC:CRUN):SNEAK;if((o.mv==='walk'||turn)&&!aim){solveP(s,lowWalkPose(t,f,false,cy?CARRYW:LOWSTEP));}else if(o.mv!=='idle')walkLike(s,t,{...G,SL:legLen()*(G.slK||.72)*f,...(o.wp?{...AIMWALK,lean:o.md==='low'?.62:.5,chestX:o.md==='low'?.12:0,arm:0}:{})});else M2.crouch(s,t);}
+ else if(o.st==='crouch'){const cy=window.ACT&&ACT.carry;/* 担いでいる間（決定 2026-11-28 案D）: 歩きは足の運びを 1.2 倍、いっぱいに倒すと重い小走り（actions.js の CARRYW / CRUNC） */const G=o.mv==='run'?(cy?CRUNC:CRUN):SNEAK;if((o.mv==='walk'||turn)&&!aim){const bs=cy?CARRYW:LOWSTEP;const po=(o.mv!=='walk'&&!cy)?{...bs,lean:.55,ch:.2,h:.58,hr:.02}:bs;/* その場の振り向きは前傾を浅く（歩きの深い前傾に潜って戻る頭の揺れを防ぐ。2026-12-01 Shuji「振り向き時の左右の揺れ」） */solveP(s,lowWalkPose(t,f,false,po));}else if(o.mv!=='idle')walkLike(s,t,{...G,SL:legLen()*(G.slK||.72)*f,...(o.wp?{...AIMWALK,lean:o.md==='low'?.62:.5,chestX:o.md==='low'?.12:0,arm:0}:{})});else M2.crouch(s,t);}
  else{const P={...DEF_POSE,...PRN};if(o.mv!=='idle'){crawlMod(t,P);if(o.wp)P.scroll*=.45;if(turn)P.scroll=0;}solveP(s,P);}}
 // ---- 振り分け（体）: 壁際・角の帯はそれぞれの姿勢へ、それ以外は普段の姿勢（carry.js の baseLower）へ ----
 function padLower2(s,t,o){switch(o.mv){
