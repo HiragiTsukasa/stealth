@@ -4336,7 +4336,7 @@ const layout=()=>{root.updateMatrixWorld(true);const a=sp(B.head.getWorldPositio
  Object.assign(band.style,{left:cx+'px',top:cy+'px',width:Wd+'px',height:H+'px'});const big=Wd*.86,pitch=H*.3;Object.assign(fr.style,{width:big+'px',height:big+'px'});
  its.forEach((el,i)=>{let d=((i-off)%N+N)%N;if(d>N/2)d-=N;const ad=Math.abs(d);const sc=ad<1?1-.42*ad:.58-.1*(ad-1);const op=ad<1?1-.45*ad:Math.max(0,.55-.45*(ad-1));
   Object.assign(el.style,{width:big+'px',height:big+'px',transform:`translate(-50%,-50%) translateY(${d*pitch}px) scale(${sc})`,opacity:op,zIndex:String(10-Math.round(ad*3))});});};
-const openBand=()=>{if(ACT.on||ACT.carry||bOpen||SC.on)return;lower();bOpen=true;off=WL.indexOf(WK);offV=0;band.classList.add('on');tsT=.25;layout();};
+const openBand=()=>{if(1)return;/* 二画面では武器は下の帯（常時表示）から */if(ACT.on||ACT.carry||bOpen||SC.on)return;lower();bOpen=true;off=WL.indexOf(WK);offV=0;band.classList.add('on');tsT=.25;layout();};
 const closeBand=()=>{if(!bOpen)return;bOpen=false;band.classList.remove('on');tsT=1;bdrag=null;};
 band.addEventListener('pointerdown',e=>{e.stopPropagation();bdrag={id:e.pointerId,y:e.clientY,ly:e.clientY,mv:0,o0:off};},true);
 addEventListener('pointermove',e=>{if(!bdrag||e.pointerId!==bdrag.id)return;e.stopPropagation();const pitch=parseFloat(band.style.height)*.3;const dy=e.clientY-bdrag.y;bdrag.mv=Math.max(bdrag.mv,Math.abs(dy));off=bdrag.o0-dy/pitch;offV=-(e.clientY-bdrag.ly)/pitch;bdrag.ly=e.clientY;},true);
@@ -4560,13 +4560,55 @@ window.DSUI=()=>{
   #ds .camg .ar:after{right:-10px;border-left-color:rgba(140,170,220,.5)}
   #dsHp{position:absolute;left:6%;top:7%;width:46%;height:9px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden}
   #dsHp i{display:block;height:100%;width:100%;background:#7fc46a;border-radius:5px;transition:width .25s}
-  #dsMap{position:absolute;right:4%;top:8%;border-radius:10px;border:1px solid rgba(255,255,255,.22);background:rgba(8,10,14,.6)}`;
+  #dsMap{position:absolute;right:4%;top:8%;border-radius:10px;border:1px solid rgba(255,255,255,.22);background:rgba(8,10,14,.6)}
+  #dsWp{position:absolute;left:4%;top:16%;width:54%;height:84px;pointer-events:auto;touch-action:none;overflow:hidden;border-radius:14px}
+  #dsWp .wbg{position:absolute;inset:0;border-radius:14px;background:rgba(12,14,18,.55);border:1px solid rgba(255,255,255,.18)}
+  #dsWp .wit{position:absolute;left:50%;top:50%;width:54px;height:66px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#e9ebef;transform:translate(-50%,-50%)}
+  #dsWp .wit svg{width:60%;height:60%}#dsWp .wit span{font-size:10.5px;font-weight:700;margin-top:1px;white-space:nowrap}
+  #dsWp .wfr{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:62px;height:72px;border:2.5px solid #f0b23a;border-radius:12px;box-shadow:0 0 0 1px rgba(0,0,0,.4),0 0 14px rgba(240,178,58,.35);pointer-events:none}`;
  document.head.appendChild(st);
  const ds=document.createElement('div');ds.id='ds';
  ds.innerHTML='<div class="sep"></div><div class="stkg"><i></i></div><div class="camg"><div class="ar"></div></div><div id="dsHp"><i></i></div><canvas id="dsMap" width="132" height="132"></canvas>';
  document.body.appendChild(ds);
  const hp=ds.querySelector('#dsHp i'),cv=ds.querySelector('#dsMap');
+ // 武器の横カルーセル（帯と同じ中身・操作。常に表示）（2026-12-02 Shuji「マップの左、hpの下に横カルーセルで」）
+ const WL2=['','hg','rf','sr'];/* 帯と同じ並び。中身（絵と名前）は既存の帯 #band から写す */
+ const bits=[...document.querySelectorAll('#band .it')].map(el=>el.innerHTML);
+ const wpv=document.createElement('div');wpv.id='dsWp';wpv.className='pb';
+ wpv.innerHTML='<div class="wbg"></div>'+WL2.map((k,i)=>`<div class="wit" data-i="${i}">${bits[i]||k}</div>`).join('')+'<div class="wfr"></div>';
+ ds.appendChild(wpv);
+ const wits=[...wpv.querySelectorAll('.wit')],wfr=wpv.querySelector('.wfr');
+ const NW=WL2.length,PITCH=68;let coff=0,cdrag=null;
+ const mod=v=>((Math.round(v)%NW)+NW)%NW;
+ wpv.addEventListener('pointerdown',e=>{e.stopPropagation();cdrag={id:e.pointerId,x:e.clientX,lx:e.clientX,mv:0,o0:coff};},true);
+ addEventListener('pointermove',e=>{if(!cdrag||e.pointerId!==cdrag.id)return;e.stopPropagation();
+  cdrag.mv=Math.max(cdrag.mv,Math.abs(e.clientX-cdrag.x));coff=cdrag.o0-(e.clientX-cdrag.x)/PITCH;},true);
+ addEventListener('pointerup',e=>{if(!cdrag||e.pointerId!==cdrag.id)return;const d=cdrag;cdrag=null;
+  if(d.mv<10&&!(window.ACT&&ACT.on)&&!(THUMB.dbg.scope)){const r=wfr.getBoundingClientRect();
+   if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)THUMB.dbg.equip(WL2[mod(coff)]);}},true);
+ let lastWk=null,filled=false;
+ const wdraw=()=>{
+  if(!filled){const bs=document.querySelectorAll('#band .it');/* 帯はこの後に生まれるので、できてから絵と名前を写す */
+   if(bs.length>=NW){wits.forEach((w,i)=>w.innerHTML=bs[i].innerHTML);filled=true;}}
+  if(!cdrag){coff+=(Math.round(coff)-coff)*.25;
+   const wk=window.THUMB?THUMB.dbg.wk:null;/* 武器がよそで替わった時だけ帯を合わせる */
+   if(wk!==lastWk){lastWk=wk;const cur=WL2.indexOf(wk);if(cur>=0)coff=cur;}}
+  for(let i=0;i<NW;i++){let rel=(((i-coff)%NW)+NW)%NW;if(rel>NW/2)rel-=NW;
+   const x=rel*PITCH,sc=1-Math.min(.3,Math.abs(rel)*.22),op=Math.max(0,1-Math.abs(rel)*.52);
+   wits[i].style.transform=`translate(calc(-50% + ${x}px),-50%) scale(${sc.toFixed(3)})`;
+   wits[i].style.opacity=op.toFixed(2);}
+  requestAnimationFrame(wdraw);};wdraw();
+ // 見取り図（壁・敵と視界・自分）
  const X=x=>(x+21)*(132/42),Y=z=>(21-z)*(132/42);
+ const HALF2=.87;
+ // 2D の視線: 高さ 1.2m 以上の壁でさえぎられるまでの距離（低い物はしゃがめば隠れられるので描かない）
+ const ray2=(x,z,dx,dz,mx)=>{let t=mx;
+  for(const b of TPS.boxes){if(b.enemy||b.h<1.2)continue;let t0=0,t1=t,ok=true;
+   for(const[a0,a1,oa,da]of[[b.x0,b.x1,x,dx],[b.z0,b.z1,z,dz]]){
+    if(Math.abs(da)<1e-9){if(oa<a0||oa>a1){ok=false;break;}continue;}
+    let u0=(a0-oa)/da,u1=(a1-oa)/da;if(u0>u1)[u0,u1]=[u1,u0];t0=Math.max(t0,u0);t1=Math.min(t1,u1);if(t0>t1){ok=false;break;}}
+   if(ok&&t0>0&&t0<t)t=t0;}
+  return t;};
  setInterval(()=>{
   const v=Math.max(0,Math.round(window.EAI?EAI.hp:100));hp.style.width=v+'%';
   hp.style.background=v>55?'#7fc46a':(v>28?'#d9b34a':'#d9604a');
@@ -4574,6 +4616,13 @@ window.DSUI=()=>{
   for(const b of TPS.boxes){if(b.enemy)continue;
    g.fillStyle=b.h>=1.2?'#5b6472':(b.h>=.5?'#8a7a5a':'#5f5f50');if(b.door)g.fillStyle='#8a6a48';
    g.fillRect(X(b.x0),Y(b.z1),(b.x1-b.x0)*(132/42),(b.z1-b.z0)*(132/42));}
+  for(const e of TPS.enemies){if(!e.g||e.down||e.st&&e.st!=='stand')continue;/* 視界の扇（警戒が上がるほど濃く） */
+   const p=e.g.position,a0=e.g.rotation.y,R0=8*(e.alerted?1.25:1);
+   g.beginPath();g.moveTo(X(p.x),Y(p.z));
+   for(let k=0;k<=14;k++){const a=a0-HALF2+(k/14)*2*HALF2;
+    const d=ray2(p.x,p.z,Math.sin(a),Math.cos(a),R0);
+    g.lineTo(X(p.x+Math.sin(a)*d),Y(p.z+Math.cos(a)*d));}
+   g.closePath();g.fillStyle=`rgba(255,106,90,${(.09+.3*(e.g2||0)).toFixed(2)})`;g.fill();}
   for(const e of TPS.enemies){if(!e.g)continue;g.fillStyle=e.down?'#777':'#ff6a5a';
    g.beginPath();g.arc(X(e.g.position.x),Y(e.g.position.z),2.4,0,7);g.fill();}
   g.fillStyle='#fff';g.beginPath();g.arc(X(TPS.pos.x),Y(TPS.pos.z),2.8,0,7);g.fill();},350);
