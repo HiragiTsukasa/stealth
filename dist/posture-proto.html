@@ -2101,7 +2101,7 @@ window.__GAIT={WALK,RUN,SNEAK,CRUN};
 // 補間の段（PAD.L）を古い順に重ねる。新しい段は 0→1 で乗っていき、乗り切ったらそれより古い段は捨てる。
 // 途中で次の切り替えが来ても、いま出ている重ね合わせの上に新しい段を足すだけなので、姿勢は飛ばない
 const smooth01=x=>x*x*(3-2*x);
-function padChain(t,L){let r=null;for(const l of L){const b=l.snap?structuredClone(l.snap):padEval(t,l.o);if(!r){r=b;continue;}const e=smooth01(l.bw),a=r;r=blendS(a,b,e);gunBlendFix(r,a,b,e);
+function padChain(t,L){let r=null;for(const l of L){const b=l.snap?structuredClone(l.snap):padEval(t,l.o);if(!r){r=b;continue;}const e=smooth01(l.bw),a=r;r=blendS(a,b,e);for(const k of['_poleR','_poleL']){const pa=a[k],pb=b[k];if(pa&&pb)r[k]=[pa[0]+(pb[0]-pa[0])*e,pa[1]+(pb[1]-pa[1])*e,pa[2]+(pb[2]-pa[2])*e];else if(pa||pb)r[k]=(pa||pb).slice();}r._gmL=e<.5?a._gmL:b._gmL;r._gmR=e<.5?a._gmR:b._gmR;/* 肘の向きと握り方を混ぜ合わせにも運ばせる（仕上げの手の当て直しが混ぜ中も効くように。2026-12-02） */gunBlendFix(r,a,b,e);
  // 左肩への持ち替え（銃が体の左右をまたぐ混ぜ）と 左肩の構え上げでは、腕の角度の混ぜだと手が銃から離れて浮くので、
  // 混ぜた銃の上の点へ 位置だけ IK で付けたままにする（手首の角度は混ぜのまま借りる）。2026-12-01 Shuji「ここの部分、持ち替えながらじゃないの？」
  if(l.bw<1&&r.gunP&&r.gunR){
@@ -2144,8 +2144,7 @@ CLIPS.pad={id:'pad',cat:'-',name:'操作',dur:1e6,loop:true,v2:true,pose:(t,s)=>
     !((window.CA&&CA.on&&!CA.nat&&PAD.wp==='rf')||(performance.now()-(PAD.swapRet||0)<2200))){
   const G=GUN[s.gunType];const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(s.gunR[0],s.gunR[1],s.gunR[2]||0,'YXZ'));const P=new V3(...s.gunP);
   withExt(s.armExt||1,()=>{const T=gunTargets(s,G,q,P);for(const k of['R','L']){if((s['grip'+k]||0)<.9)continue;
-   PAD._glP=PAD._glP||{};let pl=s['_pole'+k];if(pl)PAD._glP[k]=pl;else pl=PAD._glP[k];/* 混ぜ合わせ中は肘の向きが乗らないことがある: 直前のコマの向きを使う（2026-12-02 立ち拳銃の走り出しで右手が 0.19m 浮いた） */
-   if(!pl)continue;
+   const pl=s['_pole'+k];if(!pl)continue;
    const Tk=(k==='L'&&s._gmL===1)?leftGripTarget(G,q,P):T[k];armIK(s,k,Tk.W,pl,Tk.qd);}});}
  const a=s.yaw||0,x=s.scrollX||0,z=s.scroll||0;s.scrollX=x*Math.cos(a)+z*Math.sin(a);s.scroll=-x*Math.sin(a)+z*Math.cos(a);}};
 PAD.update=(dt,cam,tgtV)=>{PAD.dt=dt;PAD.tick=(PAD.tick||0)+1;
