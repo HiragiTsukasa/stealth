@@ -1,0 +1,290 @@
+{
+ "walk": {
+  "use": "walk.ogg",
+  "from": "walk_0.ogg",
+  "label": "footstep_concrete_000.ogg",
+  "src": "kenney",
+  "lic": "CC0",
+  "dur": 0.11
+ },
+ "run": {
+  "use": "run.ogg",
+  "from": "run_0.ogg",
+  "label": "footstep_concrete_002.ogg",
+  "src": "kenney",
+  "lic": "CC0",
+  "dur": 0.11
+ },
+ "sneak": {
+  "use": "sneak.ogg",
+  "from": "sneak_1.ogg",
+  "label": "footstep_grass_000.ogg",
+  "src": "kenney",
+  "lic": "CC0",
+  "dur": 0.78
+ },
+ "crawl": {
+  "use": "crawl.ogg",
+  "from": "crawl_1.ogg",
+  "label": "cloth3.ogg",
+  "src": "kenney",
+  "lic": "CC0",
+  "dur": 0.48
+ },
+ "posture": {
+  "use": "posture.ogg",
+  "from": "posture_0.ogg",
+  "label": "cloth2.ogg",
+  "src": "kenney",
+  "lic": "CC0",
+  "dur": 0.42
+ },
+ "vault": {
+  "use": "vault.ogg",
+  "from": "vault_2.ogg",
+  "label": "impactSoft_medium_000.ogg",
+  "src": "kenney",
+  "lic": "CC0",
+  "dur": 0.12
+ },
+ "wallstick": {
+  "use": "wallstick.ogg",
+  "from": "wallstick_0.ogg",
+  "label": "cloth4.ogg",
+  "src": "kenney",
+  "lic": "CC0",
+  "dur": 0.38
+ },
+ "peek": {
+  "use": "peek.ogg",
+  "from": "peek_0.ogg",
+  "label": "cloth2.ogg",
+  "src": "kenney",
+  "lic": "CC0",
+  "dur": 0.42
+ },
+ "shot_hg": {
+  "use": "shot_hg.mp3",
+  "from": "shot_hg_0.mp3",
+  "label": "Shot Beretta M12 9mm",
+  "src": "bigsoundbank",
+  "lic": "Free (BigSoundBank)",
+  "dur": 2.93
+ },
+ "shot_rf": {
+  "use": "shot_rf.mp3",
+  "from": "shot_rf_0.mp3",
+  "label": "Shot .357 Magnum",
+  "src": "bigsoundbank",
+  "lic": "Free (BigSoundBank)",
+  "dur": 2.97
+ },
+ "shot_sr": {
+  "use": "shot_sr.mp3",
+  "from": "shot_hg_0.mp3",
+  "label": "Shot Beretta M12 9mm",
+  "src": "bigsoundbank",
+  "lic": "Free (BigSoundBank)",
+  "dur": 2.93
+ },
+ "reload_hg": {
+  "use": "reload_hg.wav",
+  "from": "reload_hg_0.wav",
+  "label": "Handgun Reload",
+  "src": "opengameart",
+  "lic": "CC0",
+  "dur": 1.59
+ },
+ "reload_rf": {
+  "use": "reload_rf.wav",
+  "from": "reload_rf_0.wav",
+  "label": "Assault rifle reload",
+  "src": "opengameart",
+  "lic": "CC0",
+  "dur": 1.56
+ },
+ "bolt": {
+  "use": "bolt.wav",
+  "from": "bolt_0.wav",
+  "label": "Shotgun cock",
+  "src": "opengameart",
+  "lic": "CC0",
+  "dur": 0.47
+ },
+ "equip": {
+  "use": "equip.ogg",
+  "from": "equip_0.ogg",
+  "label": "beltHandle1.ogg",
+  "src": "kenney",
+  "lic": "CC0",
+  "dur": 0.28
+ },
+ "scope": {
+  "use": null,
+  "note": "音なし（不要）"
+ },
+ "impact_wall": {
+  "use": "impact_wall.ogg",
+  "from": "impact_wall_1.ogg",
+  "label": "impactPlank_medium_002.ogg",
+  "src": "kenney",
+  "lic": "CC0",
+  "dur": 0.78
+ },
+ "hit_enemy": {
+  "use": "hit_enemy.mp3",
+  "from": "hit_enemy_1.mp3",
+  "label": "Body punch quick hit",
+  "src": "mixkit",
+  "lic": "Mixkit Free",
+  "dur": 0.46
+ },
+ "enemy_down": {
+  "use": "enemy_down.mp3",
+  "from": "enemy_down_2.mp3",
+  "label": "Heavy fall into mud",
+  "src": "mixkit",
+  "lic": "Mixkit Free",
+  "dur": 0.63
+ },
+ "choke": {
+  "use": "choke.ogg",
+  "from": "choke_1.ogg",
+  "label": "cloth3.ogg",
+  "src": "kenney",
+  "lic": "CC0",
+  "dur": 0.48
+ },
+ "throw": {
+  "use": "throw.mp3",
+  "from": "throw_1.mp3",
+  "label": "Arrow whoosh",
+  "src": "mixkit",
+  "lic": "Mixkit Free",
+  "dur": 1.1
+ },
+ "throw_land": {
+  "use": "throw_land.mp3",
+  "from": "throw_land_1.mp3",
+  "label": "Body falling into the sand",
+  "src": "mixkit",
+  "lic": "Mixkit Free",
+  "dur": 1.1
+ },
+ "carry_up": {
+  "use": "carry_up.ogg",
+  "from": "carry_up_0.ogg",
+  "label": "dropLeather.ogg",
+  "src": "kenney",
+  "lic": "CC0",
+  "dur": 0.42
+ },
+ "hide": {
+  "use": "hide.ogg",
+  "from": "hide_0.ogg",
+  "label": "doorClose_4.ogg",
+  "src": "kenney",
+  "lic": "CC0",
+  "dur": 0.6
+ },
+ "door_open": {
+  "use": "door_open.ogg",
+  "from": "door_open_0.ogg",
+  "label": "doorOpen_1.ogg",
+  "src": "kenney",
+  "lic": "CC0",
+  "dur": 0.92
+ },
+ "door_close": {
+  "use": "door_close.ogg",
+  "from": "door_close_0.ogg",
+  "label": "doorClose_1.ogg",
+  "src": "kenney",
+  "lic": "CC0",
+  "dur": 0.68
+ },
+ "door_peek": {
+  "use": "door_peek.ogg",
+  "from": "door_peek_0.ogg",
+  "label": "creak1.ogg",
+  "src": "kenney",
+  "lic": "CC0",
+  "dur": 0.66
+ },
+ "sus_q": {
+  "use": "sus_q.ogg",
+  "from": "sus_q_1.ogg",
+  "label": "question_003.ogg",
+  "src": "kenney",
+  "lic": "CC0",
+  "dur": 0.33
+ },
+ "spot": {
+  "use": "spot.mp3",
+  "from": "spot_0.mp3",
+  "label": "Digital quick tone",
+  "src": "mixkit",
+  "lic": "Mixkit Free",
+  "dur": 1.29
+ },
+ "shout": {
+  "use": null,
+  "note": "音なし（不要）"
+ },
+ "hurt": {
+  "use": "hurt.mp3",
+  "from": "hurt_2.mp3",
+  "label": "Short punch in the face",
+  "src": "mixkit",
+  "lic": "Mixkit Free",
+  "dur": 1.18
+ },
+ "dead": {
+  "use": "dead.ogg",
+  "from": "dead_1.ogg",
+  "label": "jingles_NES01.ogg",
+  "src": "kenney",
+  "lic": "CC0",
+  "dur": 0.41
+ },
+ "retry": {
+  "use": "retry.mp3",
+  "from": "retry_2.mp3",
+  "label": "Confirmation tone",
+  "src": "mixkit",
+  "lic": "Mixkit Free",
+  "dur": 1.3
+ },
+ "ui_move": {
+  "use": "ui_move.ogg",
+  "from": "ui_move_1.ogg",
+  "label": "click_002.ogg",
+  "src": "kenney",
+  "lic": "CC0",
+  "dur": 0.01
+ },
+ "ui_equip": {
+  "use": "ui_equip.ogg",
+  "from": "ui_equip_1.ogg",
+  "label": "switch_002.ogg",
+  "src": "kenney",
+  "lic": "CC0",
+  "dur": 0.61
+ },
+ "ui_map": {
+  "use": "ui_map.ogg",
+  "from": "ui_map_2.ogg",
+  "label": "toggle_002.ogg",
+  "src": "kenney",
+  "lic": "CC0",
+  "dur": 0.14
+ },
+ "ui_target": {
+  "use": "ui_target.mp3",
+  "from": "ui_target_2.mp3",
+  "label": "Handgun click",
+  "src": "mixkit",
+  "lic": "Mixkit Free",
+  "dur": 0.93
+ }
+}
