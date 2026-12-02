@@ -41,8 +41,8 @@ def judge(rows,wk):
                 noGrip=noGrip+ (rows[i][0]-rows[i-1][0] if i>0 else 0)
                 if noGrip>1500:bad.append((t,band,'右手が握らないまま1.5秒',round(gr,2)));noGrip=-9e9
             else:noGrip=0
-        if i>1:
-            p=rows[i-1];pp=rows[i-2]
+        if i>1 and not swap[i]:
+            p=rows[i-1];pp=rows[i-2]  # 持ち替え演出中の手の滑りは判定Bが受け持つ
             for a,b2,gidx,n in((4,5,14,'右手'),(6,7,15,'左手')):
                 if len(p)<16 or p[gidx]<0.9 or pp[gidx]<0.9:continue  # 直前 2 コマとも握っていた手だけ
                 d=abs(min(r[a],r[b2])-min(p[a],p[b2]))
