@@ -79,9 +79,9 @@ window.EAI={on:true,hp:100};
   ov.innerHTML='<div style="font-size:21px;letter-spacing:.12em">見つかってしまった…</div><div id="eaiRetry" style="border:1px solid #888;border-radius:22px;padding:10px 34px;font-size:16px">もう一度</div>';
   document.body.appendChild(ov);
   ov.addEventListener('pointerdown',ev=>{ev.stopPropagation();reset();},true);};
- const hurt=d=>{if(EAI.dead)return;EAI.hp=Math.max(0,EAI.hp-d);dmgF=1;regenT=0;
-  if(EAI.hp<=0){EAI.dead=true;ov.style.display='flex';requestAnimationFrame(()=>ov.style.opacity=1);}};
- const reset=()=>{EAI.hp=100;EAI.dead=false;dmgF=0;regenT=9;ov.style.opacity=0;setTimeout(()=>ov.style.display='none',700);
+ const hurt=d=>{if(EAI.dead)return;EAI.hp=Math.max(0,EAI.hp-d);dmgF=1;regenT=0;window.SE&&SE.play('hurt');
+  if(EAI.hp<=0){EAI.dead=true;window.SE&&SE.play('dead');ov.style.display='flex';requestAnimationFrame(()=>ov.style.opacity=1);}};
+ const reset=()=>{window.SE&&SE.play('retry');EAI.hp=100;EAI.dead=false;dmgF=0;regenT=9;ov.style.opacity=0;setTimeout(()=>ov.style.display='none',700);
   TPS.pos.set(0,0,0);window.__tp=1;
   for(const e of TPS.enemies){if(!e.home||e.down)continue;
    e.g.position.set(e.home.x,0,e.home.z);e.g.rotation.y=e.home.ry;e.ai='calm';e.g2=0;e.aiT=0;e.wi=0;e.wait=0;e.lostT=0;e.last=null;e.alerted=false;e.arrived=false;
@@ -92,7 +92,7 @@ window.EAI={on:true,hp:100};
  const tracer=(a,b)=>{const g=new THREE.BufferGeometry().setFromPoints([a,b]);
   const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:0xffe08a,transparent:true,opacity:.9}));scn().add(l);FX.push({m:l,t:0,life:.1});};
  const flash=p=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true}));m.position.copy(p);scn().add(m);FX.push({m,t:0,life:.08});};
- const shoot=(e,dist)=>{const mz=e.gun.muz.getWorldPosition(new THREE.Vector3());flash(mz);
+ const shoot=(e,dist)=>{const mz=e.gun.muz.getWorldPosition(new THREE.Vector3());flash(mz);window.SE&&SE.play('shot_hg',{pos:mz,vol:.9});
   const crouch=PAD.st!=='stand';const tgt=new THREE.Vector3(TPS.pos.x,crouch?.5:.85,TPS.pos.z);
   let p=Math.max(.12,Math.min(.75,.8-dist*.07));if(crouch)p*=.75;if(EAI._pspd>1.2)p*=.65;
   if(Math.random()<p){tracer(mz,tgt);hurt(11+Math.random()*5);}
@@ -145,7 +145,7 @@ window.EAI={on:true,hp:100};
      e.found.add(b);e.g2=1;e.last={x:bp.x,z:bp.z};e.alerted=true;
      if(e.ai!=='combat'){e.ai='search';e.arrived=false;e.aiT=0;}break;}}
    // 見えていて警戒度が満タンなら戦闘へ
-   if(see&&e.g2>=1&&e.ai!=='combat'){e.ai='combat';e.aiT=0;e.lostT=0;e.fireT=.7;e.alerted=true;shout(e);}
+   if(see&&e.g2>=1&&e.ai!=='combat'){e.ai='combat';e.aiT=0;e.lostT=0;e.fireT=.7;e.alerted=true;shout(e);window.SE&&SE.play('spot',{pos:e.g.position});}
    e.aiT+=dt;
    switch(e.ai){
     case 'calm':
@@ -153,12 +153,12 @@ window.EAI={on:true,hp:100};
       if(e.wait>0){e.wait-=dt;lookPose(e,e.aiT,false);}
       else{const wp=e.route[e.wi];if(walkTo(e,wp.x,wp.z,dt,false)){e.wait=PAUSE;e.wi=(e.wi+1)%e.route.length;}}}
      else lookPose(e,e.aiT,false);
-     if(e.g2>.2){e.ai='sus';e.aiT=0;}
+     if(e.g2>.2){e.ai='sus';e.aiT=0;window.SE&&SE.play('sus_q',{pos:e.g.position});}
      break;
     case 'sus':/* 立ち止まってそちらを向く */
      if(e.last)face(e,Math.atan2(e.last.x-e.g.position.x,e.last.z-e.g.position.z),dt);
      poseD3(e,d3Stand(0,0,0,{H:[-.04,0,0]}));
-     if(e.g2>=1){e.ai='search';e.arrived=false;e.aiT=0;}
+     if(e.g2>=1){e.ai='search';e.arrived=false;e.aiT=0;window.SE&&SE.play('spot',{pos:e.g.position,vol:.8});}
      else if(e.g2<=0){e.ai='back';e.aiT=0;}
      break;
     case 'search':/* 最後に見た・聞いた位置へ走って確かめる */

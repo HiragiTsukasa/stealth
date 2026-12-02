@@ -57,10 +57,15 @@
  TPS.onShot=type=>{const G=GUN[type];if(!G||!G.g.visible)return;G.g.updateMatrixWorld(true);const o=G.g.localToWorld(new THREE.Vector3(...G.muz)),bk=G.g.localToWorld(new THREE.Vector3(G.muz[0],G.muz[1],G.muz[2]-.3));let d=o.clone().sub(bk).normalize();if(TPS.shotDir){const d2=TPS.shotDir(o);if(d2)d=d2;}// 自動エイムで吸い付いているときは的へ（autoaim.js）
   let best=40,hit=null;for(const b of TPS.boxes){if(b.enemy||b.h<.2)continue;const t=rayBox(o,d,b,best);if(t!=null&&t>.02&&t<best){best=t;hit=null;}}
   for(const e of TPS.enemies){if(e.down)continue;e.g.updateMatrixWorld(true);for(const[c,r]of[[e.head.getWorldPosition(new THREE.Vector3()),.17],[e.ch.localToWorld(new THREE.Vector3(0,.08,0)),.13],[e.pel.getWorldPosition(new THREE.Vector3()),.12]]){const t=raySph(o,d,c,r);if(t!=null&&t<best){best=t;hit=e;}}}
-  const P=o.clone().addScaledVector(d,best);if(best<40)spark(P,!!hit);if(hit){hit.down=1e-6;hit.st='down';hit.col.h=.12;hit.fallYaw=Math.atan2(d.x,d.z);}};
+  const P=o.clone().addScaledVector(d,best);if(best<40)spark(P,!!hit);
+  if(window.SE){const wk=(window.THUMB&&THUMB.dbg.wk)||type;SE.play(wk==='sr'?'shot_sr':wk==='hg'?'shot_hg':'shot_rf');
+   if(best<40)SE.play(hit?'hit_enemy':'impact_wall',{pos:P,vol:.9});}
+  if(hit){hit.down=1e-6;hit.st='down';hit.col.h=.12;hit.fallYaw=Math.atan2(d.x,d.z);}};
  // 倒れる: 立ち → 0.6 秒で仰向け（撃たれた向きへ倒れる）
  TPS.updWorld=dt=>{for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];s.t+=dt;s.m.material.opacity=Math.max(0,1-s.t/.25);s.m.scale.setScalar(1+s.t*4);if(s.t>.25){scene.remove(s.m);sparks.splice(i,1);}}
-  for(const e of TPS.enemies){if(!e.down||e.down>=1)continue;e.down=Math.min(1,e.down+dt/.6);const u=e.down*e.down;const ST=d3Stand(0,0,0);
+  for(const e of TPS.enemies){if(!e.down||e.down>=1)continue;e.down=Math.min(1,e.down+dt/.6);
+   if(e.down>=1&&window.SE)SE.play('enemy_down',{pos:e.g.position});/* 倒れ切った瞬間にどさっ */
+   const u=e.down*e.down;const ST=d3Stand(0,0,0);
    const LY={P:[0,.11,-.42],R:[-1.52,0,0],C:[0,0,0],H:[.3,.4,0],LF:[.1,.05,.02],RF:[-.12,.05,.05],LK:[0,1,0],RK:[0,1,0],LH:[.3,.05,-.5],RH:[-.32,.05,-.45],LP:[0,1,0],RP:[0,1,0],flat:0};
    poseD3(e,d3Mix(ST,LY,u));}};
  for(const e of TPS.enemies)e.col=TPS.boxes.find(b=>b.enemy&&Math.abs((b.x0+b.x1)/2-e.g.position.x)<1e-6&&Math.abs((b.z0+b.z1)/2-e.g.position.z)<1e-6);

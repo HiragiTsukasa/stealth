@@ -114,11 +114,12 @@ window.DSUI=()=>{
   cdrag.mv=Math.max(cdrag.mv,Math.abs(e.clientX-cdrag.x));coff=cdrag.o0-(e.clientX-cdrag.x)/PITCH;},true);
  addEventListener('pointerup',e=>{if(!cdrag||e.pointerId!==cdrag.id)return;const d=cdrag;cdrag=null;
   if(d.mv<10&&!(window.ACT&&ACT.on)&&!(THUMB.dbg.scope)){const r=wfr.getBoundingClientRect();
-   if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)THUMB.dbg.equip(WL2[mod(coff)]);}},true);
- let lastWk=null,filled=false;
+   if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){THUMB.dbg.equip(WL2[mod(coff)]);window.SE&&SE.play('ui_equip',{vol:.9});}}},true);
+ let lastWk=null,filled=false,lastStep=null;
  const wdraw=()=>{
   if(!filled){const bs=document.querySelectorAll('#band .it');/* 帯はこの後に生まれるので、できてから絵と名前を写す */
    if(bs.length>=NW){wits.forEach((w,i)=>w.innerHTML=bs[i].innerHTML);filled=true;}}
+  const stp=mod(coff);if(lastStep!==null&&stp!==lastStep)window.SE&&SE.play('ui_move',{vol:.6});lastStep=stp;
   if(!cdrag){coff+=(Math.round(coff)-coff)*.25;
    const wk=window.THUMB?THUMB.dbg.wk:null;/* 武器がよそで替わった時だけ帯を合わせる */
    if(wk!==lastWk){lastWk=wk;const cur=WL2.indexOf(wk);if(cur>=0)coff=cur;}}

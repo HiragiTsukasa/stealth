@@ -180,7 +180,7 @@ UI=r"""window.MAPUI=()=>{
  for(const k of ['A','B','C']){const b=document.createElement('div');b.className='t pb'+(k===__MAPSEL?' on':'');b.textContent=MAPS[k].name;
   b.addEventListener('pointerdown',e=>{e.stopPropagation();if(k!==__MAPSEL)location.search='?m='+k;},true);bar.appendChild(b);}
  const q=document.createElement('div');q.className='t pb';q.textContent='図';
- q.addEventListener('pointerdown',e=>{e.stopPropagation();mv=!mv;cv.style.display=mv?'block':'none';},true);bar.appendChild(q);
+ q.addEventListener('pointerdown',e=>{e.stopPropagation();mv=!mv;cv.style.display=mv?'block':'none';window.SE&&SE.play('ui_map',{vol:.8});},true);bar.appendChild(q);
  document.body.appendChild(bar);
  const cv=document.createElement('canvas');cv.id='mmap';cv.className='pb';cv.width=cv.height=176;document.body.appendChild(cv);
  let mv=false;const X=x=>(x+22)*4,Y=z=>(22-z)*4;
