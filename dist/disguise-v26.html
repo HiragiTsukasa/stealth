@@ -2150,15 +2150,15 @@ CLIPS.pad={id:'pad',cat:'-',name:'操作',dur:1e6,loop:true,v2:true,pose:(t,s)=>
 PAD.update=(dt,cam,tgtV)=>{PAD.dt=dt;PAD.tick=(PAD.tick||0)+1;
  wallPre(dt,cam,tgtV);const inWall=WALL.mode!=='free';
  // stick -> world direction relative to the camera（境目には少し余裕を持たせ、指が境目にあっても行ったり来たりしない）
- const m=inWall?0:PAD.m,pb=PAD.band,mov0=pb==='turn'||pb==='walk'||pb==='run';let band='idle';
+ const m=inWall?0:PAD.m,pb=PAD.band,mov0=pb==='turn'||pb==='walk'||pb==='run';let band='idle';if(m<=(mov0?.15:.2))PAD._lsa=null;
  if(m>(mov0?.15:.2)){const fx=tgtV.x-cam.position.x,fz=tgtV.z-cam.position.z,fl=Math.hypot(fx,fz)||1;const f=[fx/fl,fz/fl],r=[-f[1],f[0]];
-  const dx=f[0]*(-PAD.sy)+r[0]*PAD.sx,dz=f[1]*(-PAD.sy)+r[1]*PAD.sx;PAD.tgt=PAD.H+wrapA(Math.atan2(dx,dz)-PAD.H);
+  const dx=f[0]*(-PAD.sy)+r[0]*PAD.sx,dz=f[1]*(-PAD.sy)+r[1]*PAD.sx;const wy2=Math.atan2(dx,dz);{const sa=Math.atan2(PAD.sx,-PAD.sy);/* 画面上のスティックの向き */if(PAD._lsa==null||Math.abs(wrapA(sa-PAD._lsa))>.35){PAD._lw=wy2;PAD._lsa=sa;}PAD.tgt=PAD.H+wrapA(PAD._lw-PAD.H);}/* 向き固定（2026-12-02 Shuji「ディレイがある」→「普通に早めにして」）: 入力はカメラ基準のため、固定しないと目標がカメラの追従速度でしか回らず反転が遅い */
   const tw=(pb==='walk'||pb==='run')?.38:.46,wr=pb==='run'?.78:.86;
   band=m<tw?'turn':m<wr?'walk':(PAD.st!=='stand'&&PAD.wp&&PAD.md!=='low')?'walk':'run';}
  // layered springs: head fastest, chest next, hips last with a little overshoot
  const mov=band==='walk'||band==='run';const N=4,h=dt/N;
  for(let i=0;i<N;i++){const sp=(x,v,g,w,z)=>{const a=w*w*(g-x)-2*z*w*v;v+=a*h;x+=v*h;return[x,v];};
-  [PAD.H,PAD.vH]=sp(PAD.H,PAD.vH,PAD.tgt,11,1);[PAD.C,PAD.vC]=sp(PAD.C,PAD.vC,PAD.H,7.5,.95);[PAD.Y,PAD.vY]=sp(PAD.Y,PAD.vY,PAD.C,PAD.band==='caim'?10:mov?6:4.6,PAD.band==='caim'?.95:.72);}// 角で構えている間は狙いに速く付いていく
+  [PAD.H,PAD.vH]=sp(PAD.H,PAD.vH,PAD.tgt,15.4,1);[PAD.C,PAD.vC]=sp(PAD.C,PAD.vC,PAD.H,10.5,.95);[PAD.Y,PAD.vY]=sp(PAD.Y,PAD.vY,PAD.C,PAD.band==='caim'?10:mov?8.4:6.4,/* 回転 1.4 倍（caim は据え置き） */PAD.band==='caim'?.95:.72);}// 角で構えている間は狙いに速く付いていく
  // head/chest lead only for sharp turns (> ~60deg at once); ordinary steering turns the head with the body
  {const d=Math.abs(PAD.tgt-PAD.Y);const k=Math.min(1,Math.max(0,(d-1.0)/.6));const l0=PAD.lk||0;PAD.lk=k>l0?l0+(k-l0)*(1-Math.exp(-dt*5)):Math.max(k,l0*Math.exp(-dt*1.2));/* 立ち上がりもなめらかに: 180° 反転で頭だけ一気に回る見得のような動きになっていた（2026-12-02 Shuji） */}
  {const d=Math.abs(PAD.tgt-PAD.Y),v=Math.abs(PAD.vY);const busy=pb==='turn'?(d>.05||v>.2):(d>.1||v>.35);
