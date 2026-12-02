@@ -1,0 +1,457 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SE 候補の試聴</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;background:#15181f;color:#e9ebef;font-family:-apple-system,"Hiragino Sans",sans-serif;padding:12px 14px calc(30px + env(safe-area-inset-bottom))}
+h1{font-size:17px;margin:8px 0 2px}
+p.l{color:#9aa1ad;font-size:12px;margin:2px 0 12px;line-height:1.6}
+h2{font-size:14px;margin:20px 0 6px;color:#f0b23a;border-bottom:1px solid #333a46;padding-bottom:4px}
+.slot{background:#1c2029;border:1px solid #2a303c;border-radius:12px;padding:10px 12px;margin:10px 0}
+.slot .nm{font-weight:700;font-size:13.5px}
+.slot .ds{color:#9aa1ad;font-size:11.5px;margin:2px 0 8px}
+.c{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px dashed #2a303c}
+.c button{flex:0 0 auto;width:40px;height:30px;border-radius:8px;border:1px solid #4a5260;background:#262c38;color:#fff;font-size:13px}
+.c button.playing{background:#f0b23a;color:#1a1300;border-color:#f0b23a}
+.c label{flex:1;font-size:12px;line-height:1.35}
+.c small{color:#808996;display:block;font-size:10.5px}
+.c input{width:18px;height:18px;accent-color:#f0b23a}
+#out{position:fixed;left:10px;right:10px;bottom:10px;z-index:5}
+#out button{width:100%;padding:10px;border-radius:12px;border:1px solid #f0b23a;background:#f0b23a;color:#1a1300;font-weight:700;font-size:14px}
+#outT{display:none;width:100%;box-sizing:border-box;height:130px;margin-top:6px;background:#10131a;color:#cfe0c0;border:1px solid #4a5260;border-radius:10px;font-size:11px}
+</style></head><body>
+<h1>SE 候補の試聴（各スロット 3 候補）</h1>
+<p class="l">▶で再生。良いものに印を付けて、最後に下の「選びを書き出す」を押して出た文字を送ってください。<br>
+出どころ: kenney.nl（CC0）/ opengameart.org（CC0）/ mixkit.co（Mixkit Free License）/ bigsoundbank.com（自由利用可）。秒数は実測。</p>
+<h2>A 移動・姿勢</h2>
+<div class="slot" data-id="walk"><div class="nm">立ち歩きの足音（1歩ごと）</div><div class="ds">スロット: walk（目安 ～0.7秒）</div>
+<div class="c"><button data-f="snd/walk_0.ogg">▶</button>
+<label>候補1: footstep_concrete_000.ogg<small>kenney / CC0 / 0.11秒</small></label>
+<input type="radio" name="r_walk" value="1"></div>
+<div class="c"><button data-f="snd/walk_1.ogg">▶</button>
+<label>候補2: footstep_wood_000.ogg<small>kenney / CC0 / 0.25秒</small></label>
+<input type="radio" name="r_walk" value="2"></div>
+<div class="c"><button data-f="snd/walk_2.ogg">▶</button>
+<label>候補3: footstep09.ogg<small>kenney / CC0 / 0.22秒</small></label>
+<input type="radio" name="r_walk" value="3"></div>
+</div>
+<div class="slot" data-id="run"><div class="nm">走りの足音（強めの1歩）</div><div class="ds">スロット: run（目安 ～0.7秒）</div>
+<div class="c"><button data-f="snd/run_0.ogg">▶</button>
+<label>候補1: footstep_concrete_002.ogg<small>kenney / CC0 / 0.11秒</small></label>
+<input type="radio" name="r_run" value="1"></div>
+<div class="c"><button data-f="snd/run_1.ogg">▶</button>
+<label>候補2: footstep_wood_003.ogg<small>kenney / CC0 / 0.25秒</small></label>
+<input type="radio" name="r_run" value="2"></div>
+<div class="c"><button data-f="snd/run_2.mp3">▶</button>
+<label>候補3: Heavy grass step<small>mixkit / Mixkit Free / 0.66秒</small></label>
+<input type="radio" name="r_run" value="3"></div>
+</div>
+<div class="slot" data-id="sneak"><div class="nm">しゃがみ忍び歩き（柔らかい1歩）</div><div class="ds">スロット: sneak（目安 ～0.9秒）</div>
+<div class="c"><button data-f="snd/sneak_0.ogg">▶</button>
+<label>候補1: footstep_carpet_000.ogg<small>kenney / CC0 / 0.14秒</small></label>
+<input type="radio" name="r_sneak" value="1"></div>
+<div class="c"><button data-f="snd/sneak_1.ogg">▶</button>
+<label>候補2: footstep_grass_000.ogg<small>kenney / CC0 / 0.78秒</small></label>
+<input type="radio" name="r_sneak" value="2"></div>
+<div class="c"><button data-f="snd/sneak_2.mp3">▶</button>
+<label>候補3: Grass step<small>mixkit / Mixkit Free / 0.58秒</small></label>
+<input type="radio" name="r_sneak" value="3"></div>
+</div>
+<div class="slot" data-id="crawl"><div class="nm">ほふく前進（ひと掻きの衣擦れ）</div><div class="ds">スロット: crawl（目安 ～1.4秒）</div>
+<div class="c"><button data-f="snd/crawl_0.ogg">▶</button>
+<label>候補1: cloth1.ogg<small>kenney / CC0 / 0.66秒</small></label>
+<input type="radio" name="r_crawl" value="1"></div>
+<div class="c"><button data-f="snd/crawl_1.ogg">▶</button>
+<label>候補2: cloth3.ogg<small>kenney / CC0 / 0.48秒</small></label>
+<input type="radio" name="r_crawl" value="2"></div>
+<div class="c"><button data-f="snd/crawl_2.ogg">▶</button>
+<label>候補3: cloth4.ogg<small>kenney / CC0 / 0.38秒</small></label>
+<input type="radio" name="r_crawl" value="3"></div>
+</div>
+<div class="slot" data-id="posture"><div class="nm">姿勢の切り替え（立ち⇄しゃがみ⇄伏せ）</div><div class="ds">スロット: posture（目安 ～1.2秒）</div>
+<div class="c"><button data-f="snd/posture_0.ogg">▶</button>
+<label>候補1: cloth2.ogg<small>kenney / CC0 / 0.42秒</small></label>
+<input type="radio" name="r_posture" value="1"></div>
+<div class="c"><button data-f="snd/posture_1.ogg">▶</button>
+<label>候補2: clothBelt.ogg<small>kenney / CC0 / 0.72秒</small></label>
+<input type="radio" name="r_posture" value="2"></div>
+<div class="c"><button data-f="snd/posture_2.ogg">▶</button>
+<label>候補3: cloth1.ogg<small>kenney / CC0 / 0.66秒</small></label>
+<input type="radio" name="r_posture" value="3"></div>
+</div>
+<div class="slot" data-id="vault"><div class="nm">乗り越え（手をつく→着地）</div><div class="ds">スロット: vault（目安 ～1.3秒）</div>
+<div class="c"><button data-f="snd/vault_0.ogg">▶</button>
+<label>候補1: impactWood_light_001.ogg<small>kenney / CC0 / 0.27秒</small></label>
+<input type="radio" name="r_vault" value="1"></div>
+<div class="c"><button data-f="snd/vault_1.ogg">▶</button>
+<label>候補2: impactPlank_medium_000.ogg<small>kenney / CC0 / 0.78秒</small></label>
+<input type="radio" name="r_vault" value="2"></div>
+<div class="c"><button data-f="snd/vault_2.ogg">▶</button>
+<label>候補3: impactSoft_medium_000.ogg<small>kenney / CC0 / 0.12秒</small></label>
+<input type="radio" name="r_vault" value="3"></div>
+</div>
+<div class="slot" data-id="wallstick"><div class="nm">壁に張り付く（背中が壁に付く）</div><div class="ds">スロット: wallstick（目安 ～1.0秒）</div>
+<div class="c"><button data-f="snd/wallstick_0.ogg">▶</button>
+<label>候補1: cloth4.ogg<small>kenney / CC0 / 0.38秒</small></label>
+<input type="radio" name="r_wallstick" value="1"></div>
+<div class="c"><button data-f="snd/wallstick_1.ogg">▶</button>
+<label>候補2: impactSoft_medium_001.ogg<small>kenney / CC0 / 0.18秒</small></label>
+<input type="radio" name="r_wallstick" value="2"></div>
+<div class="c"><button data-f="snd/wallstick_2.ogg">▶</button>
+<label>候補3: clothBelt2.ogg<small>kenney / CC0 / 0.75秒</small></label>
+<input type="radio" name="r_wallstick" value="3"></div>
+</div>
+<div class="slot" data-id="peek"><div class="nm">壁の端からのぞく（小さな衣擦れ）</div><div class="ds">スロット: peek（目安 ～1.0秒）</div>
+<div class="c"><button data-f="snd/peek_0.ogg">▶</button>
+<label>候補1: cloth2.ogg<small>kenney / CC0 / 0.42秒</small></label>
+<input type="radio" name="r_peek" value="1"></div>
+<div class="c"><button data-f="snd/peek_1.ogg">▶</button>
+<label>候補2: scratch_004.ogg<small>kenney / CC0 / 0.33秒</small></label>
+<input type="radio" name="r_peek" value="2"></div>
+<div class="c"><button data-f="snd/peek_2.ogg">▶</button>
+<label>候補3: scratch_002.ogg<small>kenney / CC0 / 0.14秒</small></label>
+<input type="radio" name="r_peek" value="3"></div>
+</div>
+<h2>B 銃</h2>
+<div class="slot" data-id="shot_hg"><div class="nm">拳銃の発砲（1発）</div><div class="ds">スロット: shot_hg（目安 ～3.2秒）</div>
+<div class="c"><button data-f="snd/shot_hg_0.mp3">▶</button>
+<label>候補1: Shot Beretta M12 9mm<small>bigsoundbank / Free (BigSoundBank) / 2.93秒</small></label>
+<input type="radio" name="r_shot_hg" value="1"></div>
+<div class="c"><button data-f="snd/shot_hg_1.mp3">▶</button>
+<label>候補2: Gunshot sound effect<small>opengameart / CC0 / 0.66秒</small></label>
+<input type="radio" name="r_shot_hg" value="2"></div>
+<div class="c"><button data-f="snd/shot_hg_2.wav">▶</button>
+<label>候補3: Gunshots: 22 Pistol<small>opengameart / CC0 / 2.13秒</small></label>
+<input type="radio" name="r_shot_hg" value="3"></div>
+</div>
+<div class="slot" data-id="shot_rf"><div class="nm">小銃の発砲（1発）</div><div class="ds">スロット: shot_rf（目安 ～3.2秒）</div>
+<div class="c"><button data-f="snd/shot_rf_0.mp3">▶</button>
+<label>候補1: Shot .357 Magnum<small>bigsoundbank / Free (BigSoundBank) / 2.97秒</small></label>
+<input type="radio" name="r_shot_rf" value="1"></div>
+<div class="c"><button data-f="snd/shot_rf_1.wav">▶</button>
+<label>候補2: Gunshots: 22 Magnum<small>opengameart / CC0 / 2.16秒</small></label>
+<input type="radio" name="r_shot_rf" value="2"></div>
+<div class="c"><button data-f="snd/shot_rf_2.mp3">▶</button>
+<label>候補3: Game gun shot<small>mixkit / Mixkit Free / 1.87秒</small></label>
+<input type="radio" name="r_shot_rf" value="3"></div>
+</div>
+<div class="slot" data-id="shot_sr"><div class="nm">狙撃銃の発砲（1発・重め）</div><div class="ds">スロット: shot_sr（目安 ～4.5秒）</div>
+<div class="c"><button data-f="snd/shot_sr_0.mp3">▶</button>
+<label>候補1: Winchester Magnum XTR<small>bigsoundbank / Free (BigSoundBank) / 3.22秒</small></label>
+<input type="radio" name="r_shot_sr" value="1"></div>
+<div class="c"><button data-f="snd/shot_sr_1.wav">▶</button>
+<label>候補2: Gunshots: Black Powder<small>opengameart / CC0 / 4.02秒</small></label>
+<input type="radio" name="r_shot_sr" value="2"></div>
+<div class="c"><button data-f="snd/shot_sr_2.wav">▶</button>
+<label>候補3: Gunshots: 22 Magnum<small>opengameart / CC0 / 2.16秒</small></label>
+<input type="radio" name="r_shot_sr" value="3"></div>
+</div>
+<div class="slot" data-id="reload_hg"><div class="nm">拳銃のリロード</div><div class="ds">スロット: reload_hg（目安 ～2.4秒）</div>
+<div class="c"><button data-f="snd/reload_hg_0.wav">▶</button>
+<label>候補1: Handgun Reload<small>opengameart / CC0 / 1.59秒</small></label>
+<input type="radio" name="r_reload_hg" value="1"></div>
+<div class="c"><button data-f="snd/reload_hg_1.wav">▶</button>
+<label>候補2: Clip load 2<small>opengameart / CC0 / 0.21秒</small></label>
+<input type="radio" name="r_reload_hg" value="2"></div>
+<div class="c"><button data-f="snd/reload_hg_2.mp3">▶</button>
+<label>候補3: Handgun release<small>mixkit / Mixkit Free / 0.18秒</small></label>
+<input type="radio" name="r_reload_hg" value="3"></div>
+</div>
+<div class="slot" data-id="reload_rf"><div class="nm">小銃のリロード</div><div class="ds">スロット: reload_rf（目安 ～2.8秒）</div>
+<div class="c"><button data-f="snd/reload_rf_0.wav">▶</button>
+<label>候補1: Assault rifle reload<small>opengameart / CC0 / 1.56秒</small></label>
+<input type="radio" name="r_reload_rf" value="1"></div>
+<div class="c"><button data-f="snd/reload_rf_1.wav">▶</button>
+<label>候補2: Gun reload 1<small>opengameart / CC0 / 1.58秒</small></label>
+<input type="radio" name="r_reload_rf" value="2"></div>
+<div class="c"><button data-f="snd/reload_rf_2.mp3">▶</button>
+<label>候補3: Handgun movement<small>mixkit / Mixkit Free / 0.54秒</small></label>
+<input type="radio" name="r_reload_rf" value="3"></div>
+</div>
+<div class="slot" data-id="bolt"><div class="nm">狙撃銃のボルト操作（1発ごと）</div><div class="ds">スロット: bolt（目安 ～1.8秒）</div>
+<div class="c"><button data-f="snd/bolt_0.wav">▶</button>
+<label>候補1: Shotgun cock<small>opengameart / CC0 / 0.47秒</small></label>
+<input type="radio" name="r_bolt" value="1"></div>
+<div class="c"><button data-f="snd/bolt_1.mp3">▶</button>
+<label>候補2: Shotgun pump<small>mixkit / Mixkit Free / 0.38秒</small></label>
+<input type="radio" name="r_bolt" value="2"></div>
+<div class="c"><button data-f="snd/bolt_2.mp3">▶</button>
+<label>候補3: Shotgun hard pump<small>mixkit / Mixkit Free / 0.35秒</small></label>
+<input type="radio" name="r_bolt" value="3"></div>
+</div>
+<div class="slot" data-id="equip"><div class="nm">武器を取り出す・構え上げ</div><div class="ds">スロット: equip（目安 ～1.2秒）</div>
+<div class="c"><button data-f="snd/equip_0.ogg">▶</button>
+<label>候補1: beltHandle1.ogg<small>kenney / CC0 / 0.28秒</small></label>
+<input type="radio" name="r_equip" value="1"></div>
+<div class="c"><button data-f="snd/equip_1.ogg">▶</button>
+<label>候補2: metalClick.ogg<small>kenney / CC0 / 0.45秒</small></label>
+<input type="radio" name="r_equip" value="2"></div>
+<div class="c"><button data-f="snd/equip_2.mp3">▶</button>
+<label>候補3: Handgun click<small>mixkit / Mixkit Free / 0.93秒</small></label>
+<input type="radio" name="r_equip" value="3"></div>
+</div>
+<div class="slot" data-id="scope"><div class="nm">スコープに入る・出る</div><div class="ds">スロット: scope（目安 ～1.5秒）</div>
+<div class="c"><button data-f="snd/scope_0.mp3">▶</button>
+<label>候補1: Camera lens shutter<small>mixkit / Mixkit Free / 1.42秒</small></label>
+<input type="radio" name="r_scope" value="1"></div>
+<div class="c"><button data-f="snd/scope_1.ogg">▶</button>
+<label>候補2: minimize_004.ogg<small>kenney / CC0 / 0.42秒</small></label>
+<input type="radio" name="r_scope" value="2"></div>
+<div class="c"><button data-f="snd/scope_2.ogg">▶</button>
+<label>候補3: maximize_004.ogg<small>kenney / CC0 / 0.42秒</small></label>
+<input type="radio" name="r_scope" value="3"></div>
+</div>
+<div class="slot" data-id="impact_wall"><div class="nm">着弾（壁・箱・柱）</div><div class="ds">スロット: impact_wall（目安 ～1.0秒）</div>
+<div class="c"><button data-f="snd/impact_wall_0.ogg">▶</button>
+<label>候補1: impactMining_000.ogg<small>kenney / CC0 / 0.94秒</small></label>
+<input type="radio" name="r_impact_wall" value="1"></div>
+<div class="c"><button data-f="snd/impact_wall_1.ogg">▶</button>
+<label>候補2: impactPlank_medium_002.ogg<small>kenney / CC0 / 0.78秒</small></label>
+<input type="radio" name="r_impact_wall" value="2"></div>
+<div class="c"><button data-f="snd/impact_wall_2.ogg">▶</button>
+<label>候補3: impactGeneric_light_002.ogg<small>kenney / CC0 / 0.14秒</small></label>
+<input type="radio" name="r_impact_wall" value="3"></div>
+</div>
+<div class="slot" data-id="hit_enemy"><div class="nm">敵に命中</div><div class="ds">スロット: hit_enemy（目安 ～1.0秒）</div>
+<div class="c"><button data-f="snd/hit_enemy_0.ogg">▶</button>
+<label>候補1: impactPunch_medium_000.ogg<small>kenney / CC0 / 0.43秒</small></label>
+<input type="radio" name="r_hit_enemy" value="1"></div>
+<div class="c"><button data-f="snd/hit_enemy_1.mp3">▶</button>
+<label>候補2: Body punch quick hit<small>mixkit / Mixkit Free / 0.46秒</small></label>
+<input type="radio" name="r_hit_enemy" value="2"></div>
+<div class="c"><button data-f="snd/hit_enemy_2.mp3">▶</button>
+<label>候補3: Weak hit impact<small>mixkit / Mixkit Free / 0.59秒</small></label>
+<input type="radio" name="r_hit_enemy" value="3"></div>
+</div>
+<div class="slot" data-id="enemy_down"><div class="nm">敵が倒れる（どさっ）</div><div class="ds">スロット: enemy_down（目安 ～1.6秒）</div>
+<div class="c"><button data-f="snd/enemy_down_0.ogg">▶</button>
+<label>候補1: impactSoft_heavy_000.ogg<small>kenney / CC0 / 0.51秒</small></label>
+<input type="radio" name="r_enemy_down" value="1"></div>
+<div class="c"><button data-f="snd/enemy_down_1.mp3">▶</button>
+<label>候補2: Body falling into the sand<small>mixkit / Mixkit Free / 1.1秒</small></label>
+<input type="radio" name="r_enemy_down" value="2"></div>
+<div class="c"><button data-f="snd/enemy_down_2.mp3">▶</button>
+<label>候補3: Heavy fall into mud<small>mixkit / Mixkit Free / 0.63秒</small></label>
+<input type="radio" name="r_enemy_down" value="3"></div>
+</div>
+<h2>C 近接・制圧</h2>
+<div class="slot" data-id="choke"><div class="nm">背後から絞める（力み）</div><div class="ds">スロット: choke（目安 ～2.8秒）</div>
+<div class="c"><button data-f="snd/choke_0.mp3">▶</button>
+<label>候補1: Voice from effort to punch<small>mixkit / Mixkit Free / 0.58秒</small></label>
+<input type="radio" name="r_choke" value="1"></div>
+<div class="c"><button data-f="snd/choke_1.ogg">▶</button>
+<label>候補2: cloth3.ogg<small>kenney / CC0 / 0.48秒</small></label>
+<input type="radio" name="r_choke" value="2"></div>
+<div class="c"><button data-f="snd/choke_2.mp3">▶</button>
+<label>候補3: Fighting man voice of pain<small>mixkit / Mixkit Free / 0.76秒</small></label>
+<input type="radio" name="r_choke" value="3"></div>
+</div>
+<div class="slot" data-id="throw"><div class="nm">上手投げの振り回し（風切り）</div><div class="ds">スロット: throw（目安 ～1.8秒）</div>
+<div class="c"><button data-f="snd/throw_0.mp3">▶</button>
+<label>候補1: Fast whoosh transition<small>mixkit / Mixkit Free / 1.76秒</small></label>
+<input type="radio" name="r_throw" value="1"></div>
+<div class="c"><button data-f="snd/throw_1.mp3">▶</button>
+<label>候補2: Arrow whoosh<small>mixkit / Mixkit Free / 1.1秒</small></label>
+<input type="radio" name="r_throw" value="2"></div>
+<div class="c"><button data-f="snd/throw_2.mp3">▶</button>
+<label>候補3: Sword Through the Air<small>bigsoundbank / Free (BigSoundBank) / 0.55秒</small></label>
+<input type="radio" name="r_throw" value="3"></div>
+</div>
+<div class="slot" data-id="throw_land"><div class="nm">投げの落下（叩きつけ）</div><div class="ds">スロット: throw_land（目安 ～1.8秒）</div>
+<div class="c"><button data-f="snd/throw_land_0.ogg">▶</button>
+<label>候補1: impactSoft_heavy_002.ogg<small>kenney / CC0 / 0.57秒</small></label>
+<input type="radio" name="r_throw_land" value="1"></div>
+<div class="c"><button data-f="snd/throw_land_1.mp3">▶</button>
+<label>候補2: Body falling into the sand<small>mixkit / Mixkit Free / 1.1秒</small></label>
+<input type="radio" name="r_throw_land" value="2"></div>
+<div class="c"><button data-f="snd/throw_land_2.mp3">▶</button>
+<label>候補3: Impact of a strong punch<small>mixkit / Mixkit Free / 1.69秒</small></label>
+<input type="radio" name="r_throw_land" value="3"></div>
+</div>
+<div class="slot" data-id="carry_up"><div class="nm">担ぎ上げ（よいしょ）</div><div class="ds">スロット: carry_up（目安 ～1.8秒）</div>
+<div class="c"><button data-f="snd/carry_up_0.ogg">▶</button>
+<label>候補1: dropLeather.ogg<small>kenney / CC0 / 0.42秒</small></label>
+<input type="radio" name="r_carry_up" value="1"></div>
+<div class="c"><button data-f="snd/carry_up_1.ogg">▶</button>
+<label>候補2: clothBelt.ogg<small>kenney / CC0 / 0.72秒</small></label>
+<input type="radio" name="r_carry_up" value="2"></div>
+<div class="c"><button data-f="snd/carry_up_2.mp3">▶</button>
+<label>候補3: Effort man voice<small>mixkit / Mixkit Free / 1.07秒</small></label>
+<input type="radio" name="r_carry_up" value="3"></div>
+</div>
+<div class="slot" data-id="hide"><div class="nm">木箱に隠す（ふたの開け閉め）</div><div class="ds">スロット: hide（目安 ～2.0秒）</div>
+<div class="c"><button data-f="snd/hide_0.ogg">▶</button>
+<label>候補1: doorClose_4.ogg<small>kenney / CC0 / 0.6秒</small></label>
+<input type="radio" name="r_hide" value="1"></div>
+<div class="c"><button data-f="snd/hide_1.ogg">▶</button>
+<label>候補2: impactWood_medium_002.ogg<small>kenney / CC0 / 0.33秒</small></label>
+<input type="radio" name="r_hide" value="2"></div>
+<div class="c"><button data-f="snd/hide_2.ogg">▶</button>
+<label>候補3: metalLatch.ogg<small>kenney / CC0 / 0.26秒</small></label>
+<input type="radio" name="r_hide" value="3"></div>
+</div>
+<h2>D ドア</h2>
+<div class="slot" data-id="door_open"><div class="nm">ドアを開ける</div><div class="ds">スロット: door_open（目安 ～3.0秒）</div>
+<div class="c"><button data-f="snd/door_open_0.ogg">▶</button>
+<label>候補1: doorOpen_1.ogg<small>kenney / CC0 / 0.92秒</small></label>
+<input type="radio" name="r_door_open" value="1"></div>
+<div class="c"><button data-f="snd/door_open_1.ogg">▶</button>
+<label>候補2: doorOpen_2.ogg<small>kenney / CC0 / 1.41秒</small></label>
+<input type="radio" name="r_door_open" value="2"></div>
+<div class="c"><button data-f="snd/door_open_2.mp3">▶</button>
+<label>候補3: Creaky door open<small>mixkit / Mixkit Free / 2.68秒</small></label>
+<input type="radio" name="r_door_open" value="3"></div>
+</div>
+<div class="slot" data-id="door_close"><div class="nm">ドアが閉まる</div><div class="ds">スロット: door_close（目安 ～3.0秒）</div>
+<div class="c"><button data-f="snd/door_close_0.ogg">▶</button>
+<label>候補1: doorClose_1.ogg<small>kenney / CC0 / 0.68秒</small></label>
+<input type="radio" name="r_door_close" value="1"></div>
+<div class="c"><button data-f="snd/door_close_1.mp3">▶</button>
+<label>候補2: Door hard shut<small>mixkit / Mixkit Free / 0.46秒</small></label>
+<input type="radio" name="r_door_close" value="2"></div>
+<div class="c"><button data-f="snd/door_close_2.mp3">▶</button>
+<label>候補3: Cabinet door closing<small>mixkit / Mixkit Free / 0.57秒</small></label>
+<input type="radio" name="r_door_close" value="3"></div>
+</div>
+<div class="slot" data-id="door_peek"><div class="nm">ドアを少し開けて覗く（きしみ）</div><div class="ds">スロット: door_peek（目安 ～2.0秒）</div>
+<div class="c"><button data-f="snd/door_peek_0.ogg">▶</button>
+<label>候補1: creak1.ogg<small>kenney / CC0 / 0.66秒</small></label>
+<input type="radio" name="r_door_peek" value="1"></div>
+<div class="c"><button data-f="snd/door_peek_1.ogg">▶</button>
+<label>候補2: creak3.ogg<small>kenney / CC0 / 0.34秒</small></label>
+<input type="radio" name="r_door_peek" value="2"></div>
+<div class="c"><button data-f="snd/door_peek_2.mp3">▶</button>
+<label>候補3: Wooden floorboard creak<small>mixkit / Mixkit Free / 1.02秒</small></label>
+<input type="radio" name="r_door_peek" value="3"></div>
+</div>
+<h2>E 敵の反応</h2>
+<div class="slot" data-id="sus_q"><div class="nm">？ 不審（ん？）</div><div class="ds">スロット: sus_q（目安 ～1.2秒）</div>
+<div class="c"><button data-f="snd/sus_q_0.ogg">▶</button>
+<label>候補1: question_001.ogg<small>kenney / CC0 / 0.49秒</small></label>
+<input type="radio" name="r_sus_q" value="1"></div>
+<div class="c"><button data-f="snd/sus_q_1.ogg">▶</button>
+<label>候補2: question_003.ogg<small>kenney / CC0 / 0.33秒</small></label>
+<input type="radio" name="r_sus_q" value="2"></div>
+<div class="c"><button data-f="snd/sus_q_2.mp3">▶</button>
+<label>候補3: Dry pop up alert<small>mixkit / Mixkit Free / 0.3秒</small></label>
+<input type="radio" name="r_sus_q" value="3"></div>
+</div>
+<div class="slot" data-id="spot"><div class="nm">！ 発見</div><div class="ds">スロット: spot（目安 ～1.4秒）</div>
+<div class="c"><button data-f="snd/spot_0.mp3">▶</button>
+<label>候補1: Digital quick tone<small>mixkit / Mixkit Free / 1.29秒</small></label>
+<input type="radio" name="r_spot" value="1"></div>
+<div class="c"><button data-f="snd/spot_1.ogg">▶</button>
+<label>候補2: error_004.ogg<small>kenney / CC0 / 0.1秒</small></label>
+<input type="radio" name="r_spot" value="2"></div>
+<div class="c"><button data-f="snd/spot_2.mp3">▶</button>
+<label>候補3: Double beep tone alert<small>mixkit / Mixkit Free / 1.17秒</small></label>
+<input type="radio" name="r_spot" value="3"></div>
+</div>
+<div class="slot" data-id="shout"><div class="nm">仲間を呼ぶ（叫び）</div><div class="ds">スロット: shout（目安 ～1.8秒）</div>
+<div class="c"><button data-f="snd/shout_0.mp3">▶</button>
+<label>候補1: Battle man scream<small>mixkit / Mixkit Free / 1.8秒</small></label>
+<input type="radio" name="r_shout" value="1"></div>
+<div class="c"><button data-f="snd/shout_1.mp3">▶</button>
+<label>候補2: Fighting man voice 1<small>mixkit / Mixkit Free / 1.36秒</small></label>
+<input type="radio" name="r_shout" value="2"></div>
+<div class="c"><button data-f="snd/shout_2.mp3">▶</button>
+<label>候補3: Fighting man voice 2<small>mixkit / Mixkit Free / 0.88秒</small></label>
+<input type="radio" name="r_shout" value="3"></div>
+</div>
+<h2>F 被弾・結末</h2>
+<div class="slot" data-id="hurt"><div class="nm">被弾（自分が撃たれた）</div><div class="ds">スロット: hurt（目安 ～1.3秒）</div>
+<div class="c"><button data-f="snd/hurt_0.ogg">▶</button>
+<label>候補1: impactPunch_heavy_001.ogg<small>kenney / CC0 / 0.54秒</small></label>
+<input type="radio" name="r_hurt" value="1"></div>
+<div class="c"><button data-f="snd/hurt_1.mp3">▶</button>
+<label>候補2: Soft quick punch<small>mixkit / Mixkit Free / 0.48秒</small></label>
+<input type="radio" name="r_hurt" value="2"></div>
+<div class="c"><button data-f="snd/hurt_2.mp3">▶</button>
+<label>候補3: Short punch in the face<small>mixkit / Mixkit Free / 1.18秒</small></label>
+<input type="radio" name="r_hurt" value="3"></div>
+</div>
+<div class="slot" data-id="dead"><div class="nm">やられ（見つかってしまった…）</div><div class="ds">スロット: dead（目安 ～6.0秒）</div>
+<div class="c"><button data-f="snd/dead_0.ogg">▶</button>
+<label>候補1: jingles_NES00.ogg<small>kenney / CC0 / 1.76秒</small></label>
+<input type="radio" name="r_dead" value="1"></div>
+<div class="c"><button data-f="snd/dead_1.ogg">▶</button>
+<label>候補2: jingles_NES01.ogg<small>kenney / CC0 / 0.41秒</small></label>
+<input type="radio" name="r_dead" value="2"></div>
+<div class="c"><button data-f="snd/dead_2.mp3">▶</button>
+<label>候補3: Orchestral emergency alarm<small>mixkit / Mixkit Free / 3.2秒</small></label>
+<input type="radio" name="r_dead" value="3"></div>
+</div>
+<div class="slot" data-id="retry"><div class="nm">もう一度（やり直しの決定）</div><div class="ds">スロット: retry（目安 ～1.4秒）</div>
+<div class="c"><button data-f="snd/retry_0.ogg">▶</button>
+<label>候補1: confirmation_001.ogg<small>kenney / CC0 / 0.29秒</small></label>
+<input type="radio" name="r_retry" value="1"></div>
+<div class="c"><button data-f="snd/retry_1.ogg">▶</button>
+<label>候補2: select_005.ogg<small>kenney / CC0 / 0.38秒</small></label>
+<input type="radio" name="r_retry" value="2"></div>
+<div class="c"><button data-f="snd/retry_2.mp3">▶</button>
+<label>候補3: Confirmation tone<small>mixkit / Mixkit Free / 1.3秒</small></label>
+<input type="radio" name="r_retry" value="3"></div>
+</div>
+<h2>G UI</h2>
+<div class="slot" data-id="ui_move"><div class="nm">武器カルーセルを送る（1コマ）</div><div class="ds">スロット: ui_move（目安 ～0.7秒）</div>
+<div class="c"><button data-f="snd/ui_move_0.ogg">▶</button>
+<label>候補1: tick_001.ogg<small>kenney / CC0 / 0.02秒</small></label>
+<input type="radio" name="r_ui_move" value="1"></div>
+<div class="c"><button data-f="snd/ui_move_1.ogg">▶</button>
+<label>候補2: click_002.ogg<small>kenney / CC0 / 0.01秒</small></label>
+<input type="radio" name="r_ui_move" value="2"></div>
+<div class="c"><button data-f="snd/ui_move_2.ogg">▶</button>
+<label>候補3: back_002.ogg<small>kenney / CC0 / 0.07秒</small></label>
+<input type="radio" name="r_ui_move" value="3"></div>
+</div>
+<div class="slot" data-id="ui_equip"><div class="nm">装備を決定</div><div class="ds">スロット: ui_equip（目安 ～0.8秒）</div>
+<div class="c"><button data-f="snd/ui_equip_0.ogg">▶</button>
+<label>候補1: confirmation_002.ogg<small>kenney / CC0 / 0.54秒</small></label>
+<input type="radio" name="r_ui_equip" value="1"></div>
+<div class="c"><button data-f="snd/ui_equip_1.ogg">▶</button>
+<label>候補2: switch_002.ogg<small>kenney / CC0 / 0.61秒</small></label>
+<input type="radio" name="r_ui_equip" value="2"></div>
+<div class="c"><button data-f="snd/ui_equip_2.ogg">▶</button>
+<label>候補3: click_005.ogg<small>kenney / CC0 / 0.01秒</small></label>
+<input type="radio" name="r_ui_equip" value="3"></div>
+</div>
+<div class="slot" data-id="ui_map"><div class="nm">見取り図の開閉</div><div class="ds">スロット: ui_map（目安 ～0.8秒）</div>
+<div class="c"><button data-f="snd/ui_map_0.ogg">▶</button>
+<label>候補1: maximize_006.ogg<small>kenney / CC0 / 0.38秒</small></label>
+<input type="radio" name="r_ui_map" value="1"></div>
+<div class="c"><button data-f="snd/ui_map_1.ogg">▶</button>
+<label>候補2: minimize_006.ogg<small>kenney / CC0 / 0.38秒</small></label>
+<input type="radio" name="r_ui_map" value="2"></div>
+<div class="c"><button data-f="snd/ui_map_2.ogg">▶</button>
+<label>候補3: toggle_002.ogg<small>kenney / CC0 / 0.14秒</small></label>
+<input type="radio" name="r_ui_map" value="3"></div>
+</div>
+<div class="slot" data-id="ui_target"><div class="nm">敵をタップ（構え開始）</div><div class="ds">スロット: ui_target（目安 ～1.0秒）</div>
+<div class="c"><button data-f="snd/ui_target_0.ogg">▶</button>
+<label>候補1: select_002.ogg<small>kenney / CC0 / 0.04秒</small></label>
+<input type="radio" name="r_ui_target" value="1"></div>
+<div class="c"><button data-f="snd/ui_target_1.ogg">▶</button>
+<label>候補2: pluck_001.ogg<small>kenney / CC0 / 0.1秒</small></label>
+<input type="radio" name="r_ui_target" value="2"></div>
+<div class="c"><button data-f="snd/ui_target_2.mp3">▶</button>
+<label>候補3: Handgun click<small>mixkit / Mixkit Free / 0.93秒</small></label>
+<input type="radio" name="r_ui_target" value="3"></div>
+</div>
+<div id="out"><button id="dump">選びを書き出す</button><textarea id="outT" readonly></textarea></div>
+<script>
+let cur=null,curBtn=null;
+document.querySelectorAll('.c button').forEach(b=>{b.addEventListener('click',()=>{
+ if(cur){cur.pause();curBtn.classList.remove('playing');if(curBtn===b){cur=null;curBtn=null;return;}}
+ cur=new Audio(b.dataset.f);curBtn=b;b.classList.add('playing');
+ cur.play().catch(()=>{});cur.onended=()=>{b.classList.remove('playing');cur=null;curBtn=null;};});});
+const KEY='seSel';
+try{const sv=JSON.parse(localStorage.getItem(KEY)||'{}');
+ for(const k in sv){const r=document.querySelector(`[name="r_${k}"][value="${sv[k]}"]`);r&&(r.checked=true);}}catch(e){}
+document.querySelectorAll('input[type=radio]').forEach(r=>r.addEventListener('change',()=>{
+ try{const sv=JSON.parse(localStorage.getItem(KEY)||'{}');sv[r.name.slice(2)]=r.value;localStorage.setItem(KEY,JSON.stringify(sv));}catch(e){}}));
+document.getElementById('dump').addEventListener('click',()=>{
+ const t=document.getElementById('outT');const rows=[];
+ document.querySelectorAll('.slot').forEach(s=>{const id=s.dataset.id;
+  const c=s.querySelector('input:checked');rows.push(id+'='+(c?c.value:'-'));});
+ t.value=rows.join(' ');t.style.display='block';t.select();});
+</script></body></html>

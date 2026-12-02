@@ -1,0 +1,1184 @@
+[
+ {
+  "group": "A 移動・姿勢",
+  "slots": [
+   {
+    "id": "walk",
+    "desc": "立ち歩きの足音（1歩ごと）",
+    "max": 0.7,
+    "cands": [
+     {
+      "file": "walk_0.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "footstep_concrete_000.ogg",
+      "dur": 0.11,
+      "ref": "kenney/footstep_concrete_000.ogg"
+     },
+     {
+      "file": "walk_1.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "footstep_wood_000.ogg",
+      "dur": 0.25,
+      "ref": "kenney/footstep_wood_000.ogg"
+     },
+     {
+      "file": "walk_2.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "footstep09.ogg",
+      "dur": 0.22,
+      "ref": "kenney/footstep09.ogg"
+     }
+    ]
+   },
+   {
+    "id": "run",
+    "desc": "走りの足音（強めの1歩）",
+    "max": 0.7,
+    "cands": [
+     {
+      "file": "run_0.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "footstep_concrete_002.ogg",
+      "dur": 0.11,
+      "ref": "kenney/footstep_concrete_002.ogg"
+     },
+     {
+      "file": "run_1.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "footstep_wood_003.ogg",
+      "dur": 0.25,
+      "ref": "kenney/footstep_wood_003.ogg"
+     },
+     {
+      "file": "run_2.mp3",
+      "src": "mixkit",
+      "lic": "Mixkit Free",
+      "label": "Heavy grass step",
+      "dur": 0.66,
+      "ref": "https://assets.mixkit.co/active_storage/sfx/1922/1922-preview.mp3"
+     }
+    ]
+   },
+   {
+    "id": "sneak",
+    "desc": "しゃがみ忍び歩き（柔らかい1歩）",
+    "max": 0.9,
+    "cands": [
+     {
+      "file": "sneak_0.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "footstep_carpet_000.ogg",
+      "dur": 0.14,
+      "ref": "kenney/footstep_carpet_000.ogg"
+     },
+     {
+      "file": "sneak_1.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "footstep_grass_000.ogg",
+      "dur": 0.78,
+      "ref": "kenney/footstep_grass_000.ogg"
+     },
+     {
+      "file": "sneak_2.mp3",
+      "src": "mixkit",
+      "lic": "Mixkit Free",
+      "label": "Grass step",
+      "dur": 0.58,
+      "ref": "https://assets.mixkit.co/active_storage/sfx/1920/1920-preview.mp3"
+     }
+    ]
+   },
+   {
+    "id": "crawl",
+    "desc": "ほふく前進（ひと掻きの衣擦れ）",
+    "max": 1.4,
+    "cands": [
+     {
+      "file": "crawl_0.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "cloth1.ogg",
+      "dur": 0.66,
+      "ref": "kenney/cloth1.ogg"
+     },
+     {
+      "file": "crawl_1.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "cloth3.ogg",
+      "dur": 0.48,
+      "ref": "kenney/cloth3.ogg"
+     },
+     {
+      "file": "crawl_2.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "cloth4.ogg",
+      "dur": 0.38,
+      "ref": "kenney/cloth4.ogg"
+     }
+    ]
+   },
+   {
+    "id": "posture",
+    "desc": "姿勢の切り替え（立ち⇄しゃがみ⇄伏せ）",
+    "max": 1.2,
+    "cands": [
+     {
+      "file": "posture_0.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "cloth2.ogg",
+      "dur": 0.42,
+      "ref": "kenney/cloth2.ogg"
+     },
+     {
+      "file": "posture_1.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "clothBelt.ogg",
+      "dur": 0.72,
+      "ref": "kenney/clothBelt.ogg"
+     },
+     {
+      "file": "posture_2.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "cloth1.ogg",
+      "dur": 0.66,
+      "ref": "kenney/cloth1.ogg"
+     }
+    ]
+   },
+   {
+    "id": "vault",
+    "desc": "乗り越え（手をつく→着地）",
+    "max": 1.3,
+    "cands": [
+     {
+      "file": "vault_0.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "impactWood_light_001.ogg",
+      "dur": 0.27,
+      "ref": "kenney/impactWood_light_001.ogg"
+     },
+     {
+      "file": "vault_1.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "impactPlank_medium_000.ogg",
+      "dur": 0.78,
+      "ref": "kenney/impactPlank_medium_000.ogg"
+     },
+     {
+      "file": "vault_2.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "impactSoft_medium_000.ogg",
+      "dur": 0.12,
+      "ref": "kenney/impactSoft_medium_000.ogg"
+     }
+    ]
+   },
+   {
+    "id": "wallstick",
+    "desc": "壁に張り付く（背中が壁に付く）",
+    "max": 1.0,
+    "cands": [
+     {
+      "file": "wallstick_0.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "cloth4.ogg",
+      "dur": 0.38,
+      "ref": "kenney/cloth4.ogg"
+     },
+     {
+      "file": "wallstick_1.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "impactSoft_medium_001.ogg",
+      "dur": 0.18,
+      "ref": "kenney/impactSoft_medium_001.ogg"
+     },
+     {
+      "file": "wallstick_2.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "clothBelt2.ogg",
+      "dur": 0.75,
+      "ref": "kenney/clothBelt2.ogg"
+     }
+    ]
+   },
+   {
+    "id": "peek",
+    "desc": "壁の端からのぞく（小さな衣擦れ）",
+    "max": 1.0,
+    "cands": [
+     {
+      "file": "peek_0.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "cloth2.ogg",
+      "dur": 0.42,
+      "ref": "kenney/cloth2.ogg"
+     },
+     {
+      "file": "peek_1.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "scratch_004.ogg",
+      "dur": 0.33,
+      "ref": "kenney/scratch_004.ogg"
+     },
+     {
+      "file": "peek_2.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "scratch_002.ogg",
+      "dur": 0.14,
+      "ref": "kenney/scratch_002.ogg"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": "B 銃",
+  "slots": [
+   {
+    "id": "shot_hg",
+    "desc": "拳銃の発砲（1発）",
+    "max": 3.2,
+    "cands": [
+     {
+      "file": "shot_hg_0.mp3",
+      "src": "bigsoundbank",
+      "lic": "Free (BigSoundBank)",
+      "label": "Shot Beretta M12 9mm",
+      "dur": 2.93,
+      "ref": "https://bigsoundbank.com/UPLOAD/mp3/0437.mp3"
+     },
+     {
+      "file": "shot_hg_1.mp3",
+      "src": "opengameart",
+      "lic": "CC0",
+      "label": "Gunshot sound effect",
+      "dur": 0.66,
+      "ref": "https://opengameart.org/sites/default/files/gunshot.mp3"
+     },
+     {
+      "file": "shot_hg_2.wav",
+      "src": "opengameart",
+      "lic": "CC0",
+      "label": "Gunshots: 22 Pistol",
+      "dur": 2.13,
+      "ref": "https://opengameart.org/sites/default/files/22%20Pistol.wav"
+     }
+    ]
+   },
+   {
+    "id": "shot_rf",
+    "desc": "小銃の発砲（1発）",
+    "max": 3.2,
+    "cands": [
+     {
+      "file": "shot_rf_0.mp3",
+      "src": "bigsoundbank",
+      "lic": "Free (BigSoundBank)",
+      "label": "Shot .357 Magnum",
+      "dur": 2.97,
+      "ref": "https://bigsoundbank.com/UPLOAD/mp3/0438.mp3"
+     },
+     {
+      "file": "shot_rf_1.wav",
+      "src": "opengameart",
+      "lic": "CC0",
+      "label": "Gunshots: 22 Magnum",
+      "dur": 2.16,
+      "ref": "https://opengameart.org/sites/default/files/22%20Magnum.wav"
+     },
+     {
+      "file": "shot_rf_2.mp3",
+      "src": "mixkit",
+      "lic": "Mixkit Free",
+      "label": "Game gun shot",
+      "dur": 1.87,
+      "ref": "https://assets.mixkit.co/active_storage/sfx/1662/1662-preview.mp3"
+     }
+    ]
+   },
+   {
+    "id": "shot_sr",
+    "desc": "狙撃銃の発砲（1発・重め）",
+    "max": 4.5,
+    "cands": [
+     {
+      "file": "shot_sr_0.mp3",
+      "src": "bigsoundbank",
+      "lic": "Free (BigSoundBank)",
+      "label": "Winchester Magnum XTR",
+      "dur": 3.22,
+      "ref": "https://bigsoundbank.com/UPLOAD/mp3/0397.mp3"
+     },
+     {
+      "file": "shot_sr_1.wav",
+      "src": "opengameart",
+      "lic": "CC0",
+      "label": "Gunshots: Black Powder",
+      "dur": 4.02,
+      "ref": "https://opengameart.org/sites/default/files/Black%20Powder.wav"
+     },
+     {
+      "file": "shot_sr_2.wav",
+      "src": "opengameart",
+      "lic": "CC0",
+      "label": "Gunshots: 22 Magnum",
+      "dur": 2.16,
+      "ref": "https://opengameart.org/sites/default/files/22%20Magnum.wav"
+     }
+    ]
+   },
+   {
+    "id": "reload_hg",
+    "desc": "拳銃のリロード",
+    "max": 2.4,
+    "cands": [
+     {
+      "file": "reload_hg_0.wav",
+      "src": "opengameart",
+      "lic": "CC0",
+      "label": "Handgun Reload",
+      "dur": 1.59,
+      "ref": "https://opengameart.org/sites/default/files/reload.wav"
+     },
+     {
+      "file": "reload_hg_1.wav",
+      "src": "opengameart",
+      "lic": "CC0",
+      "label": "Clip load 2",
+      "dur": 0.21,
+      "ref": "https://opengameart.org/sites/default/files/clipload2.wav"
+     },
+     {
+      "file": "reload_hg_2.mp3",
+      "src": "mixkit",
+      "lic": "Mixkit Free",
+      "label": "Handgun release",
+      "dur": 0.18,
+      "ref": "https://assets.mixkit.co/active_storage/sfx/1664/1664-preview.mp3"
+     }
+    ]
+   },
+   {
+    "id": "reload_rf",
+    "desc": "小銃のリロード",
+    "max": 2.8,
+    "cands": [
+     {
+      "file": "reload_rf_0.wav",
+      "src": "opengameart",
+      "lic": "CC0",
+      "label": "Assault rifle reload",
+      "dur": 1.56,
+      "ref": "https://opengameart.org/sites/default/files/assaultriflereload1_0.wav"
+     },
+     {
+      "file": "reload_rf_1.wav",
+      "src": "opengameart",
+      "lic": "CC0",
+      "label": "Gun reload 1",
+      "dur": 1.58,
+      "ref": "https://opengameart.org/sites/default/files/gunreload1.wav"
+     },
+     {
+      "file": "reload_rf_2.mp3",
+      "src": "mixkit",
+      "lic": "Mixkit Free",
+      "label": "Handgun movement",
+      "dur": 0.54,
+      "ref": "https://assets.mixkit.co/active_storage/sfx/1668/1668-preview.mp3"
+     }
+    ]
+   },
+   {
+    "id": "bolt",
+    "desc": "狙撃銃のボルト操作（1発ごと）",
+    "max": 1.8,
+    "cands": [
+     {
+      "file": "bolt_0.wav",
+      "src": "opengameart",
+      "lic": "CC0",
+      "label": "Shotgun cock",
+      "dur": 0.47,
+      "ref": "https://opengameart.org/sites/default/files/shotguncock_0.wav"
+     },
+     {
+      "file": "bolt_1.mp3",
+      "src": "mixkit",
+      "lic": "Mixkit Free",
+      "label": "Shotgun pump",
+      "dur": 0.38,
+      "ref": "https://assets.mixkit.co/active_storage/sfx/1659/1659-preview.mp3"
+     },
+     {
+      "file": "bolt_2.mp3",
+      "src": "mixkit",
+      "lic": "Mixkit Free",
+      "label": "Shotgun hard pump",
+      "dur": 0.35,
+      "ref": "https://assets.mixkit.co/active_storage/sfx/1665/1665-preview.mp3"
+     }
+    ]
+   },
+   {
+    "id": "equip",
+    "desc": "武器を取り出す・構え上げ",
+    "max": 1.2,
+    "cands": [
+     {
+      "file": "equip_0.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "beltHandle1.ogg",
+      "dur": 0.28,
+      "ref": "kenney/beltHandle1.ogg"
+     },
+     {
+      "file": "equip_1.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "metalClick.ogg",
+      "dur": 0.45,
+      "ref": "kenney/metalClick.ogg"
+     },
+     {
+      "file": "equip_2.mp3",
+      "src": "mixkit",
+      "lic": "Mixkit Free",
+      "label": "Handgun click",
+      "dur": 0.93,
+      "ref": "https://assets.mixkit.co/active_storage/sfx/1660/1660-preview.mp3"
+     }
+    ]
+   },
+   {
+    "id": "scope",
+    "desc": "スコープに入る・出る",
+    "max": 1.5,
+    "cands": [
+     {
+      "file": "scope_0.mp3",
+      "src": "mixkit",
+      "lic": "Mixkit Free",
+      "label": "Camera lens shutter",
+      "dur": 1.42,
+      "ref": "https://assets.mixkit.co/active_storage/sfx/1433/1433-preview.mp3"
+     },
+     {
+      "file": "scope_1.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "minimize_004.ogg",
+      "dur": 0.42,
+      "ref": "kenney/minimize_004.ogg"
+     },
+     {
+      "file": "scope_2.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "maximize_004.ogg",
+      "dur": 0.42,
+      "ref": "kenney/maximize_004.ogg"
+     }
+    ]
+   },
+   {
+    "id": "impact_wall",
+    "desc": "着弾（壁・箱・柱）",
+    "max": 1.0,
+    "cands": [
+     {
+      "file": "impact_wall_0.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "impactMining_000.ogg",
+      "dur": 0.94,
+      "ref": "kenney/impactMining_000.ogg"
+     },
+     {
+      "file": "impact_wall_1.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "impactPlank_medium_002.ogg",
+      "dur": 0.78,
+      "ref": "kenney/impactPlank_medium_002.ogg"
+     },
+     {
+      "file": "impact_wall_2.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "impactGeneric_light_002.ogg",
+      "dur": 0.14,
+      "ref": "kenney/impactGeneric_light_002.ogg"
+     }
+    ]
+   },
+   {
+    "id": "hit_enemy",
+    "desc": "敵に命中",
+    "max": 1.0,
+    "cands": [
+     {
+      "file": "hit_enemy_0.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "impactPunch_medium_000.ogg",
+      "dur": 0.43,
+      "ref": "kenney/impactPunch_medium_000.ogg"
+     },
+     {
+      "file": "hit_enemy_1.mp3",
+      "src": "mixkit",
+      "lic": "Mixkit Free",
+      "label": "Body punch quick hit",
+      "dur": 0.46,
+      "ref": "https://assets.mixkit.co/active_storage/sfx/2153/2153-preview.mp3"
+     },
+     {
+      "file": "hit_enemy_2.mp3",
+      "src": "mixkit",
+      "lic": "Mixkit Free",
+      "label": "Weak hit impact",
+      "dur": 0.59,
+      "ref": "https://assets.mixkit.co/active_storage/sfx/2148/2148-preview.mp3"
+     }
+    ]
+   },
+   {
+    "id": "enemy_down",
+    "desc": "敵が倒れる（どさっ）",
+    "max": 1.6,
+    "cands": [
+     {
+      "file": "enemy_down_0.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "impactSoft_heavy_000.ogg",
+      "dur": 0.51,
+      "ref": "kenney/impactSoft_heavy_000.ogg"
+     },
+     {
+      "file": "enemy_down_1.mp3",
+      "src": "mixkit",
+      "lic": "Mixkit Free",
+      "label": "Body falling into the sand",
+      "dur": 1.1,
+      "ref": "https://assets.mixkit.co/active_storage/sfx/2498/2498-preview.mp3"
+     },
+     {
+      "file": "enemy_down_2.mp3",
+      "src": "mixkit",
+      "lic": "Mixkit Free",
+      "label": "Heavy fall into mud",
+      "dur": 0.63,
+      "ref": "https://assets.mixkit.co/active_storage/sfx/753/753-preview.mp3"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": "C 近接・制圧",
+  "slots": [
+   {
+    "id": "choke",
+    "desc": "背後から絞める（力み）",
+    "max": 2.8,
+    "cands": [
+     {
+      "file": "choke_0.mp3",
+      "src": "mixkit",
+      "lic": "Mixkit Free",
+      "label": "Voice from effort to punch",
+      "dur": 0.58,
+      "ref": "https://assets.mixkit.co/active_storage/sfx/2174/2174-preview.mp3"
+     },
+     {
+      "file": "choke_1.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "cloth3.ogg",
+      "dur": 0.48,
+      "ref": "kenney/cloth3.ogg"
+     },
+     {
+      "file": "choke_2.mp3",
+      "src": "mixkit",
+      "lic": "Mixkit Free",
+      "label": "Fighting man voice of pain",
+      "dur": 0.76,
+      "ref": "https://assets.mixkit.co/active_storage/sfx/2173/2173-preview.mp3"
+     }
+    ]
+   },
+   {
+    "id": "throw",
+    "desc": "上手投げの振り回し（風切り）",
+    "max": 1.8,
+    "cands": [
+     {
+      "file": "throw_0.mp3",
+      "src": "mixkit",
+      "lic": "Mixkit Free",
+      "label": "Fast whoosh transition",
+      "dur": 1.76,
+      "ref": "https://assets.mixkit.co/active_storage/sfx/1490/1490-preview.mp3"
+     },
+     {
+      "file": "throw_1.mp3",
+      "src": "mixkit",
+      "lic": "Mixkit Free",
+      "label": "Arrow whoosh",
+      "dur": 1.1,
+      "ref": "https://assets.mixkit.co/active_storage/sfx/1491/1491-preview.mp3"
+     },
+     {
+      "file": "throw_2.mp3",
+      "src": "bigsoundbank",
+      "lic": "Free (BigSoundBank)",
+      "label": "Sword Through the Air",
+      "dur": 0.55,
+      "ref": "https://bigsoundbank.com/UPLOAD/mp3/0128.mp3"
+     }
+    ]
+   },
+   {
+    "id": "throw_land",
+    "desc": "投げの落下（叩きつけ）",
+    "max": 1.8,
+    "cands": [
+     {
+      "file": "throw_land_0.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "impactSoft_heavy_002.ogg",
+      "dur": 0.57,
+      "ref": "kenney/impactSoft_heavy_002.ogg"
+     },
+     {
+      "file": "throw_land_1.mp3",
+      "src": "mixkit",
+      "lic": "Mixkit Free",
+      "label": "Body falling into the sand",
+      "dur": 1.1,
+      "ref": "https://assets.mixkit.co/active_storage/sfx/2498/2498-preview.mp3"
+     },
+     {
+      "file": "throw_land_2.mp3",
+      "src": "mixkit",
+      "lic": "Mixkit Free",
+      "label": "Impact of a strong punch",
+      "dur": 1.69,
+      "ref": "https://assets.mixkit.co/active_storage/sfx/2155/2155-preview.mp3"
+     }
+    ]
+   },
+   {
+    "id": "carry_up",
+    "desc": "担ぎ上げ（よいしょ）",
+    "max": 1.8,
+    "cands": [
+     {
+      "file": "carry_up_0.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "dropLeather.ogg",
+      "dur": 0.42,
+      "ref": "kenney/dropLeather.ogg"
+     },
+     {
+      "file": "carry_up_1.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "clothBelt.ogg",
+      "dur": 0.72,
+      "ref": "kenney/clothBelt.ogg"
+     },
+     {
+      "file": "carry_up_2.mp3",
+      "src": "mixkit",
+      "lic": "Mixkit Free",
+      "label": "Effort man voice",
+      "dur": 1.07,
+      "ref": "https://assets.mixkit.co/active_storage/sfx/2170/2170-preview.mp3"
+     }
+    ]
+   },
+   {
+    "id": "hide",
+    "desc": "木箱に隠す（ふたの開け閉め）",
+    "max": 2.0,
+    "cands": [
+     {
+      "file": "hide_0.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "doorClose_4.ogg",
+      "dur": 0.6,
+      "ref": "kenney/doorClose_4.ogg"
+     },
+     {
+      "file": "hide_1.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "impactWood_medium_002.ogg",
+      "dur": 0.33,
+      "ref": "kenney/impactWood_medium_002.ogg"
+     },
+     {
+      "file": "hide_2.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "metalLatch.ogg",
+      "dur": 0.26,
+      "ref": "kenney/metalLatch.ogg"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": "D ドア",
+  "slots": [
+   {
+    "id": "door_open",
+    "desc": "ドアを開ける",
+    "max": 3.0,
+    "cands": [
+     {
+      "file": "door_open_0.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "doorOpen_1.ogg",
+      "dur": 0.92,
+      "ref": "kenney/doorOpen_1.ogg"
+     },
+     {
+      "file": "door_open_1.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "doorOpen_2.ogg",
+      "dur": 1.41,
+      "ref": "kenney/doorOpen_2.ogg"
+     },
+     {
+      "file": "door_open_2.mp3",
+      "src": "mixkit",
+      "lic": "Mixkit Free",
+      "label": "Creaky door open",
+      "dur": 2.68,
+      "ref": "https://assets.mixkit.co/active_storage/sfx/195/195-preview.mp3"
+     }
+    ]
+   },
+   {
+    "id": "door_close",
+    "desc": "ドアが閉まる",
+    "max": 3.0,
+    "cands": [
+     {
+      "file": "door_close_0.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "doorClose_1.ogg",
+      "dur": 0.68,
+      "ref": "kenney/doorClose_1.ogg"
+     },
+     {
+      "file": "door_close_1.mp3",
+      "src": "mixkit",
+      "lic": "Mixkit Free",
+      "label": "Door hard shut",
+      "dur": 0.46,
+      "ref": "https://assets.mixkit.co/active_storage/sfx/196/196-preview.mp3"
+     },
+     {
+      "file": "door_close_2.mp3",
+      "src": "mixkit",
+      "lic": "Mixkit Free",
+      "label": "Cabinet door closing",
+      "dur": 0.57,
+      "ref": "https://assets.mixkit.co/active_storage/sfx/192/192-preview.mp3"
+     }
+    ]
+   },
+   {
+    "id": "door_peek",
+    "desc": "ドアを少し開けて覗く（きしみ）",
+    "max": 2.0,
+    "cands": [
+     {
+      "file": "door_peek_0.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "creak1.ogg",
+      "dur": 0.66,
+      "ref": "kenney/creak1.ogg"
+     },
+     {
+      "file": "door_peek_1.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "creak3.ogg",
+      "dur": 0.34,
+      "ref": "kenney/creak3.ogg"
+     },
+     {
+      "file": "door_peek_2.mp3",
+      "src": "mixkit",
+      "lic": "Mixkit Free",
+      "label": "Wooden floorboard creak",
+      "dur": 1.02,
+      "ref": "https://assets.mixkit.co/active_storage/sfx/337/337-preview.mp3"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": "E 敵の反応",
+  "slots": [
+   {
+    "id": "sus_q",
+    "desc": "？ 不審（ん？）",
+    "max": 1.2,
+    "cands": [
+     {
+      "file": "sus_q_0.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "question_001.ogg",
+      "dur": 0.49,
+      "ref": "kenney/question_001.ogg"
+     },
+     {
+      "file": "sus_q_1.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "question_003.ogg",
+      "dur": 0.33,
+      "ref": "kenney/question_003.ogg"
+     },
+     {
+      "file": "sus_q_2.mp3",
+      "src": "mixkit",
+      "lic": "Mixkit Free",
+      "label": "Dry pop up alert",
+      "dur": 0.3,
+      "ref": "https://assets.mixkit.co/active_storage/sfx/2356/2356-preview.mp3"
+     }
+    ]
+   },
+   {
+    "id": "spot",
+    "desc": "！ 発見",
+    "max": 1.4,
+    "cands": [
+     {
+      "file": "spot_0.mp3",
+      "src": "mixkit",
+      "lic": "Mixkit Free",
+      "label": "Digital quick tone",
+      "dur": 1.29,
+      "ref": "https://assets.mixkit.co/active_storage/sfx/2866/2866-preview.mp3"
+     },
+     {
+      "file": "spot_1.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "error_004.ogg",
+      "dur": 0.1,
+      "ref": "kenney/error_004.ogg"
+     },
+     {
+      "file": "spot_2.mp3",
+      "src": "mixkit",
+      "lic": "Mixkit Free",
+      "label": "Double beep tone alert",
+      "dur": 1.17,
+      "ref": "https://assets.mixkit.co/active_storage/sfx/2868/2868-preview.mp3"
+     }
+    ]
+   },
+   {
+    "id": "shout",
+    "desc": "仲間を呼ぶ（叫び）",
+    "max": 1.8,
+    "cands": [
+     {
+      "file": "shout_0.mp3",
+      "src": "mixkit",
+      "lic": "Mixkit Free",
+      "label": "Battle man scream",
+      "dur": 1.8,
+      "ref": "https://assets.mixkit.co/active_storage/sfx/2175/2175-preview.mp3"
+     },
+     {
+      "file": "shout_1.mp3",
+      "src": "mixkit",
+      "lic": "Mixkit Free",
+      "label": "Fighting man voice 1",
+      "dur": 1.36,
+      "ref": "https://assets.mixkit.co/active_storage/sfx/2171/2171-preview.mp3"
+     },
+     {
+      "file": "shout_2.mp3",
+      "src": "mixkit",
+      "lic": "Mixkit Free",
+      "label": "Fighting man voice 2",
+      "dur": 0.88,
+      "ref": "https://assets.mixkit.co/active_storage/sfx/2172/2172-preview.mp3"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": "F 被弾・結末",
+  "slots": [
+   {
+    "id": "hurt",
+    "desc": "被弾（自分が撃たれた）",
+    "max": 1.3,
+    "cands": [
+     {
+      "file": "hurt_0.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "impactPunch_heavy_001.ogg",
+      "dur": 0.54,
+      "ref": "kenney/impactPunch_heavy_001.ogg"
+     },
+     {
+      "file": "hurt_1.mp3",
+      "src": "mixkit",
+      "lic": "Mixkit Free",
+      "label": "Soft quick punch",
+      "dur": 0.48,
+      "ref": "https://assets.mixkit.co/active_storage/sfx/2151/2151-preview.mp3"
+     },
+     {
+      "file": "hurt_2.mp3",
+      "src": "mixkit",
+      "lic": "Mixkit Free",
+      "label": "Short punch in the face",
+      "dur": 1.18,
+      "ref": "https://assets.mixkit.co/active_storage/sfx/2165/2165-preview.mp3"
+     }
+    ]
+   },
+   {
+    "id": "dead",
+    "desc": "やられ（見つかってしまった…）",
+    "max": 6.0,
+    "cands": [
+     {
+      "file": "dead_0.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "jingles_NES00.ogg",
+      "dur": 1.76,
+      "ref": "kenney/jingles_NES00.ogg"
+     },
+     {
+      "file": "dead_1.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "jingles_NES01.ogg",
+      "dur": 0.41,
+      "ref": "kenney/jingles_NES01.ogg"
+     },
+     {
+      "file": "dead_2.mp3",
+      "src": "mixkit",
+      "lic": "Mixkit Free",
+      "label": "Orchestral emergency alarm",
+      "dur": 3.2,
+      "ref": "https://assets.mixkit.co/active_storage/sfx/2974/2974-preview.mp3"
+     }
+    ]
+   },
+   {
+    "id": "retry",
+    "desc": "もう一度（やり直しの決定）",
+    "max": 1.4,
+    "cands": [
+     {
+      "file": "retry_0.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "confirmation_001.ogg",
+      "dur": 0.29,
+      "ref": "kenney/confirmation_001.ogg"
+     },
+     {
+      "file": "retry_1.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "select_005.ogg",
+      "dur": 0.38,
+      "ref": "kenney/select_005.ogg"
+     },
+     {
+      "file": "retry_2.mp3",
+      "src": "mixkit",
+      "lic": "Mixkit Free",
+      "label": "Confirmation tone",
+      "dur": 1.3,
+      "ref": "https://assets.mixkit.co/active_storage/sfx/2867/2867-preview.mp3"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": "G UI",
+  "slots": [
+   {
+    "id": "ui_move",
+    "desc": "武器カルーセルを送る（1コマ）",
+    "max": 0.7,
+    "cands": [
+     {
+      "file": "ui_move_0.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "tick_001.ogg",
+      "dur": 0.02,
+      "ref": "kenney/tick_001.ogg"
+     },
+     {
+      "file": "ui_move_1.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "click_002.ogg",
+      "dur": 0.01,
+      "ref": "kenney/click_002.ogg"
+     },
+     {
+      "file": "ui_move_2.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "back_002.ogg",
+      "dur": 0.07,
+      "ref": "kenney/back_002.ogg"
+     }
+    ]
+   },
+   {
+    "id": "ui_equip",
+    "desc": "装備を決定",
+    "max": 0.8,
+    "cands": [
+     {
+      "file": "ui_equip_0.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "confirmation_002.ogg",
+      "dur": 0.54,
+      "ref": "kenney/confirmation_002.ogg"
+     },
+     {
+      "file": "ui_equip_1.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "switch_002.ogg",
+      "dur": 0.61,
+      "ref": "kenney/switch_002.ogg"
+     },
+     {
+      "file": "ui_equip_2.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "click_005.ogg",
+      "dur": 0.01,
+      "ref": "kenney/click_005.ogg"
+     }
+    ]
+   },
+   {
+    "id": "ui_map",
+    "desc": "見取り図の開閉",
+    "max": 0.8,
+    "cands": [
+     {
+      "file": "ui_map_0.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "maximize_006.ogg",
+      "dur": 0.38,
+      "ref": "kenney/maximize_006.ogg"
+     },
+     {
+      "file": "ui_map_1.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "minimize_006.ogg",
+      "dur": 0.38,
+      "ref": "kenney/minimize_006.ogg"
+     },
+     {
+      "file": "ui_map_2.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "toggle_002.ogg",
+      "dur": 0.14,
+      "ref": "kenney/toggle_002.ogg"
+     }
+    ]
+   },
+   {
+    "id": "ui_target",
+    "desc": "敵をタップ（構え開始）",
+    "max": 1.0,
+    "cands": [
+     {
+      "file": "ui_target_0.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "select_002.ogg",
+      "dur": 0.04,
+      "ref": "kenney/select_002.ogg"
+     },
+     {
+      "file": "ui_target_1.ogg",
+      "src": "kenney",
+      "lic": "CC0",
+      "label": "pluck_001.ogg",
+      "dur": 0.1,
+      "ref": "kenney/pluck_001.ogg"
+     },
+     {
+      "file": "ui_target_2.mp3",
+      "src": "mixkit",
+      "lic": "Mixkit Free",
+      "label": "Handgun click",
+      "dur": 0.93,
+      "ref": "https://assets.mixkit.co/active_storage/sfx/1660/1660-preview.mp3"
+     }
+    ]
+   }
+  ]
+ }
+]
