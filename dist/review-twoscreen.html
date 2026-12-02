@@ -4362,7 +4362,7 @@ addEventListener('pointermove',e=>{const f=SC.f;if(!f||e.pointerId!==f.id)return
 addEventListener('pointerup',e=>{const f=SC.f;if(!f||e.pointerId!==f.id)return;SC.f=null;const wasHold=f.hold;SC.hold=0;if(!SC.on)return;const ty=e.clientY-f.y,tx=e.clientX-f.x;
  if(ty>120&&ty>1.5*Math.abs(tx)){exitScope();return;}if(wasHold){fireOne();return;}if(f.mv<15&&performance.now()-f.t<1000)fireOne();},true);
 // ---------- スティック（触った所） ----------
-addEventListener('pointerdown',e=>{if(isUI(e.target)||F||ACT.on||SC.on||bOpen)return;if(e.clientY<window.__SPLIT()){e.stopPropagation();window.__TS&&__TS.down(e);return;}if(e.clientX>=innerWidth*.5){e.stopPropagation();window.__TC&&__TC.down(e);return;}e.stopPropagation();F={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),mx:0};fst.style.left=e.clientX+'px';fst.style.top=e.clientY+'px';fst.classList.add('on');kn.style.transform='';if(!aimed())__padTo();},true);
+addEventListener('pointerdown',e=>{if(isUI(e.target))return;/* 割り振りはスティック中でも効くように先に（2026-12-02 Shuji「なんで移動中にカメラ変えられないの？」） */if(e.clientY<window.__SPLIT()){e.stopPropagation();window.__TS&&__TS.down(e);return;}if(e.clientX>=innerWidth*.5){e.stopPropagation();if(!SC.on)window.__TC&&__TC.down(e);return;}if(F||ACT.on||SC.on||bOpen)return;e.stopPropagation();F={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),mx:0};fst.style.left=e.clientX+'px';fst.style.top=e.clientY+'px';fst.classList.add('on');kn.style.transform='';if(!aimed())__padTo();},true);
 addEventListener('pointermove',e=>{if(!F||e.pointerId!==F.id)return;e.stopPropagation();const dx=e.clientX-F.x,dy=e.clientY-F.y;F.mx=Math.max(F.mx,Math.hypot(dx,dy));if(F.mx>=14){latch=null;if(window.CA&&CA.on&&aimed())lower();}/* 角で構えている間に指で倒して動かす＝下げて壁際へ */if(!ACT.on)mv(dx,dy);},true);
 const upF=e=>{if(!F||e.pointerId!==F.id)return;e.stopPropagation();const tap=F.mx<14&&performance.now()-F.t<1000;const x=F.x,y=F.y;if(!tap&&wallPeek()&&!(window.CA&&CA.on))latch={sx:PAD.sx,sy:PAD.sy,m:PAD.m};F=null;SR=0;needUp=false;fst.classList.remove('on');PAD.sx=PAD.sy=PAD.m=0;if(tap&&y<window.__SPLIT())onTap(x,y);};
 addEventListener('pointerup',upF,true);addEventListener('pointercancel',upF,true);
@@ -4527,7 +4527,7 @@ TH.dbg={get wk(){return WK},get ammo(){return ammo[WK]},get scope(){return SC.on
 window.__SPLIT=()=>innerHeight*.54;
 // カメラを回す（下画面の右パッド用）: 自由カメラの向きを直接動かす（横＝回り込み、縦＝上下）
 // 2026-12-02 Shuji「視点移動の制限を無くして/移動による視点制御もなくして/壁際などの視点制御も総じてなくして」
-window.__free={yaw:Math.PI,elev:.35,dist:3.4};
+window.__free={yaw:Math.PI,elev:.35,dist:4.8};/* 2026-12-02 Shuji「カメラ近すぎる」で 3.4→4.8 */
 const dsOrbit=(dx,dy)=>{const F2=window.__free;F2.yaw-=dx*.008;
  F2.elev=Math.max(-1.52,Math.min(1.52,F2.elev+dy*.006));/* 真上・真下の直前まで（カメラが裏返らないための数値上の留めだけ） */};
 // 上画面の指: タップ＝今までの行動（ドラッグでは何もしない）

@@ -17,9 +17,11 @@ R("if(tap)onTap(x,y);","if(tap&&y<window.__SPLIT())onTap(x,y);")
 # 3 指の割り当て（2026-12-02 Shuji「左は移動、右はカメラで」）: 上画面＝タップの行動だけ、
 #   下画面の左半分＝スティック、右半分＝カメラ
 R("addEventListener('pointerdown',e=>{if(isUI(e.target)||F||ACT.on||SC.on||bOpen)return;e.stopPropagation();F={id:e.pointerId,",
-  "addEventListener('pointerdown',e=>{if(isUI(e.target)||F||ACT.on||SC.on||bOpen)return;"
+  "addEventListener('pointerdown',e=>{if(isUI(e.target))return;"
+  "/* 割り振りはスティック中でも効くように先に（2026-12-02 Shuji「なんで移動中にカメラ変えられないの？」） */"
   "if(e.clientY<window.__SPLIT()){e.stopPropagation();window.__TS&&__TS.down(e);return;}"
-  "if(e.clientX>=innerWidth*.5){e.stopPropagation();window.__TC&&__TC.down(e);return;}e.stopPropagation();F={id:e.pointerId,")
+  "if(e.clientX>=innerWidth*.5){e.stopPropagation();if(!SC.on)window.__TC&&__TC.down(e);return;}"
+  "if(F||ACT.on||SC.on||bOpen)return;e.stopPropagation();F={id:e.pointerId,")
 # 4 タップの行動を上画面の指からも呼べるように
 R("const onTap=(x,y)=>{tapLog.push","const onTap=window.__onTap=(x,y)=>{tapLog.push")
 # 5 白い十字の照準を上画面の中央へ
@@ -32,7 +34,7 @@ R("const openBand=()=>{if(ACT.on||ACT.carry||bOpen||SC.on)return;",
 UI=r"""window.__SPLIT=()=>innerHeight*.54;
 // カメラを回す（下画面の右パッド用）: 自由カメラの向きを直接動かす（横＝回り込み、縦＝上下）
 // 2026-12-02 Shuji「視点移動の制限を無くして/移動による視点制御もなくして/壁際などの視点制御も総じてなくして」
-window.__free={yaw:Math.PI,elev:.35,dist:3.4};
+window.__free={yaw:Math.PI,elev:.35,dist:4.8};/* 2026-12-02 Shuji「カメラ近すぎる」で 3.4→4.8 */
 const dsOrbit=(dx,dy)=>{const F2=window.__free;F2.yaw-=dx*.008;
  F2.elev=Math.max(-1.52,Math.min(1.52,F2.elev+dy*.006));/* 真上・真下の直前まで（カメラが裏返らないための数値上の留めだけ） */};
 // 上画面の指: タップ＝今までの行動（ドラッグでは何もしない）
