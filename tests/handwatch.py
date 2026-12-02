@@ -84,7 +84,7 @@ async def main():
         for st,wk in combos:
             g=await open_game(p);await g.wait(2000)
             await g.pg.evaluate("window.__FLICK_MS=700;window.__DTAP_MS=900")
-        await g.pg.evaluate("window.EAI&&(EAI.on=false)")  # 検査は静止した敵が前提（見張りは aiprobe で確認）
+            await g.pg.evaluate("window.EAI&&(EAI.on=false)")  # 検査は静止した敵が前提（見張りは aiprobe で確認）
             rows=await one(g,st,wk)
             bad=judge(rows,wk)
             name=f"{WW.NAMES.get(wk,wk)} {'立ち' if st=='stand' else 'しゃがみ'}"
