@@ -71,7 +71,7 @@ window.__GAIT={WALK,RUN,SNEAK,CRUN};
 // 補間の段（PAD.L）を古い順に重ねる。新しい段は 0→1 で乗っていき、乗り切ったらそれより古い段は捨てる。
 // 途中で次の切り替えが来ても、いま出ている重ね合わせの上に新しい段を足すだけなので、姿勢は飛ばない
 const smooth01=x=>x*x*(3-2*x);
-function padChain(t,L){let r=null;for(const l of L){const b=l.snap?structuredClone(l.snap):padEval(t,l.o);if(!r){r=b;continue;}const e=smooth01(l.bw),a=r;r=blendS(a,b,e);for(const k of['_poleR','_poleL']){const pa=a[k],pb=b[k];if(pa&&pb)r[k]=[pa[0]+(pb[0]-pa[0])*e,pa[1]+(pb[1]-pa[1])*e,pa[2]+(pb[2]-pa[2])*e];else if(pa||pb)r[k]=(pa||pb).slice();}r._gmL=a._gmL;r._gmR=a._gmR;r._gmConfL=(a._gmL||0)!==(b._gmL||0);r._gmConfR=(a._gmR||0)!==(b._gmR||0);/* 肘の向きを混ぜ合わせにも運ばせる。握り方が両層で違う手は印を付け、当て直しの対象外に（段差で目標が飛ぶ。2026-12-02） */gunBlendFix(r,a,b,e);
+function padChain(t,L){let r=null;for(const l of L){const b=l.snap?structuredClone(l.snap):padEval(t,l.o);if(!r){r=b;continue;}const e=smooth01(l.bw),a=r;r=blendS(a,b,e);for(const k of['_poleR','_poleL']){const pa=a[k],pb=b[k];if(pa&&pb)r[k]=[pa[0]+(pb[0]-pa[0])*e,pa[1]+(pb[1]-pa[1])*e,pa[2]+(pb[2]-pa[2])*e];else if(pa||pb)r[k]=(pa||pb).slice();}r._gmL=a._gmL;r._gmR=a._gmR;r._gmConfL=(a._gmL||0)!==(b._gmL||0)||((a.gripL||0)>=.9)!==((b.gripL||0)>=.9);r._gmConfR=(a._gmR||0)!==(b._gmR||0)||((a.gripR||0)>=.9)!==((b.gripR||0)>=.9);/* 片側の層だけ握っている（離す/持つ途中の）手も対象外: 貼り付けたまま 0.9 を割った瞬間に放すと段差になる（2026-12-02） *//* 肘の向きを混ぜ合わせにも運ばせる。握り方が両層で違う手は印を付け、当て直しの対象外に（段差で目標が飛ぶ。2026-12-02） */gunBlendFix(r,a,b,e);
  // 左肩への持ち替え（銃が体の左右をまたぐ混ぜ）と 左肩の構え上げでは、腕の角度の混ぜだと手が銃から離れて浮くので、
  // 混ぜた銃の上の点へ 位置だけ IK で付けたままにする（手首の角度は混ぜのまま借りる）。2026-12-01 Shuji「ここの部分、持ち替えながらじゃないの？」
  if(l.bw<1&&r.gunP&&r.gunR){
