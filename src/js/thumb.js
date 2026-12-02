@@ -44,7 +44,7 @@ const enemyAt=(x,y)=>{let best=null,bd=64;for(const e of standE()){e.g.updateMat
 const yawTo=e=>Math.atan2(e.g.position.x-TPS.pos.x,e.g.position.z-TPS.pos.z);
 const fw=()=>[Math.sin(PAD.Y),Math.cos(PAD.Y)];
 const facing=(x,z,k=.3)=>{const dx=x-TPS.pos.x,dz=z-TPS.pos.z,d=Math.hypot(dx,dz)||1,f=fw();return(dx*f[0]+dz*f[1])/d>k;};
-const isUI=t=>t&&t.closest&&t.closest('#band,#mpop,.pb,#pop');
+const isUI=t=>t&&t.closest&&t.closest('#band,#mpop,.pb,#pop,#eaiOver');/* #eaiOver: やられ画面（enemyai.js）はゲームの指の操作にしない */
 const TH=window.THUMB={};
 // ---------- 触った所がスティック ----------
 const fst=document.createElement('div');fst.id='fst';fst.innerHTML='<i></i>';document.body.appendChild(fst);const kn=fst.querySelector('i');
