@@ -89,6 +89,7 @@ async def main():
     async with async_playwright() as p:
         for wk,st in combos:
             g=await open_game(p);g.stk=(195,640);await g.wait(2500);await g.pg.evaluate('window.__FLICK_MS=700;window.__DTAP_MS=900')
+            await g.pg.evaluate("window.EAI&&(EAI.on=false)")  # 検査は静止した敵が前提（見張りは aiprobe で確認）
             try:R=await run(g,wk,st)
             except Exception as e:R={'途中で止まった':str(e)[:120]}
             R['エラーなし']=not g.errs
