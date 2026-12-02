@@ -113,7 +113,9 @@ CLIPS.pad={id:'pad',cat:'-',name:'操作',dur:1e6,loop:true,v2:true,pose:(t,s)=>
  if(s.gunType&&s.gunP&&s.gunR&&!s.gunHolster&&!s.gunHold&&GUN[s.gunType]&&
     !((window.CA&&CA.on&&!CA.nat&&PAD.wp==='rf')||(performance.now()-(PAD.swapRet||0)<2200))){
   const G=GUN[s.gunType];const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(s.gunR[0],s.gunR[1],s.gunR[2]||0,'YXZ'));const P=new V3(...s.gunP);
-  withExt(s.armExt||1,()=>{const T=gunTargets(s,G,q,P);for(const k of['R','L']){if((s['grip'+k]||0)<.9)continue;const pl=s['_pole'+k];if(!pl)continue;
+  withExt(s.armExt||1,()=>{const T=gunTargets(s,G,q,P);for(const k of['R','L']){if((s['grip'+k]||0)<.9)continue;
+   PAD._glP=PAD._glP||{};let pl=s['_pole'+k];if(pl)PAD._glP[k]=pl;else pl=PAD._glP[k];/* 混ぜ合わせ中は肘の向きが乗らないことがある: 直前のコマの向きを使う（2026-12-02 立ち拳銃の走り出しで右手が 0.19m 浮いた） */
+   if(!pl)continue;
    const Tk=(k==='L'&&s._gmL===1)?leftGripTarget(G,q,P):T[k];armIK(s,k,Tk.W,pl,Tk.qd);}});}
  const a=s.yaw||0,x=s.scrollX||0,z=s.scroll||0;s.scrollX=x*Math.cos(a)+z*Math.sin(a);s.scroll=-x*Math.sin(a)+z*Math.cos(a);}};
 PAD.update=(dt,cam,tgtV)=>{PAD.dt=dt;PAD.tick=(PAD.tick||0)+1;
