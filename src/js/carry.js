@@ -326,7 +326,7 @@ function headSteady(s){if(!s.head||!s.neck)return;
  const Qp=pelQ(s);const c=s.chq||[0,0,0];const Qc=new THREE.Quaternion().setFromEuler(new THREE.Euler((s.spine||0)+c[0],c[1],c[2]));
  const Qn=new THREE.Quaternion().setFromEuler(new THREE.Euler(...s.neck));const Qh=new THREE.Quaternion().setFromEuler(new THREE.Euler(...s.head));
  const Qpar=Qp.clone().multiply(Qc).multiply(Qn);const cur=new THREE.Euler().setFromQuaternion(Qpar.clone().multiply(Qh),'YXZ');
- const want=(Math.max(-1,Math.min(1,(PAD.H-PAD.Y)*(PAD.lk||0)))-(s.yaw||0));const leak=.12;
+ const want=(Math.max(-.38,Math.min(.38,(PAD.H-PAD.Y)*(PAD.lk||0)))-(s.yaw||0));/* 先行の上限 1→.38: 180°反転で頭が 57° 先行して見得のようだった（2026-12-02 Shuji） */const leak=.12;
  const yaw=want+leak*Math.atan2(Math.sin(cur.y-want),Math.cos(cur.y-want));const roll=cur.z*.15;
  const tq=new THREE.Quaternion().setFromEuler(new THREE.Euler(cur.x,yaw,roll,'YXZ'));const nh=Qpar.invert().multiply(tq);const e=new THREE.Euler().setFromQuaternion(nh,'XYZ');s.head=[e.x,e.y,e.z];}
 // ===== 伏せて拳銃で撃つ 案（2026-11-28 Shuji「腕ピンと伸ばしすぎ。もっとリアリティあるやつに。いくつか案を」） =====
