@@ -30,8 +30,11 @@ R("const openBand=()=>{if(ACT.on||ACT.carry||bOpen||SC.on)return;",
   "const openBand=()=>{if(1)return;/* 二画面では武器は下の帯（常時表示）から */if(ACT.on||ACT.carry||bOpen||SC.on)return;")
 
 UI=r"""window.__SPLIT=()=>innerHeight*.54;
-// カメラを回す（下画面の右パッド用）: cammodes のリグ C を動かす
-const dsOrbit=(dx,dy)=>{const C=window.__camC;if(!C)return;C.yaw-=dx*.008;C.manual=1.5;if(C.pref!=null)C.pref=C.yaw;};
+// カメラを回す（下画面の右パッド用）: 自由カメラの向きを直接動かす（横＝回り込み、縦＝上下）
+// 2026-12-02 Shuji「視点移動の制限を無くして/移動による視点制御もなくして/壁際などの視点制御も総じてなくして」
+window.__free={yaw:Math.PI,elev:.35,dist:3.4};
+const dsOrbit=(dx,dy)=>{const F2=window.__free;F2.yaw-=dx*.008;
+ F2.elev=Math.max(-1.52,Math.min(1.52,F2.elev+dy*.006));/* 真上・真下の直前まで（カメラが裏返らないための数値上の留めだけ） */};
 // 上画面の指: タップ＝今までの行動（ドラッグでは何もしない）
 window.__TS={p:null,down(e){this.p={id:e.pointerId,x:e.clientX,y:e.clientY,mx:0,t:performance.now()};}};
 // 下画面の右半分: ドラッグでカメラ
@@ -47,6 +50,25 @@ addEventListener('pointerup',e=>{
 // 下画面のパネル（体力・見取り図・スティックの置き場）
 window.DSUI=()=>{
  window.__cam=camera;window.__ctr=controls;/* 確認用 */
+ // 自由カメラ: 位置はプレイヤーに付いて行くが、向きは右パッドだけで決める。
+ // 追従（移動・構え・壁際・のぞき・角）の自動の視点制御は全部使わない（cammodes の camRig を置き換え）。
+ // 壁にめり込んで何も見えなくなるのだけ避ける（間に壁があれば手前に縮める。向きは変えない）
+ {const ray3=(o,dd,mx)=>{let t=mx;
+   for(const b of TPS.boxes){if(b.enemy||b.h<.2)continue;let t0=0,t1=t,ok=true;
+    for(const[a0,a1,oa,da]of[[b.x0,b.x1,o.x,dd.x],[0,b.h,o.y,dd.y],[b.z0,b.z1,o.z,dd.z]]){
+     if(Math.abs(da)<1e-9){if(oa<a0||oa>a1){ok=false;break;}continue;}
+     let u0=(a0-oa)/da,u1=(a1-oa)/da;if(u0>u1)[u0,u1]=[u1,u0];t0=Math.max(t0,u0);t1=Math.min(t1,u1);if(t0>t1){ok=false;break;}}
+    if(ok&&t0>0&&t0<t)t=t0;}
+   return t;};
+  window.camRig=dt=>{const F2=window.__free;
+   const P=(window.ACT&&ACT.camP)?ACT.camP(dt):TPS.pos;
+   const ty=(PAD.sst==='prone'?.22:PAD.sst==='crouch'?.44:.64);
+   const tgt=new THREE.Vector3(P.x,ty,P.z);
+   const dir=new THREE.Vector3(Math.sin(F2.yaw)*Math.cos(F2.elev),Math.sin(F2.elev),Math.cos(F2.yaw)*Math.cos(F2.elev));
+   const d=Math.max(.6,ray3(tgt,dir,F2.dist)-.12);
+   camera.position.set(tgt.x+dir.x*d,Math.max(.12,tgt.y+dir.y*d),tgt.z+dir.z*d);
+   camera.lookAt(tgt);controls.target.copy(tgt);
+   if(camera.fov!==50){camera.fov=50;camera.updateProjectionMatrix();}};}
  const vOff=()=>{const W=innerWidth,H=innerHeight,oy=Math.round(H*.21);if(!camera.view||camera.view.offsetY!==oy||camera.view.fullWidth!==W){camera.setViewOffset(W,H,0,oy,W,H);camera.updateProjectionMatrix();}}; vOff();setInterval(vOff,300);addEventListener('resize',()=>setTimeout(vOff,50));
  const st=document.createElement('style');st.textContent=`
   #ds{position:fixed;left:0;right:0;top:54vh;bottom:0;z-index:3;
