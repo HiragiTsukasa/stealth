@@ -9,6 +9,7 @@ mot=open('src/js/mot2.js').read()
 extra=open('src/js/clips2.js').read() if __import__('os').path.exists('src/js/clips2.js') else ''
 extra+=open('src/js/crcover.js').read()
 extra+=open('src/js/npc3.js').read()+open('src/js/subdue.js').read()  # 相手役（3 頭身）と制圧モーション（2026-11-28）
+extra+=open('src/js/enemyai.js').read()  # 敵の見張り（視界と警戒度。2026-12-02）
 R("// floor grid for movement",bend+mot+extra+ext+"// floor grid for movement")
 R("function motionRaw(id,t){const s=S0();","function motionRaw(id,t){const s=S0();if(M2[id]){M2[id](s,t);const op=OUTPOSE[outfitId];if(op&&(id==='idle'||id==='walk')){for(const[k,v]of Object.entries(POSES[op]))s[k]=v;}return s;}")
 R("function motion(id,t){const s=motionRaw(id,t);s.py=ANKs+(s.py-ANK)*KL;s.scroll=(s.scroll||0)*KL;return s;}","function motion(id,t){const s=motionRaw(id,t);if(!s.fin){s.py=ANKs+(s.py-ANK)*KL;s.scroll=(s.scroll||0)*KL;}return s;}")
