@@ -100,7 +100,7 @@ CLIPS.pad={id:'pad',cat:'-',name:'操作',dur:1e6,loop:true,v2:true,pose:(t,s)=>
  const r=padChain(t,L);const o=L[L.length-1].o;
  Object.assign(s,r);
  // turning order: head leads, chest follows, hips spring round last (heading = hips)
- const lk=PAD.lk||0;const dC=Math.max(-.35,Math.min(.35,(PAD.C-PAD.Y)*lk)),dH=Math.max(-.3,Math.min(.3,(PAD.H-PAD.C)*lk));/* 先行の上限 .6/.5→.35/.3（2026-12-02 見得対策） */
+ const lk=PAD.lk||0;const wf=WALLMV[o.mv]?0:1;/* 壁際（張り付き・壁沿い・角）では先行を切る: 反転のたびに頭が体に対して 40° 往復して見得になっていた（2026-12-02 Shuji） */const dC=Math.max(-.35,Math.min(.35,(PAD.C-PAD.Y)*lk))*wf,dH=Math.max(-.3,Math.min(.3,(PAD.H-PAD.C)*lk))*wf;/* 先行の上限 .6/.5→.35/.3（2026-12-02 見得対策） */
  if(PAD.sst==='prone'){s.head=[s.head[0],s.head[1]+(PAD.H-PAD.Y)*.4,s.head[2]];}
  else if(!o.wp){s.chq=[s.chq[0],s.chq[1]+dC,s.chq[2]];s.head=[s.head[0],s.head[1]+dH,s.head[2]];}
  else{s.yaw=(s.yaw||0)+dC;s.head=[s.head[0],s.head[1]+dH*.5,s.head[2]];}
