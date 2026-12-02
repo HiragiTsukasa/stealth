@@ -1,7 +1,8 @@
 # 右手所持の毎フレーム検査（2026-12-01 Shuji「すべてのアニメーションでフレームごとにコマ撮りして右手から離れていないかを確認して」）
 # 通常の歩き・向き替え → 壁に張り付き → 壁沿い移動 → 向き替え×2 → 端でのぞく → （銃なら）左端で構える → のぞく → 撃つ → やめる → 離れる
 # を 1 本の流れで動かし、ページ側で描画フレームごとに 手と握りの距離・手と銃の位置を記録して、あとから全コマを判定する。
-#   判定A 右手: 持ち替えの時間帯の外では、右手と握りの距離が 0.09m を超えるコマが 1 つもないこと
+#   判定A 右手: 持ち替えの時間帯の外では、「握っている（gripR>=0.9）のに右手と握りの距離が 0.09m 超」のコマがないこと。
+#          握り直し（grip が 0.3→1 へ滑らかに上がる間、手が握りへ寄っていく約 0.5 秒）は正常。ただし握らないままが 1.5 秒続いたら NG
 #   判定B 持ち替え中（逆側の角 CA.on&&!CA.nat の間と、その後 2.5 秒）: どちらかの手が銃の握りのどれかから 0.17m 以内に必ずあること
 #          （手渡しの滑り中は手が握りと握りの中間＝銃身の上にあり、近い方の握りから最大 0.15m 離れるのが正しい形）
 #   判定C 飛び: 直前 2 コマとも「握っていた」（grip>=0.9）手の距離が 1 コマで 0.15m 以上変わらないこと
@@ -22,7 +23,7 @@ REC=r"""(()=>{window.__hw=[];const f=()=>{try{const d=JSON.parse(THUMB.dbg.gap()
  requestAnimationFrame(f);};f();})()"""
 def dist(a,b):return math.dist(a,b)
 def judge(rows,wk):
-    bad=[]
+    bad=[];noGrip=0
     swap=[False]*len(rows)
     if wk in('rf','sr'):
         last=-1e9
@@ -34,7 +35,12 @@ def judge(rows,wk):
         if swap[i]:
             if min(r[4],r[5],r[6],r[7])>0.17:bad.append((t,band,'持ち替え中どの手も銃にない',min(r[4],r[5],r[6],r[7])))
         else:
-            if r[4]>0.09:bad.append((t,band,'右手が握りから離れた',r[4]))
+            gr=r[14] if len(r)>14 else 1
+            if gr>=0.9 and r[4]>0.09:bad.append((t,band,'右手が握りから離れた',r[4]))
+            if gr<0.9:
+                noGrip=noGrip+ (rows[i][0]-rows[i-1][0] if i>0 else 0)
+                if noGrip>1500:bad.append((t,band,'右手が握らないまま1.5秒',round(gr,2)));noGrip=-9e9
+            else:noGrip=0
         if i>1:
             p=rows[i-1];pp=rows[i-2]
             for a,b2,gidx,n in((4,5,14,'右手'),(6,7,15,'左手')):
