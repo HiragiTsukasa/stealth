@@ -1049,3 +1049,8 @@
 - 新候補 84 音（長さが場面に合わない 44 件は自動で外した）。足音・衣擦れ・叫びは長回し録音しか無かったため、実録から単発を切り出して候補化（16件、「切り出し」と明記。合成ではない）
 - 発覚した問題: 第1弾の試聴ページの ogg（kenney 系）は iPhone の Safari では再生できなかったはず → 第2弾は全 195 音を wav/mp3 に変換して配信（ページ側で確認: 195 候補すべて取得可・再生可・エラーなし）
 - ページ: dist/review-se2.html（build/build_review_se2.py）。各スロットに ★現行 の印と「音なし」の選択肢つき。素材は assets/se-candidates2/（meta2.json に出どころ・ライセンス・長さ）
+
+### 2026-12-03 (101) SE の選び直し結果を組み込み
+- Shuji の第2弾の選びを反映。再探索からの差し替え 7＋狙撃銃: run=石段の足音（切り出し）/ crawl・posture・wallstick=コートの擦れ（切り出し3種）/ shot_hg=Pistol sound effect（quicksounds）/ bolt=Gun Cocking 01（soundjay）/ spot=Short alarm（opengameart）。shot_sr は「－」だったため前回の指示（拳銃と同じ音）を踏襲して新しい拳銃音と同じに。scope・shout は引き続き音なし
+- 残り 27 スロットは第1弾の選びのまま（★と同じ）。assets/se/ と selected.json を作り直し
+- 確認: 埋め込み 35 音・新しい拳銃音と足音の発火・ページにエラーなし・通し8 すべて OK。本体 v62・二画面 v7 を公開
