@@ -77,19 +77,19 @@ window.DSUI=()=>{
    background:linear-gradient(#232833 0%,#1a1e26 18%,#15181f 100%);border-top:2px solid rgba(140,170,220,.35);
    box-shadow:0 -10px 26px rgba(0,0,0,.55);pointer-events:none}
   #ds .half{position:absolute;top:0;bottom:0;width:50%}
-  #ds .sep{position:absolute;left:50%;top:6%;bottom:6%;width:1px;background:rgba(255,255,255,.12)}
-  #ds .stkg{position:absolute;left:8%;bottom:8%;width:34vw;height:34vw;border-radius:50%;
+  #ds .sep{position:absolute;left:50%;top:168px;bottom:6%;width:1px;background:rgba(255,255,255,.12)}
+  #ds .stkg{position:absolute;left:9%;bottom:6%;width:30vw;height:30vw;border-radius:50%;
    border:2px dashed rgba(255,255,255,.17);display:flex;align-items:center;justify-content:center}
   #ds .stkg i{width:38%;height:38%;border-radius:50%;background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.12)}
-  #ds .camg{position:absolute;right:8%;bottom:8%;width:34vw;height:34vw;border-radius:26px;
+  #ds .camg{position:absolute;right:9%;bottom:6%;width:30vw;height:30vw;border-radius:24px;
    border:2px dashed rgba(140,170,220,.3);display:flex;align-items:center;justify-content:center}
   #ds .camg .ar{width:56%;height:2px;background:rgba(140,170,220,.4);position:relative}
   #ds .camg .ar:before,#ds .camg .ar:after{content:'';position:absolute;top:-5px;border:6px solid transparent}
   #ds .camg .ar:before{left:-10px;border-right-color:rgba(140,170,220,.5)}
   #ds .camg .ar:after{right:-10px;border-left-color:rgba(140,170,220,.5)}
-  #dsHp{position:absolute;left:6%;top:7%;width:46%;height:9px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden}
+  #dsHp{position:absolute;left:5%;top:29px;width:44%;height:10px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden}
   #dsHp i{display:block;height:100%;width:100%;background:#7fc46a;border-radius:5px;transition:width .25s}
-  #dsPose{position:absolute;right:4%;top:9%;width:40%;height:54px;pointer-events:auto;touch-action:none;border-radius:14px;
+  #dsPose{position:absolute;right:4%;top:10px;width:42%;height:48px;pointer-events:auto;touch-action:none;border-radius:14px;
    background:rgba(12,14,18,.55);border:1px solid rgba(255,255,255,.18)}
   #dsPose .kn{position:absolute;top:4px;bottom:4px;width:calc(33.33% - 6px);left:3px;border-radius:10px;
    background:rgba(240,178,58,.20);border:2px solid #f0b23a;box-shadow:0 0 10px rgba(240,178,58,.3);transition:left .12s}
@@ -97,7 +97,7 @@ window.DSUI=()=>{
   #dsPose .ic svg{height:66%}
   #dsPose .ic path,#dsPose .ic circle,#dsPose .ic rect{fill:#8d96a4}
   #dsPose .ic.on path,#dsPose .ic.on circle,#dsPose .ic.on rect{fill:#f0b23a}
-  #dsWp{position:absolute;left:4%;top:16%;width:54%;height:84px;pointer-events:auto;touch-action:none;overflow:hidden;border-radius:14px}
+  #dsWp{position:absolute;left:4%;right:4%;top:72px;height:84px;pointer-events:auto;touch-action:none;overflow:hidden;border-radius:14px}
   #dsWp .wbg{position:absolute;inset:0;border-radius:14px;background:rgba(12,14,18,.55);border:1px solid rgba(255,255,255,.18)}
   #dsWp .wit{position:absolute;left:50%;top:50%;width:54px;height:66px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#e9ebef;transform:translate(-50%,-50%)}
   #dsWp .wit svg{width:60%;height:60%}#dsWp .wit span{font-size:10.5px;font-weight:700;margin-top:1px;white-space:nowrap}
