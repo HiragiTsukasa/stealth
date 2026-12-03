@@ -1,5 +1,7 @@
 # 操作盤の再考プレビュー（2026-12-03 Shuji「６以外を入れた場合の操作盤uiのレイアウトなどを再考して」
 #  「基本的にテキストはできるだけ使わずイラストアイコンで。どうしても難しい場合はテキスト」）→ dist/review-padui2.html
+# 第3ラウンド（2026-12-03 Shuji「操作パネルは全てボツ 改めてレイアウトを再考して」）:
+#  縁置き・面乗せ・下段バーは廃棄。今回は「使う頻度で置き場所を決める」を軸に、上段行／中央列／ボタン2個の3案。
 # 方針（2026-12-03 Shuji「私は下画面ですべての操作を完結させたい」＋「移動・カメラの2面を潰さない」）:
 #  上画面は見るだけ（タップ操作なし）。敵への構えは 構えボタン＝正面の敵へ自動照準、構え中はカメラ面で狙い・横にはらうと隣の敵。
 # 入れるもの: 撃つ / 構え⇄下げトグル / 行動（状況でアイコンが変わる1個）/ スコープ（長押し＝息止め）/ リロード / 残弾表示
@@ -36,36 +38,32 @@ def frame(inner,label):
  <div class="panel">{inner}</div>
 </div>'''
 
-# ---- 案1 縁置き: 2面は左右の全面。ボタンは右端の細い縦列＋中央下の行動。残弾は撃つの上 ----
+# ---- 案1 上段行: ボタン5個を面の上の一列に。面は左右の全幅のまま、高さだけ譲る ----
 A=BASE_TOP+BAND+f"""
-<div class="face l"></div><div class="face r" style="right:56px"></div>
-{btn('fA','fire',62,'right:-2px;bottom:10px','big edge')}
-{btn('aA','aim_up',50,'right:4px;bottom:86px','edge')}
-{btn('sA','scope',44,'right:7px;bottom:150px','dim edge')}
-{btn('rA','reload',46,'left:calc(50% + 44px);bottom:12px','')}
-{btn('cA','act_choke',58,'left:50%;bottom:8px;transform:translateX(-80%)','act')}
-<div class="ammo" style="right:64px;bottom:76px">8</div>
+<div class="face l low"></div><div class="face r low"></div>
+{btn('rA','reload',46,'left:12px;top:162px','')}
+{btn('sA','scope',46,'left:70px;top:162px','dim')}
+{btn('cA','act_choke',56,'left:50%;top:157px;transform:translateX(-50%)','act')}
+{btn('aA','aim_up',48,'right:70px;top:161px','')}
+{btn('fA','fire',56,'right:10px;top:157px','big')}
+<div class="ammo" style="right:12px;top:222px">8</div>
 """
-# ---- 案2 面乗せ（透過）: 2面は完全な全面。撃つ・構えは面の角に薄く乗せ、押せばボタン・滑らせればそのままカメラ ----
+# ---- 案2 中央列: よく使う3つ（行動・構え・撃つ）を両面の間の中央列に。リロード・スコープは面の上隅に小さく ----
 B=BASE_TOP+BAND+f"""
-<div class="face l"></div><div class="face r"></div>
-{btn('fB','fire',66,'right:8px;bottom:8px','big ghost')}
-{btn('aB','aim_up',52,'right:86px;bottom:8px','ghost')}
-{btn('sB','scope',46,'right:8px;bottom:90px','dim ghost')}
-{btn('rB','reload',46,'left:8px;bottom:8px','ghost')}
-{btn('cB','act_carry',58,'left:50%;bottom:8px;transform:translateX(-50%)','act')}
-<div class="ammo" style="right:12px;bottom:160px">8</div>
+<div class="face l mid"></div><div class="face r mid"></div>
+{btn('cB','act_carry',50,'left:50%;bottom:146px;transform:translateX(-50%)','act')}
+{btn('aB','aim_up',52,'left:50%;bottom:82px;transform:translateX(-50%)','')}
+{btn('fB','fire',64,'left:50%;bottom:8px;transform:translateX(-50%)','big')}
+{btn('rB','reload',38,'left:12px;top:158px','ghost')}
+{btn('sB','scope',38,'right:12px;top:158px','dim ghost')}
+<div class="ammo" style="right:58px;top:165px">8</div>
 """
-# ---- 案3 下段バー: いちばん下に横一列のボタンバー。2面はその上で左右の全幅 ----
+# ---- 案3 ２ボタン: 撃つと行動の2個だけ。構え＝撃つ押しっぱなし、スコープ＝撃つ2回ポン、リロード＝残弾タップ ----
 C=BASE_TOP+BAND+f"""
-<div class="face l short"></div><div class="face r short"></div>
-<div class="bar"></div>
-{btn('rC','reload',46,'left:14px;bottom:7px','')}
-{btn('sC','scope',46,'left:76px;bottom:7px','dim')}
-{btn('cC','act_door',56,'left:50%;bottom:4px;transform:translateX(-50%)','act')}
-{btn('aC','aim_up',50,'right:84px;bottom:5px','')}
-{btn('fC','fire',58,'right:12px;bottom:3px','big')}
-<div class="ammo" style="right:76px;bottom:66px">8</div>
+<div class="face l mid"></div><div class="face r mid"></div>
+<div class="ammo" style="left:50%;bottom:166px;transform:translateX(-50%)">8</div>
+{btn('fC','fire',76,'left:50%;bottom:78px;transform:translateX(-50%)','big')}
+{btn('cC','act_door',58,'left:50%;bottom:10px;transform:translateX(-50%)','act')}
 """
 H=f'''<!doctype html><html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -109,6 +107,8 @@ body{{margin:0;background:#101217;color:#e9ebef;font-family:-apple-system,"Hirag
 .face.l{{left:6px}}
 .face.r{{right:6px;border-color:rgba(140,170,220,.2)}}
 .face.short{{bottom:68px}}
+.face.low{{top:214px}}
+.face.mid{{width:calc(50% - 50px)}}
 .face.l:after{{content:'';position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.12)}}
 .face.r:before{{content:'';position:absolute;left:50%;top:50%;width:52%;height:2px;margin-left:-26%;background:rgba(140,170,220,.3)}}
 .bar{{position:absolute;left:0;right:0;bottom:0;height:62px;background:rgba(10,12,16,.55);border-top:1px solid rgba(255,255,255,.14)}}
@@ -122,17 +122,17 @@ body{{margin:0;background:#101217;color:#e9ebef;font-family:-apple-system,"Hirag
 #help .sh{{background:#1c2029;border:1px solid #39404d;border-radius:14px;padding:16px 18px;font-size:12.5px;line-height:1.9;max-width:390px;margin:0 auto}}
 </style></head><body>
 <div id="tabs">
- <div class="t on" data-t="A">案1 縁置き</div><div class="t" data-t="B">案2 面乗せ</div><div class="t" data-t="C">案3 下段バー</div>
+ <div class="t on" data-t="A">案1 上段行</div><div class="t" data-t="B">案2 中央列</div><div class="t" data-t="C">案3 ２ボタン</div>
  <div class="q" id="q">?</div>
 </div>
 {frame(A,'A').replace('class="ph"','class="ph on"')}
 {frame(B,'B')}
 {frame(C,'C')}
 <div id="help"><div class="sh">
-<b>共通</b>：赤＝撃つ（長押しで連射）。銃のシルエット＝構え⇄下げの切り替え（勝手に下がる動きは廃止）。弾倉＝リロード。照準の円＝スコープ（狙撃銃のときだけ濃くなる。スコープ中は長押しで息止め）。黄色＝行動（近くの相手・物でアイコンが変わる。タップで中身の例が巡る）。自分をタップして姿勢を変える操作は廃止し、姿勢は左上のレバーだけ。<br><br>
-<b>案1 縁置き</b>：右下の広いカメラ面の上に、撃つを角へ・その周りに構え/リロード/スコープ。行動は中央下。<br>
-<b>案2 面乗せ</b>:撃つを中心に右下へ扇状。カメラ面は帯の下の横長パッドに縮小。行動は左親指の上側。<br>
-<b>案3 下段バー</b>：撃つ系をゲーム画面の右端に半透明で縦列（下の盤は今のまま＋中央に行動）。
+<b>共通</b>：すべての操作は下画面で完結（上画面は見るだけ）。左の面＝移動、右の面＝カメラ。敵への構えは銃のボタン＝正面の敵へ自動照準、構え中はカメラ面で狙い・横にはらうと隣の敵。黄色の数字＝残弾。今回は「使う頻度で置き場所を決める」が軸。<br><br>
+<b>案1 上段行</b>：ボタン5個（リロード・スコープ・行動・構え・撃つ）を面のすぐ上の一列に。面は左右の全幅のまま、高さだけ譲る。押すときは親指を少し上に伸ばす。<br>
+<b>案2 中央列</b>：よく使う3つ（行動・構え・撃つ）だけを両面の間の中央列に置き、どちらの親指でも届く。めったに使わないリロード・スコープは面の上隅に小さく（残弾0のリロードは自動なので非常用）。<br>
+<b>案3 ２ボタン</b>：ボタンは撃つと行動の2個だけで、面がいちばん広い。構え＝撃つを押しっぱなし（離すと発射・押したまま横にはらうと隣の敵）、スコープ＝撃つを素早く2回ポン、リロード＝残弾の数字をタップ。
 </div></div>
 <script>
 document.querySelectorAll('#tabs .t').forEach(t=>t.addEventListener('click',()=>{{

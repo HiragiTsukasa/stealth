@@ -40,6 +40,8 @@ body{margin:0;background:#101217;color:#e9ebef;font-family:-apple-system,"Hiragi
 .face.l{left:6px}
 .face.r{right:6px;border-color:rgba(140,170,220,.2)}
 .face.short{bottom:68px}
+.face.low{top:214px}
+.face.mid{width:calc(50% - 50px)}
 .face.l:after{content:'';position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.12)}
 .face.r:before{content:'';position:absolute;left:50%;top:50%;width:52%;height:2px;margin-left:-26%;background:rgba(140,170,220,.3)}
 .bar{position:absolute;left:0;right:0;bottom:0;height:62px;background:rgba(10,12,16,.55);border-top:1px solid rgba(255,255,255,.14)}
@@ -53,7 +55,7 @@ body{margin:0;background:#101217;color:#e9ebef;font-family:-apple-system,"Hiragi
 #help .sh{background:#1c2029;border:1px solid #39404d;border-radius:14px;padding:16px 18px;font-size:12.5px;line-height:1.9;max-width:390px;margin:0 auto}
 </style></head><body>
 <div id="tabs">
- <div class="t on" data-t="A">案1 縁置き</div><div class="t" data-t="B">案2 面乗せ</div><div class="t" data-t="C">案3 下段バー</div>
+ <div class="t on" data-t="A">案1 上段行</div><div class="t" data-t="B">案2 中央列</div><div class="t" data-t="C">案3 ２ボタン</div>
  <div class="q" id="q">?</div>
 </div>
 <div class="ph on" data-tab="A">
@@ -62,13 +64,13 @@ body{margin:0;background:#101217;color:#e9ebef;font-family:-apple-system,"Hiragi
 <div class="pose"><div class="pic on"><svg viewBox="0 0 22 46"><circle cx="11" cy="5.4" r="4.6"/><path d="M7.6 11.6h6.8c1.6 0 2.6 1.2 2.8 2.8l1.2 10.6h-3l-1-8.2h-.6l.4 9.4-1 17h-3.4l-.8-14.6h-.8L7.6 43.2H4.2l-1-17 .4-9.4h-.6l-1 8.2h-3z" transform="translate(3.4 0)"/></svg></div>
 <div class="pic"><svg viewBox="0 0 44 34"><circle cx="33.4" cy="6" r="4.6"/><path d="M28.6 11.2c-7 .6-13.2 5.4-15.4 12l-7.4 1.6 1 3.8 9.6-1.6c1.6-4.6 5.2-8 9.8-9l-1.2 6.8 8.6 4.6 5-1-7-4 1.6-8.6c0-2.6-2-4.8-4.6-4.6z"/></svg></div>
 <div class="pic"><svg viewBox="0 0 50 16"><circle cx="44.6" cy="6.4" r="4.4"/><path d="M1.6 9.2l12-2.6 8.4 1 10.4-2 7 2.4-.6 4-10.6-.6-8.8 2-10.2-.6-7.2 1z"/></svg></div></div><div class="band"><span style="opacity:.45">狙撃銃</span><b>素手</b><span style="opacity:.45">拳銃</span></div>
-<div class="face l"></div><div class="face r" style="right:56px"></div>
-<div class="bt big edge" id="fA" style="width:62px;height:62px;right:-2px;bottom:10px"><svg viewBox="0 0 40 40"><path d="M20 4l3.2 6.8L20 13l-3.2-2.2z"/><path d="M15 14h10v14c0 3-2.2 5-5 5s-5-2-5-5z"/><path d="M8 10l4 3M32 10l-4 3M6 18h5M34 18h-5" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg></div>
-<div class="bt edge" id="aA" style="width:50px;height:50px;right:4px;bottom:86px"><svg viewBox="0 0 40 40"><path d="M6 22h17v-5h6l5 3-2 5h-9v4h-6v-4H6z"/><circle cx="33" cy="12" r="2.2"/></svg></div>
-<div class="bt dim edge" id="sA" style="width:44px;height:44px;right:7px;bottom:150px"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="11" fill="none" stroke-width="3"/><path d="M20 4v8M20 28v8M4 20h8M28 20h8" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="20" r="2.4"/></svg></div>
-<div class="bt " id="rA" style="width:46px;height:46px;left:calc(50% + 44px);bottom:12px"><svg viewBox="0 0 40 40"><rect x="14" y="16" width="12" height="18" rx="2.5"/><rect x="16" y="11" width="8" height="4" rx="1.5"/><path d="M30 8a10 10 0 00-16-2" fill="none" stroke-width="3" stroke-linecap="round"/><path d="M13 2l1 5 5-1z"/></svg></div>
-<div class="bt act" id="cA" style="width:58px;height:58px;left:50%;bottom:8px;transform:translateX(-80%)"><svg viewBox="0 0 40 40"><circle cx="15" cy="9" r="4"/><path d="M10 15h10l6 5-3 4-5-4-1 16h-6l-1-13z"/><circle cx="29" cy="13" r="3.4" opacity=".6"/><path d="M26 17h6l1 9h-8z" opacity=".6"/></svg></div>
-<div class="ammo" style="right:64px;bottom:76px">8</div>
+<div class="face l low"></div><div class="face r low"></div>
+<div class="bt " id="rA" style="width:46px;height:46px;left:12px;top:162px"><svg viewBox="0 0 40 40"><rect x="14" y="16" width="12" height="18" rx="2.5"/><rect x="16" y="11" width="8" height="4" rx="1.5"/><path d="M30 8a10 10 0 00-16-2" fill="none" stroke-width="3" stroke-linecap="round"/><path d="M13 2l1 5 5-1z"/></svg></div>
+<div class="bt dim" id="sA" style="width:46px;height:46px;left:70px;top:162px"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="11" fill="none" stroke-width="3"/><path d="M20 4v8M20 28v8M4 20h8M28 20h8" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="20" r="2.4"/></svg></div>
+<div class="bt act" id="cA" style="width:56px;height:56px;left:50%;top:157px;transform:translateX(-50%)"><svg viewBox="0 0 40 40"><circle cx="15" cy="9" r="4"/><path d="M10 15h10l6 5-3 4-5-4-1 16h-6l-1-13z"/><circle cx="29" cy="13" r="3.4" opacity=".6"/><path d="M26 17h6l1 9h-8z" opacity=".6"/></svg></div>
+<div class="bt " id="aA" style="width:48px;height:48px;right:70px;top:161px"><svg viewBox="0 0 40 40"><path d="M6 22h17v-5h6l5 3-2 5h-9v4h-6v-4H6z"/><circle cx="33" cy="12" r="2.2"/></svg></div>
+<div class="bt big" id="fA" style="width:56px;height:56px;right:10px;top:157px"><svg viewBox="0 0 40 40"><path d="M20 4l3.2 6.8L20 13l-3.2-2.2z"/><path d="M15 14h10v14c0 3-2.2 5-5 5s-5-2-5-5z"/><path d="M8 10l4 3M32 10l-4 3M6 18h5M34 18h-5" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg></div>
+<div class="ammo" style="right:12px;top:222px">8</div>
 </div>
 </div>
 <div class="ph" data-tab="B">
@@ -77,13 +79,13 @@ body{margin:0;background:#101217;color:#e9ebef;font-family:-apple-system,"Hiragi
 <div class="pose"><div class="pic on"><svg viewBox="0 0 22 46"><circle cx="11" cy="5.4" r="4.6"/><path d="M7.6 11.6h6.8c1.6 0 2.6 1.2 2.8 2.8l1.2 10.6h-3l-1-8.2h-.6l.4 9.4-1 17h-3.4l-.8-14.6h-.8L7.6 43.2H4.2l-1-17 .4-9.4h-.6l-1 8.2h-3z" transform="translate(3.4 0)"/></svg></div>
 <div class="pic"><svg viewBox="0 0 44 34"><circle cx="33.4" cy="6" r="4.6"/><path d="M28.6 11.2c-7 .6-13.2 5.4-15.4 12l-7.4 1.6 1 3.8 9.6-1.6c1.6-4.6 5.2-8 9.8-9l-1.2 6.8 8.6 4.6 5-1-7-4 1.6-8.6c0-2.6-2-4.8-4.6-4.6z"/></svg></div>
 <div class="pic"><svg viewBox="0 0 50 16"><circle cx="44.6" cy="6.4" r="4.4"/><path d="M1.6 9.2l12-2.6 8.4 1 10.4-2 7 2.4-.6 4-10.6-.6-8.8 2-10.2-.6-7.2 1z"/></svg></div></div><div class="band"><span style="opacity:.45">狙撃銃</span><b>素手</b><span style="opacity:.45">拳銃</span></div>
-<div class="face l"></div><div class="face r"></div>
-<div class="bt big ghost" id="fB" style="width:66px;height:66px;right:8px;bottom:8px"><svg viewBox="0 0 40 40"><path d="M20 4l3.2 6.8L20 13l-3.2-2.2z"/><path d="M15 14h10v14c0 3-2.2 5-5 5s-5-2-5-5z"/><path d="M8 10l4 3M32 10l-4 3M6 18h5M34 18h-5" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg></div>
-<div class="bt ghost" id="aB" style="width:52px;height:52px;right:86px;bottom:8px"><svg viewBox="0 0 40 40"><path d="M6 22h17v-5h6l5 3-2 5h-9v4h-6v-4H6z"/><circle cx="33" cy="12" r="2.2"/></svg></div>
-<div class="bt dim ghost" id="sB" style="width:46px;height:46px;right:8px;bottom:90px"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="11" fill="none" stroke-width="3"/><path d="M20 4v8M20 28v8M4 20h8M28 20h8" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="20" r="2.4"/></svg></div>
-<div class="bt ghost" id="rB" style="width:46px;height:46px;left:8px;bottom:8px"><svg viewBox="0 0 40 40"><rect x="14" y="16" width="12" height="18" rx="2.5"/><rect x="16" y="11" width="8" height="4" rx="1.5"/><path d="M30 8a10 10 0 00-16-2" fill="none" stroke-width="3" stroke-linecap="round"/><path d="M13 2l1 5 5-1z"/></svg></div>
-<div class="bt act" id="cB" style="width:58px;height:58px;left:50%;bottom:8px;transform:translateX(-50%)"><svg viewBox="0 0 40 40"><circle cx="17" cy="13" r="4"/><path d="M12 18h10l2 18h-5l-1-12h-2l-1 12h-5z"/><path d="M8 14c6-6 18-6 26-2l-2 4c-7-3-16-3-21 1z" opacity=".65"/></svg></div>
-<div class="ammo" style="right:12px;bottom:160px">8</div>
+<div class="face l mid"></div><div class="face r mid"></div>
+<div class="bt act" id="cB" style="width:50px;height:50px;left:50%;bottom:146px;transform:translateX(-50%)"><svg viewBox="0 0 40 40"><circle cx="17" cy="13" r="4"/><path d="M12 18h10l2 18h-5l-1-12h-2l-1 12h-5z"/><path d="M8 14c6-6 18-6 26-2l-2 4c-7-3-16-3-21 1z" opacity=".65"/></svg></div>
+<div class="bt " id="aB" style="width:52px;height:52px;left:50%;bottom:82px;transform:translateX(-50%)"><svg viewBox="0 0 40 40"><path d="M6 22h17v-5h6l5 3-2 5h-9v4h-6v-4H6z"/><circle cx="33" cy="12" r="2.2"/></svg></div>
+<div class="bt big" id="fB" style="width:64px;height:64px;left:50%;bottom:8px;transform:translateX(-50%)"><svg viewBox="0 0 40 40"><path d="M20 4l3.2 6.8L20 13l-3.2-2.2z"/><path d="M15 14h10v14c0 3-2.2 5-5 5s-5-2-5-5z"/><path d="M8 10l4 3M32 10l-4 3M6 18h5M34 18h-5" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg></div>
+<div class="bt ghost" id="rB" style="width:38px;height:38px;left:12px;top:158px"><svg viewBox="0 0 40 40"><rect x="14" y="16" width="12" height="18" rx="2.5"/><rect x="16" y="11" width="8" height="4" rx="1.5"/><path d="M30 8a10 10 0 00-16-2" fill="none" stroke-width="3" stroke-linecap="round"/><path d="M13 2l1 5 5-1z"/></svg></div>
+<div class="bt dim ghost" id="sB" style="width:38px;height:38px;right:12px;top:158px"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="11" fill="none" stroke-width="3"/><path d="M20 4v8M20 28v8M4 20h8M28 20h8" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="20" r="2.4"/></svg></div>
+<div class="ammo" style="right:58px;top:165px">8</div>
 </div>
 </div>
 <div class="ph" data-tab="C">
@@ -92,21 +94,17 @@ body{margin:0;background:#101217;color:#e9ebef;font-family:-apple-system,"Hiragi
 <div class="pose"><div class="pic on"><svg viewBox="0 0 22 46"><circle cx="11" cy="5.4" r="4.6"/><path d="M7.6 11.6h6.8c1.6 0 2.6 1.2 2.8 2.8l1.2 10.6h-3l-1-8.2h-.6l.4 9.4-1 17h-3.4l-.8-14.6h-.8L7.6 43.2H4.2l-1-17 .4-9.4h-.6l-1 8.2h-3z" transform="translate(3.4 0)"/></svg></div>
 <div class="pic"><svg viewBox="0 0 44 34"><circle cx="33.4" cy="6" r="4.6"/><path d="M28.6 11.2c-7 .6-13.2 5.4-15.4 12l-7.4 1.6 1 3.8 9.6-1.6c1.6-4.6 5.2-8 9.8-9l-1.2 6.8 8.6 4.6 5-1-7-4 1.6-8.6c0-2.6-2-4.8-4.6-4.6z"/></svg></div>
 <div class="pic"><svg viewBox="0 0 50 16"><circle cx="44.6" cy="6.4" r="4.4"/><path d="M1.6 9.2l12-2.6 8.4 1 10.4-2 7 2.4-.6 4-10.6-.6-8.8 2-10.2-.6-7.2 1z"/></svg></div></div><div class="band"><span style="opacity:.45">狙撃銃</span><b>素手</b><span style="opacity:.45">拳銃</span></div>
-<div class="face l short"></div><div class="face r short"></div>
-<div class="bar"></div>
-<div class="bt " id="rC" style="width:46px;height:46px;left:14px;bottom:7px"><svg viewBox="0 0 40 40"><rect x="14" y="16" width="12" height="18" rx="2.5"/><rect x="16" y="11" width="8" height="4" rx="1.5"/><path d="M30 8a10 10 0 00-16-2" fill="none" stroke-width="3" stroke-linecap="round"/><path d="M13 2l1 5 5-1z"/></svg></div>
-<div class="bt dim" id="sC" style="width:46px;height:46px;left:76px;bottom:7px"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="11" fill="none" stroke-width="3"/><path d="M20 4v8M20 28v8M4 20h8M28 20h8" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="20" r="2.4"/></svg></div>
-<div class="bt act" id="cC" style="width:56px;height:56px;left:50%;bottom:4px;transform:translateX(-50%)"><svg viewBox="0 0 40 40"><rect x="10" y="6" width="16" height="28" rx="2" fill="none" stroke-width="3"/><circle cx="22" cy="21" r="2.2"/><path d="M30 14l6 4-6 4z"/></svg></div>
-<div class="bt " id="aC" style="width:50px;height:50px;right:84px;bottom:5px"><svg viewBox="0 0 40 40"><path d="M6 22h17v-5h6l5 3-2 5h-9v4h-6v-4H6z"/><circle cx="33" cy="12" r="2.2"/></svg></div>
-<div class="bt big" id="fC" style="width:58px;height:58px;right:12px;bottom:3px"><svg viewBox="0 0 40 40"><path d="M20 4l3.2 6.8L20 13l-3.2-2.2z"/><path d="M15 14h10v14c0 3-2.2 5-5 5s-5-2-5-5z"/><path d="M8 10l4 3M32 10l-4 3M6 18h5M34 18h-5" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg></div>
-<div class="ammo" style="right:76px;bottom:66px">8</div>
+<div class="face l mid"></div><div class="face r mid"></div>
+<div class="ammo" style="left:50%;bottom:166px;transform:translateX(-50%)">8</div>
+<div class="bt big" id="fC" style="width:76px;height:76px;left:50%;bottom:78px;transform:translateX(-50%)"><svg viewBox="0 0 40 40"><path d="M20 4l3.2 6.8L20 13l-3.2-2.2z"/><path d="M15 14h10v14c0 3-2.2 5-5 5s-5-2-5-5z"/><path d="M8 10l4 3M32 10l-4 3M6 18h5M34 18h-5" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg></div>
+<div class="bt act" id="cC" style="width:58px;height:58px;left:50%;bottom:10px;transform:translateX(-50%)"><svg viewBox="0 0 40 40"><rect x="10" y="6" width="16" height="28" rx="2" fill="none" stroke-width="3"/><circle cx="22" cy="21" r="2.2"/><path d="M30 14l6 4-6 4z"/></svg></div>
 </div>
 </div>
 <div id="help"><div class="sh">
-<b>共通</b>：赤＝撃つ（長押しで連射）。銃のシルエット＝構え⇄下げの切り替え（勝手に下がる動きは廃止）。弾倉＝リロード。照準の円＝スコープ（狙撃銃のときだけ濃くなる。スコープ中は長押しで息止め）。黄色＝行動（近くの相手・物でアイコンが変わる。タップで中身の例が巡る）。自分をタップして姿勢を変える操作は廃止し、姿勢は左上のレバーだけ。<br><br>
-<b>案1 縁置き</b>：右下の広いカメラ面の上に、撃つを角へ・その周りに構え/リロード/スコープ。行動は中央下。<br>
-<b>案2 面乗せ</b>:撃つを中心に右下へ扇状。カメラ面は帯の下の横長パッドに縮小。行動は左親指の上側。<br>
-<b>案3 下段バー</b>：撃つ系をゲーム画面の右端に半透明で縦列（下の盤は今のまま＋中央に行動）。
+<b>共通</b>：すべての操作は下画面で完結（上画面は見るだけ）。左の面＝移動、右の面＝カメラ。敵への構えは銃のボタン＝正面の敵へ自動照準、構え中はカメラ面で狙い・横にはらうと隣の敵。黄色の数字＝残弾。今回は「使う頻度で置き場所を決める」が軸。<br><br>
+<b>案1 上段行</b>：ボタン5個（リロード・スコープ・行動・構え・撃つ）を面のすぐ上の一列に。面は左右の全幅のまま、高さだけ譲る。押すときは親指を少し上に伸ばす。<br>
+<b>案2 中央列</b>：よく使う3つ（行動・構え・撃つ）だけを両面の間の中央列に置き、どちらの親指でも届く。めったに使わないリロード・スコープは面の上隅に小さく（残弾0のリロードは自動なので非常用）。<br>
+<b>案3 ２ボタン</b>：ボタンは撃つと行動の2個だけで、面がいちばん広い。構え＝撃つを押しっぱなし（離すと発射・押したまま横にはらうと隣の敵）、スコープ＝撃つを素早く2回ポン、リロード＝残弾の数字をタップ。
 </div></div>
 <script>
 document.querySelectorAll('#tabs .t').forEach(t=>t.addEventListener('click',()=>{
