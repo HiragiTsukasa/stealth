@@ -68,6 +68,22 @@ C=BASE_TOP+f"""
 {btn('fC','fire',84,'left:50%;bottom:102px;transform:translateX(-50%)','big')}
 {btn('cC','act_door',66,'left:50%;bottom:18px;transform:translateX(-50%)','act')}
 """
+# ?ヘルプのアイコン辞典（2026-12-03 Shuji「ヘルプにアイコンを追加して アイコン自体とアイコンの名前とボタンが何のアクションを指すか教えて」）
+GLOSS=[
+ ('big',IC['fire'],'撃つ','構えた銃を発射する。案3では押しっぱなし＝構え、離すと発射'),
+ ('',IC['aim_up'],'構え（上げ）','正面の敵へ自動照準で銃を構える。もう一度押すと下げる'),
+ ('',IC['aim_dn'],'構え（下げ中の表示）','構えている間はこの見た目になり、押すと銃を下ろす'),
+ ('',IC['reload'],'リロード','弾倉を交換して弾を込め直す（残弾0のときは自動でも入る）'),
+ ('dim',IC['scope'],'スコープ','狙撃銃のスコープを覗く。長押し＝息を止めてブレを消す'),
+ ('act',IC['act_choke'],'行動（絞める）','背後の敵を絞め落とす。行動ボタンは状況で中身が変わる'),
+ ('act',IC['act_carry'],'行動（担ぐ）','倒れた敵を担ぐ・降ろす・箱に隠す'),
+ ('act',IC['act_door'],'行動（ドア）','ドアを開け閉め・覗く。低い壁では乗り越えに変わる'),
+ ('cyc',POSE[0],'姿勢','タップするたび 立ち→しゃがみ→匍匐 と切り替わる'),
+ ('cyc wp',WPN[1],'武器','タップするたび 素手→拳銃→小銃→狙撃銃 と切り替わる'),
+]
+GL=''.join(f"""<div class='gr'><div class='gi {c}'>{ic}</div><b>{nm}</b><span>{ds}</span></div>""" for c,ic,nm,ds in GLOSS)
+GL+="<div class='gr'><div class='gi am'><span class='ammo' style='position:static'>8</span></div><b>残弾</b><span>いまの武器の残り弾数。案3ではタップするとリロード</span></div>"
+
 H=f'''<!doctype html><html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>操作盤の再考（3案）</title>
@@ -116,7 +132,22 @@ body{{margin:0;background:#101217;color:#e9ebef;font-family:-apple-system,"Hirag
 .ammo:before{{content:'';display:inline-block;width:5px;height:11px;margin-right:4px;border-radius:2.5px 2.5px 1px 1px;background:#ffd27a;vertical-align:-1px}}
 #help{{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;z-index:20;padding:40px 22px;box-sizing:border-box}}
 #help.on{{display:block}}
-#help .sh{{background:#1c2029;border:1px solid #39404d;border-radius:14px;padding:16px 18px;font-size:12.5px;line-height:1.9;max-width:390px;margin:0 auto}}
+#help .sh{{background:#1c2029;border:1px solid #39404d;border-radius:14px;padding:16px 18px;font-size:12.5px;line-height:1.9;max-width:390px;margin:0 auto;
+ max-height:calc(100vh - 110px);overflow-y:auto;box-sizing:border-box}}
+#help hr{{border:none;border-top:1px solid #39404d;margin:12px 0}}
+.gt{{font-weight:800;font-size:13.5px;margin-bottom:6px;color:#f0b23a}}
+.gr{{display:flex;align-items:center;gap:10px;padding:4px 0;line-height:1.5}}
+.gr b{{flex:0 0 88px;font-size:12px}}
+.gr span{{flex:1;font-size:11.5px;color:#aab1bd}}
+.gi{{flex:0 0 40px;width:40px;height:40px;border-radius:50%;background:rgba(18,21,28,.85);border:2px solid rgba(255,255,255,.3);
+ display:flex;align-items:center;justify-content:center;box-sizing:border-box}}
+.gi svg{{width:58%;height:58%}}.gi svg *{{fill:#dfe3ea;stroke:#dfe3ea}}
+.gi.big{{border-color:#e05a4a;background:rgba(224,90,74,.16)}}.gi.big svg *{{fill:#ff8a7a;stroke:#ff8a7a}}
+.gi.act{{border-color:#f0b23a;background:rgba(240,178,58,.14)}}.gi.act svg *{{fill:#f0b23a;stroke:#f0b23a}}
+.gi.dim{{opacity:.6}}
+.gi.cyc{{border-radius:11px;border-color:#f0b23a}}.gi.cyc svg *{{fill:#f0b23a;stroke:#f0b23a}}
+.gi.cyc.wp{{border-color:rgba(255,255,255,.45)}}.gi.cyc.wp svg *{{fill:#dfe3ea;stroke:#dfe3ea}}
+.gi.am{{border:none;background:none}}
 </style></head><body>
 <div id="tabs">
  <div class="t on" data-t="A">案1 上段行</div><div class="t" data-t="B">案2 中央列</div><div class="t" data-t="C">案3 ２ボタン</div>
@@ -126,6 +157,9 @@ body{{margin:0;background:#101217;color:#e9ebef;font-family:-apple-system,"Hirag
 {frame(B,'B')}
 {frame(C,'C')}
 <div id="help"><div class="sh">
+<div class="gt">ボタンの意味</div>
+{GL}
+<hr>
 <b>共通</b>：すべての操作は下画面で完結（上画面は見るだけ）。余白をなくし、上段1列（HP・残弾・姿勢・武器）以外は移動面（左）とカメラ面（右）が端から端まで。姿勢ボタン＝タップで立ち→しゃがみ→匍匐、武器ボタン＝タップで素手→拳銃→小銃→狙撃銃のループ。構えボタン＝正面の敵へ自動照準、構え中はカメラ面で狙い・横にはらうと隣の敵。黄色の数字＝残弾。<br><br>
 <b>案1 上段行</b>：ボタン5個（リロード・スコープ・行動・構え・撃つ）を上段のすぐ下の一列に。面はその下の全部。<br>
 <b>案2 中央列</b>：よく使う3つ（行動・構え・撃つ）を両面の継ぎ目の中央列に。リロード・スコープは面の上隅に小さく（残弾0のリロードは自動なので非常用）。<br>

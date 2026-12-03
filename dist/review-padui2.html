@@ -46,7 +46,22 @@ body{margin:0;background:#101217;color:#e9ebef;font-family:-apple-system,"Hiragi
 .ammo:before{content:'';display:inline-block;width:5px;height:11px;margin-right:4px;border-radius:2.5px 2.5px 1px 1px;background:#ffd27a;vertical-align:-1px}
 #help{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;z-index:20;padding:40px 22px;box-sizing:border-box}
 #help.on{display:block}
-#help .sh{background:#1c2029;border:1px solid #39404d;border-radius:14px;padding:16px 18px;font-size:12.5px;line-height:1.9;max-width:390px;margin:0 auto}
+#help .sh{background:#1c2029;border:1px solid #39404d;border-radius:14px;padding:16px 18px;font-size:12.5px;line-height:1.9;max-width:390px;margin:0 auto;
+ max-height:calc(100vh - 110px);overflow-y:auto;box-sizing:border-box}
+#help hr{border:none;border-top:1px solid #39404d;margin:12px 0}
+.gt{font-weight:800;font-size:13.5px;margin-bottom:6px;color:#f0b23a}
+.gr{display:flex;align-items:center;gap:10px;padding:4px 0;line-height:1.5}
+.gr b{flex:0 0 88px;font-size:12px}
+.gr span{flex:1;font-size:11.5px;color:#aab1bd}
+.gi{flex:0 0 40px;width:40px;height:40px;border-radius:50%;background:rgba(18,21,28,.85);border:2px solid rgba(255,255,255,.3);
+ display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+.gi svg{width:58%;height:58%}.gi svg *{fill:#dfe3ea;stroke:#dfe3ea}
+.gi.big{border-color:#e05a4a;background:rgba(224,90,74,.16)}.gi.big svg *{fill:#ff8a7a;stroke:#ff8a7a}
+.gi.act{border-color:#f0b23a;background:rgba(240,178,58,.14)}.gi.act svg *{fill:#f0b23a;stroke:#f0b23a}
+.gi.dim{opacity:.6}
+.gi.cyc{border-radius:11px;border-color:#f0b23a}.gi.cyc svg *{fill:#f0b23a;stroke:#f0b23a}
+.gi.cyc.wp{border-color:rgba(255,255,255,.45)}.gi.cyc.wp svg *{fill:#dfe3ea;stroke:#dfe3ea}
+.gi.am{border:none;background:none}
 </style></head><body>
 <div id="tabs">
  <div class="t on" data-t="A">案1 上段行</div><div class="t" data-t="B">案2 中央列</div><div class="t" data-t="C">案3 ２ボタン</div>
@@ -96,6 +111,9 @@ body{margin:0;background:#101217;color:#e9ebef;font-family:-apple-system,"Hiragi
 </div>
 </div>
 <div id="help"><div class="sh">
+<div class="gt">ボタンの意味</div>
+<div class='gr'><div class='gi big'><svg viewBox="0 0 40 40"><path d="M20 4l3.2 6.8L20 13l-3.2-2.2z"/><path d="M15 14h10v14c0 3-2.2 5-5 5s-5-2-5-5z"/><path d="M8 10l4 3M32 10l-4 3M6 18h5M34 18h-5" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg></div><b>撃つ</b><span>構えた銃を発射する。案3では押しっぱなし＝構え、離すと発射</span></div><div class='gr'><div class='gi '><svg viewBox="0 0 40 40"><path d="M6 22h17v-5h6l5 3-2 5h-9v4h-6v-4H6z"/><circle cx="33" cy="12" r="2.2"/></svg></div><b>構え（上げ）</b><span>正面の敵へ自動照準で銃を構える。もう一度押すと下げる</span></div><div class='gr'><div class='gi '><svg viewBox="0 0 40 40"><path d="M10 14h6v4h8l5 8-4 3-4-6h-5v5h-6z" opacity=".55"/></svg></div><b>構え（下げ中の表示）</b><span>構えている間はこの見た目になり、押すと銃を下ろす</span></div><div class='gr'><div class='gi '><svg viewBox="0 0 40 40"><rect x="14" y="16" width="12" height="18" rx="2.5"/><rect x="16" y="11" width="8" height="4" rx="1.5"/><path d="M30 8a10 10 0 00-16-2" fill="none" stroke-width="3" stroke-linecap="round"/><path d="M13 2l1 5 5-1z"/></svg></div><b>リロード</b><span>弾倉を交換して弾を込め直す（残弾0のときは自動でも入る）</span></div><div class='gr'><div class='gi dim'><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="11" fill="none" stroke-width="3"/><path d="M20 4v8M20 28v8M4 20h8M28 20h8" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="20" r="2.4"/></svg></div><b>スコープ</b><span>狙撃銃のスコープを覗く。長押し＝息を止めてブレを消す</span></div><div class='gr'><div class='gi act'><svg viewBox="0 0 40 40"><circle cx="15" cy="9" r="4"/><path d="M10 15h10l6 5-3 4-5-4-1 16h-6l-1-13z"/><circle cx="29" cy="13" r="3.4" opacity=".6"/><path d="M26 17h6l1 9h-8z" opacity=".6"/></svg></div><b>行動（絞める）</b><span>背後の敵を絞め落とす。行動ボタンは状況で中身が変わる</span></div><div class='gr'><div class='gi act'><svg viewBox="0 0 40 40"><circle cx="17" cy="13" r="4"/><path d="M12 18h10l2 18h-5l-1-12h-2l-1 12h-5z"/><path d="M8 14c6-6 18-6 26-2l-2 4c-7-3-16-3-21 1z" opacity=".65"/></svg></div><b>行動（担ぐ）</b><span>倒れた敵を担ぐ・降ろす・箱に隠す</span></div><div class='gr'><div class='gi act'><svg viewBox="0 0 40 40"><rect x="10" y="6" width="16" height="28" rx="2" fill="none" stroke-width="3"/><circle cx="22" cy="21" r="2.2"/><path d="M30 14l6 4-6 4z"/></svg></div><b>行動（ドア）</b><span>ドアを開け閉め・覗く。低い壁では乗り越えに変わる</span></div><div class='gr'><div class='gi cyc'><svg viewBox="0 0 22 46" style="height:70%"><circle cx="11" cy="5.4" r="4.6"/><path d="M7.6 11.6h6.8c1.6 0 2.6 1.2 2.8 2.8l1.2 10.6h-3l-1-8.2h-.6l.4 9.4-1 17h-3.4l-.8-14.6h-.8L7.6 43.2H4.2l-1-17 .4-9.4h-.6l-1 8.2h-3z" transform="translate(3.4 0)"/></svg></div><b>姿勢</b><span>タップするたび 立ち→しゃがみ→匍匐 と切り替わる</span></div><div class='gr'><div class='gi cyc wp'><svg viewBox="0 0 48 30" style="width:68%"><path d="M4 7h36v8H25l-3.6 12h-10l3.4-12H4z"/><rect x="40" y="8" width="5" height="4"/></svg></div><b>武器</b><span>タップするたび 素手→拳銃→小銃→狙撃銃 と切り替わる</span></div><div class='gr'><div class='gi am'><span class='ammo' style='position:static'>8</span></div><b>残弾</b><span>いまの武器の残り弾数。案3ではタップするとリロード</span></div>
+<hr>
 <b>共通</b>：すべての操作は下画面で完結（上画面は見るだけ）。余白をなくし、上段1列（HP・残弾・姿勢・武器）以外は移動面（左）とカメラ面（右）が端から端まで。姿勢ボタン＝タップで立ち→しゃがみ→匍匐、武器ボタン＝タップで素手→拳銃→小銃→狙撃銃のループ。構えボタン＝正面の敵へ自動照準、構え中はカメラ面で狙い・横にはらうと隣の敵。黄色の数字＝残弾。<br><br>
 <b>案1 上段行</b>：ボタン5個（リロード・スコープ・行動・構え・撃つ）を上段のすぐ下の一列に。面はその下の全部。<br>
 <b>案2 中央列</b>：よく使う3つ（行動・構え・撃つ）を両面の継ぎ目の中央列に。リロード・スコープは面の上隅に小さく（残弾0のリロードは自動なので非常用）。<br>
