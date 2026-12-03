@@ -315,12 +315,11 @@
  },
  "shot_sr": {
   "use": "shot_sr.mp3",
-  "from": "n_shot_hg_2.mp3",
-  "label": "Pistol sound effect",
-  "src": "quicksounds",
-  "lic": "QuickSounds Free",
-  "dur": 1.15,
-  "round": "再探索",
-  "note": "拳銃と同じ音（指示の踏襲）"
+  "from": "shot_hg_0.mp3",
+  "label": "Shot Beretta M12 9mm",
+  "src": "bigsoundbank",
+  "lic": "Free (BigSoundBank)",
+  "dur": 2.93,
+  "note": "指示原文「srの発砲音はhgの候補1にして」（2026-12-02）＝この Beretta M12 9mm に固定。hg に追従させない"
  }
 }

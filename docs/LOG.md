@@ -1054,3 +1054,8 @@
 - Shuji の第2弾の選びを反映。再探索からの差し替え 7＋狙撃銃: run=石段の足音（切り出し）/ crawl・posture・wallstick=コートの擦れ（切り出し3種）/ shot_hg=Pistol sound effect（quicksounds）/ bolt=Gun Cocking 01（soundjay）/ spot=Short alarm（opengameart）。shot_sr は「－」だったため前回の指示（拳銃と同じ音）を踏襲して新しい拳銃音と同じに。scope・shout は引き続き音なし
 - 残り 27 スロットは第1弾の選びのまま（★と同じ）。assets/se/ と selected.json を作り直し
 - 確認: 埋め込み 35 音・新しい拳銃音と足音の発火・ページにエラーなし・通し8 すべて OK。本体 v62・二画面 v7 を公開
+
+### 2026-12-03 (102) 狙撃銃の音を指定どおり Beretta に戻す＋ルール14
+- 原因: 「srの発砲音はhgの候補1にして」という具体指定を「hgと同じ」と要約して記録し、以後は要約を参照していたため、hg を替えたとき sr まで替わった
+- 戻し: shot_sr を Beretta M12 9mm（bigsoundbank 0437）に固定（md5 で元ファイル・埋め込みの一致を確認。hg とは別の音になったことも確認）。本体 v63・二画面 v8 を公開
+- 対策: CLAUDE.md ルール14（個別指定は原文で SPEC に記録し、適用時は原文と照合。具体物の指定を関係に言い換えない）。SPEC §12 に当該指定の原文を記録
