@@ -1,0 +1,862 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SE 選び直し（第2弾）</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;background:#15181f;color:#e9ebef;font-family:-apple-system,"Hiragino Sans",sans-serif;padding:12px 14px calc(70px + env(safe-area-inset-bottom))}
+h1{font-size:17px;margin:8px 0 2px}
+p.l{color:#9aa1ad;font-size:11.5px;margin:2px 0 12px;line-height:1.7}
+h2{font-size:14px;margin:20px 0 6px;color:#f0b23a;border-bottom:1px solid #333a46;padding-bottom:4px}
+.slot{background:#1c2029;border:1px solid #2a303c;border-radius:12px;padding:10px 12px;margin:10px 0}
+.slot .nm{font-weight:700;font-size:13.5px}
+.slot .ds{color:#9aa1ad;font-size:11.5px;margin:2px 0 6px}
+.sec{font-size:10.5px;color:#7d87ff;margin:7px 0 0;letter-spacing:.08em}
+.sec.new{color:#6fc48a}
+.c{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px dashed #2a303c}
+.c button{flex:0 0 auto;width:40px;height:30px;border-radius:8px;border:1px solid #4a5260;background:#262c38;color:#fff;font-size:13px}
+.c button.playing{background:#f0b23a;color:#1a1300;border-color:#f0b23a}
+.c label{flex:1;font-size:12px;line-height:1.35}
+.c small{color:#808996;display:block;font-size:10.5px}
+.c .cur{color:#f0b23a;font-weight:700;font-size:10.5px}
+.c input{width:18px;height:18px;accent-color:#f0b23a}
+#out{position:fixed;left:10px;right:10px;bottom:10px;z-index:5}
+#out button{width:100%;padding:10px;border-radius:12px;border:1px solid #f0b23a;background:#f0b23a;color:#1a1300;font-weight:700;font-size:14px}
+#outT{display:none;width:100%;box-sizing:border-box;height:130px;margin-top:6px;background:#10131a;color:#cfe0c0;border:1px solid #4a5260;border-radius:10px;font-size:11px}
+</style></head><body>
+<h1>SE 選び直し（第1弾＋再探索）</h1>
+<p class="l">★が今ゲームに入っている音。▶で聴き比べて、スロットごとに1つ（または「なし」）に印 → 下の「選びを書き出す」の文字を送ってください。<br>
+今回探した所: soundjay / quicksounds / bigsoundbank 追加検索 / opengameart 追加検索（前回: kenney / opengameart / mixkit / bigsoundbank）。<br>
+探せなかった所: freesound・pixabay（API キー＝無料登録が必要）/ zapsplat（ログイン必須）/ sonniss（1 パック数十 GB 配布）/ soundbible（検索一覧が機能せず）。<br>
+quicksounds は投稿型のため、ゲームからの転載とみられる題名は除外。「切り出し」は長回しの実録から単発を切ったもの（合成ではない）。長さが場面に合わない 44 件は自動で外した。<br>※第1弾ページは一部の音（ogg 形式）が iPhone では再生できていなかったはずなので、今回は全部 wav/mp3 に変換してある。</p>
+<h2>A 移動・姿勢</h2>
+<div class="slot" data-id="walk"><div class="nm">立ち歩きの足音（1歩ごと）</div><div class="ds">スロット: walk</div>
+<div class="sec">第1弾の候補</div>
+<div class="c"><button data-f="snd/walk_0.wav">▶</button>
+<label>旧1: footstep_concrete_000.ogg <span class="cur">★いま使用中</span><small>kenney / CC0 / 0.11秒</small></label>
+<input type="radio" name="r_walk" value="o1" checked></div>
+<div class="c"><button data-f="snd/walk_1.wav">▶</button>
+<label>旧2: footstep_wood_000.ogg <small>kenney / CC0 / 0.25秒</small></label>
+<input type="radio" name="r_walk" value="o2"></div>
+<div class="c"><button data-f="snd/walk_2.wav">▶</button>
+<label>旧3: footstep09.ogg <small>kenney / CC0 / 0.22秒</small></label>
+<input type="radio" name="r_walk" value="o3"></div>
+<div class="sec new">再探索の候補</div>
+<div class="c"><button data-f="snd2/t_walk_0.wav">▶</button>
+<label>新1: 靴のコンクリ足音（切り出し）<small>bigsoundbank.com / Free (BigSoundBank) / 0.5秒</small></label>
+<input type="radio" name="r_walk" value="n1"></div>
+<div class="c"><button data-f="snd2/t_walk_1.wav">▶</button>
+<label>新2: 寄木張りの足音（切り出し）<small>bigsoundbank.com / Free (BigSoundBank) / 0.46秒</small></label>
+<input type="radio" name="r_walk" value="n2"></div>
+<div class="c"><button disabled style="opacity:.3">－</button>
+<label>音なし（この場面では鳴らさない）</label>
+<input type="radio" name="r_walk" value="none"></div></div>
+<div class="slot" data-id="run"><div class="nm">走りの足音（強めの1歩）</div><div class="ds">スロット: run</div>
+<div class="sec">第1弾の候補</div>
+<div class="c"><button data-f="snd/run_0.wav">▶</button>
+<label>旧1: footstep_concrete_002.ogg <span class="cur">★いま使用中</span><small>kenney / CC0 / 0.11秒</small></label>
+<input type="radio" name="r_run" value="o1" checked></div>
+<div class="c"><button data-f="snd/run_1.wav">▶</button>
+<label>旧2: footstep_wood_003.ogg <small>kenney / CC0 / 0.25秒</small></label>
+<input type="radio" name="r_run" value="o2"></div>
+<div class="c"><button data-f="snd/run_2.mp3">▶</button>
+<label>旧3: Heavy grass step <small>mixkit / Mixkit Free / 0.66秒</small></label>
+<input type="radio" name="r_run" value="o3"></div>
+<div class="sec new">再探索の候補</div>
+<div class="c"><button data-f="snd2/t_run_0.wav">▶</button>
+<label>新1: 速い足音コンクリ（切り出し）<small>bigsoundbank.com / Free (BigSoundBank) / 0.45秒</small></label>
+<input type="radio" name="r_run" value="n1"></div>
+<div class="c"><button data-f="snd2/t_run_1.wav">▶</button>
+<label>新2: 石段の足音（切り出し）<small>bigsoundbank.com / Free (BigSoundBank) / 0.5秒</small></label>
+<input type="radio" name="r_run" value="n2"></div>
+<div class="c"><button disabled style="opacity:.3">－</button>
+<label>音なし（この場面では鳴らさない）</label>
+<input type="radio" name="r_run" value="none"></div></div>
+<div class="slot" data-id="sneak"><div class="nm">しゃがみ忍び歩き（柔らかい1歩）</div><div class="ds">スロット: sneak</div>
+<div class="sec">第1弾の候補</div>
+<div class="c"><button data-f="snd/sneak_0.wav">▶</button>
+<label>旧1: footstep_carpet_000.ogg <small>kenney / CC0 / 0.14秒</small></label>
+<input type="radio" name="r_sneak" value="o1"></div>
+<div class="c"><button data-f="snd/sneak_1.wav">▶</button>
+<label>旧2: footstep_grass_000.ogg <span class="cur">★いま使用中</span><small>kenney / CC0 / 0.78秒</small></label>
+<input type="radio" name="r_sneak" value="o2" checked></div>
+<div class="c"><button data-f="snd/sneak_2.mp3">▶</button>
+<label>旧3: Grass step <small>mixkit / Mixkit Free / 0.58秒</small></label>
+<input type="radio" name="r_sneak" value="o3"></div>
+<div class="sec new">再探索の候補</div>
+<div class="c"><button data-f="snd2/t_sneak_0.wav">▶</button>
+<label>新1: 長い草の足音（切り出し）<small>bigsoundbank.com / Free (BigSoundBank) / 0.55秒</small></label>
+<input type="radio" name="r_sneak" value="n1"></div>
+<div class="c"><button data-f="snd2/t_sneak_1.wav">▶</button>
+<label>新2: 霜草の足音（切り出し）<small>bigsoundbank.com / Free (BigSoundBank) / 0.55秒</small></label>
+<input type="radio" name="r_sneak" value="n2"></div>
+<div class="c"><button disabled style="opacity:.3">－</button>
+<label>音なし（この場面では鳴らさない）</label>
+<input type="radio" name="r_sneak" value="none"></div></div>
+<div class="slot" data-id="crawl"><div class="nm">ほふく前進（ひと掻きの衣擦れ）</div><div class="ds">スロット: crawl</div>
+<div class="sec">第1弾の候補</div>
+<div class="c"><button data-f="snd/crawl_0.wav">▶</button>
+<label>旧1: cloth1.ogg <small>kenney / CC0 / 0.66秒</small></label>
+<input type="radio" name="r_crawl" value="o1"></div>
+<div class="c"><button data-f="snd/crawl_1.wav">▶</button>
+<label>旧2: cloth3.ogg <span class="cur">★いま使用中</span><small>kenney / CC0 / 0.48秒</small></label>
+<input type="radio" name="r_crawl" value="o2" checked></div>
+<div class="c"><button data-f="snd/crawl_2.wav">▶</button>
+<label>旧3: cloth4.ogg <small>kenney / CC0 / 0.38秒</small></label>
+<input type="radio" name="r_crawl" value="o3"></div>
+<div class="sec new">再探索の候補</div>
+<div class="c"><button data-f="snd2/t_crawl_0.wav">▶</button>
+<label>新1: 布の擦れ（切り出し）<small>bigsoundbank.com / Free (BigSoundBank) / 0.87秒</small></label>
+<input type="radio" name="r_crawl" value="n1"></div>
+<div class="c"><button data-f="snd2/t_crawl_1.wav">▶</button>
+<label>新2: コートの擦れ（切り出し）<small>bigsoundbank.com / Free (BigSoundBank) / 1.1秒</small></label>
+<input type="radio" name="r_crawl" value="n2"></div>
+<div class="c"><button disabled style="opacity:.3">－</button>
+<label>音なし（この場面では鳴らさない）</label>
+<input type="radio" name="r_crawl" value="none"></div></div>
+<div class="slot" data-id="posture"><div class="nm">姿勢の切り替え（立ち⇄しゃがみ⇄伏せ）</div><div class="ds">スロット: posture</div>
+<div class="sec">第1弾の候補</div>
+<div class="c"><button data-f="snd/posture_0.wav">▶</button>
+<label>旧1: cloth2.ogg <span class="cur">★いま使用中</span><small>kenney / CC0 / 0.42秒</small></label>
+<input type="radio" name="r_posture" value="o1" checked></div>
+<div class="c"><button data-f="snd/posture_1.wav">▶</button>
+<label>旧2: clothBelt.ogg <small>kenney / CC0 / 0.72秒</small></label>
+<input type="radio" name="r_posture" value="o2"></div>
+<div class="c"><button data-f="snd/posture_2.wav">▶</button>
+<label>旧3: cloth1.ogg <small>kenney / CC0 / 0.66秒</small></label>
+<input type="radio" name="r_posture" value="o3"></div>
+<div class="sec new">再探索の候補</div>
+<div class="c"><button data-f="snd2/t_posture_0.wav">▶</button>
+<label>新1: コートの擦れ2（切り出し）<small>bigsoundbank.com / Free (BigSoundBank) / 0.9秒</small></label>
+<input type="radio" name="r_posture" value="n1"></div>
+<div class="c"><button data-f="snd2/t_posture_1.wav">▶</button>
+<label>新2: 布の擦れ2（切り出し）<small>bigsoundbank.com / Free (BigSoundBank) / 0.79秒</small></label>
+<input type="radio" name="r_posture" value="n2"></div>
+<div class="c"><button disabled style="opacity:.3">－</button>
+<label>音なし（この場面では鳴らさない）</label>
+<input type="radio" name="r_posture" value="none"></div></div>
+<div class="slot" data-id="vault"><div class="nm">乗り越え（手をつく→着地）</div><div class="ds">スロット: vault</div>
+<div class="sec">第1弾の候補</div>
+<div class="c"><button data-f="snd/vault_0.wav">▶</button>
+<label>旧1: impactWood_light_001.ogg <small>kenney / CC0 / 0.27秒</small></label>
+<input type="radio" name="r_vault" value="o1"></div>
+<div class="c"><button data-f="snd/vault_1.wav">▶</button>
+<label>旧2: impactPlank_medium_000.ogg <small>kenney / CC0 / 0.78秒</small></label>
+<input type="radio" name="r_vault" value="o2"></div>
+<div class="c"><button data-f="snd/vault_2.wav">▶</button>
+<label>旧3: impactSoft_medium_000.ogg <span class="cur">★いま使用中</span><small>kenney / CC0 / 0.12秒</small></label>
+<input type="radio" name="r_vault" value="o3" checked></div>
+<div class="sec new">再探索の候補</div>
+<div class="c"><button data-f="snd2/n_vault_0.wav">▶</button>
+<label>新1: Jump Landing<small>opengameart / CC0 / 0.41秒</small></label>
+<input type="radio" name="r_vault" value="n1"></div>
+<div class="c"><button data-f="snd2/n_vault_1.wav">▶</button>
+<label>新2: Jump 1<small>opengameart / CC0 / 0.59秒</small></label>
+<input type="radio" name="r_vault" value="n2"></div>
+<div class="c"><button data-f="snd2/n_vault_2.mp3">▶</button>
+<label>新3: Medium Body Falls On Wood<small>quicksounds / QuickSounds Free / 1.59秒</small></label>
+<input type="radio" name="r_vault" value="n3"></div>
+<div class="c"><button disabled style="opacity:.3">－</button>
+<label>音なし（この場面では鳴らさない）</label>
+<input type="radio" name="r_vault" value="none"></div></div>
+<div class="slot" data-id="wallstick"><div class="nm">壁に張り付く（背中が壁に付く）</div><div class="ds">スロット: wallstick</div>
+<div class="sec">第1弾の候補</div>
+<div class="c"><button data-f="snd/wallstick_0.wav">▶</button>
+<label>旧1: cloth4.ogg <span class="cur">★いま使用中</span><small>kenney / CC0 / 0.38秒</small></label>
+<input type="radio" name="r_wallstick" value="o1" checked></div>
+<div class="c"><button data-f="snd/wallstick_1.wav">▶</button>
+<label>旧2: impactSoft_medium_001.ogg <small>kenney / CC0 / 0.18秒</small></label>
+<input type="radio" name="r_wallstick" value="o2"></div>
+<div class="c"><button data-f="snd/wallstick_2.wav">▶</button>
+<label>旧3: clothBelt2.ogg <small>kenney / CC0 / 0.75秒</small></label>
+<input type="radio" name="r_wallstick" value="o3"></div>
+<div class="sec new">再探索の候補</div>
+<div class="c"><button data-f="snd2/n_wallstick_1.mp3">▶</button>
+<label>新1: Belt 2<small>soundjay / SoundJay Free / 1.47秒</small></label>
+<input type="radio" name="r_wallstick" value="n1"></div>
+<div class="c"><button data-f="snd2/t_wallstick_0.wav">▶</button>
+<label>新2: コートの擦れ3（切り出し）<small>bigsoundbank.com / Free (BigSoundBank) / 0.63秒</small></label>
+<input type="radio" name="r_wallstick" value="n2"></div>
+<div class="c"><button disabled style="opacity:.3">－</button>
+<label>音なし（この場面では鳴らさない）</label>
+<input type="radio" name="r_wallstick" value="none"></div></div>
+<div class="slot" data-id="peek"><div class="nm">壁の端からのぞく（小さな衣擦れ）</div><div class="ds">スロット: peek</div>
+<div class="sec">第1弾の候補</div>
+<div class="c"><button data-f="snd/peek_0.wav">▶</button>
+<label>旧1: cloth2.ogg <span class="cur">★いま使用中</span><small>kenney / CC0 / 0.42秒</small></label>
+<input type="radio" name="r_peek" value="o1" checked></div>
+<div class="c"><button data-f="snd/peek_1.wav">▶</button>
+<label>旧2: scratch_004.ogg <small>kenney / CC0 / 0.33秒</small></label>
+<input type="radio" name="r_peek" value="o2"></div>
+<div class="c"><button data-f="snd/peek_2.wav">▶</button>
+<label>旧3: scratch_002.ogg <small>kenney / CC0 / 0.14秒</small></label>
+<input type="radio" name="r_peek" value="o3"></div>
+<div class="sec new">再探索の候補</div>
+<div class="c"><button data-f="snd2/n_peek_0.mp3">▶</button>
+<label>新1: Scratching 1<small>soundjay / SoundJay Free / 1.27秒</small></label>
+<input type="radio" name="r_peek" value="n1"></div>
+<div class="c"><button data-f="snd2/t_peek_0.wav">▶</button>
+<label>新2: 布の擦れ3（切り出し）<small>bigsoundbank.com / Free (BigSoundBank) / 0.1秒</small></label>
+<input type="radio" name="r_peek" value="n2"></div>
+<div class="c"><button disabled style="opacity:.3">－</button>
+<label>音なし（この場面では鳴らさない）</label>
+<input type="radio" name="r_peek" value="none"></div></div>
+<h2>B 銃</h2>
+<div class="slot" data-id="shot_hg"><div class="nm">拳銃の発砲（1発）</div><div class="ds">スロット: shot_hg</div>
+<div class="sec">第1弾の候補</div>
+<div class="c"><button data-f="snd/shot_hg_0.mp3">▶</button>
+<label>旧1: Shot Beretta M12 9mm <span class="cur">★いま使用中</span><small>bigsoundbank / Free (BigSoundBank) / 2.93秒</small></label>
+<input type="radio" name="r_shot_hg" value="o1" checked></div>
+<div class="c"><button data-f="snd/shot_hg_1.mp3">▶</button>
+<label>旧2: Gunshot sound effect <small>opengameart / CC0 / 0.66秒</small></label>
+<input type="radio" name="r_shot_hg" value="o2"></div>
+<div class="c"><button data-f="snd/shot_hg_2.wav">▶</button>
+<label>旧3: Gunshots: 22 Pistol <small>opengameart / CC0 / 2.13秒</small></label>
+<input type="radio" name="r_shot_hg" value="o3"></div>
+<div class="sec new">再探索の候補</div>
+<div class="c"><button data-f="snd2/n_shot_hg_0.mp3">▶</button>
+<label>新1: Gun Gunshot 01<small>soundjay / SoundJay Free / 1.53秒</small></label>
+<input type="radio" name="r_shot_hg" value="n1"></div>
+<div class="c"><button data-f="snd2/n_shot_hg_1.mp3">▶</button>
+<label>新2: Gun Gunshot 02<small>soundjay / SoundJay Free / 1.6秒</small></label>
+<input type="radio" name="r_shot_hg" value="n2"></div>
+<div class="c"><button data-f="snd2/n_shot_hg_2.mp3">▶</button>
+<label>新3: Pistol sound effect<small>quicksounds / QuickSounds Free / 1.15秒</small></label>
+<input type="radio" name="r_shot_hg" value="n3"></div>
+<div class="c"><button data-f="snd2/n_shot_hg_3.mp3">▶</button>
+<label>新4: Real gunshot<small>quicksounds / QuickSounds Free / 1.96秒</small></label>
+<input type="radio" name="r_shot_hg" value="n4"></div>
+<div class="c"><button disabled style="opacity:.3">－</button>
+<label>音なし（この場面では鳴らさない）</label>
+<input type="radio" name="r_shot_hg" value="none"></div></div>
+<div class="slot" data-id="shot_rf"><div class="nm">小銃の発砲（1発）</div><div class="ds">スロット: shot_rf</div>
+<div class="sec">第1弾の候補</div>
+<div class="c"><button data-f="snd/shot_rf_0.mp3">▶</button>
+<label>旧1: Shot .357 Magnum <span class="cur">★いま使用中</span><small>bigsoundbank / Free (BigSoundBank) / 2.97秒</small></label>
+<input type="radio" name="r_shot_rf" value="o1" checked></div>
+<div class="c"><button data-f="snd/shot_rf_1.wav">▶</button>
+<label>旧2: Gunshots: 22 Magnum <small>opengameart / CC0 / 2.16秒</small></label>
+<input type="radio" name="r_shot_rf" value="o2"></div>
+<div class="c"><button data-f="snd/shot_rf_2.mp3">▶</button>
+<label>旧3: Game gun shot <small>mixkit / Mixkit Free / 1.87秒</small></label>
+<input type="radio" name="r_shot_rf" value="o3"></div>
+<div class="sec new">再探索の候補</div>
+<div class="c"><button data-f="snd2/n_shot_rf_0.mp3">▶</button>
+<label>新1: AK-47 Gunshot<small>quicksounds / QuickSounds Free / 4.52秒</small></label>
+<input type="radio" name="r_shot_rf" value="n1"></div>
+<div class="c"><button data-f="snd2/n_shot_rf_1.mp3">▶</button>
+<label>新2: Machine Gun 01<small>soundjay / SoundJay Free / 2.34秒</small></label>
+<input type="radio" name="r_shot_rf" value="n2"></div>
+<div class="c"><button data-f="snd2/n_shot_rf_2.mp3">▶</button>
+<label>新3: Gun shots<small>quicksounds / QuickSounds Free / 4.81秒</small></label>
+<input type="radio" name="r_shot_rf" value="n3"></div>
+<div class="c"><button disabled style="opacity:.3">－</button>
+<label>音なし（この場面では鳴らさない）</label>
+<input type="radio" name="r_shot_rf" value="none"></div></div>
+<div class="slot" data-id="shot_sr"><div class="nm">狙撃銃の発砲（1発・重め）</div><div class="ds">スロット: shot_sr</div>
+<div class="sec">第1弾の候補</div>
+<div class="c"><button data-f="snd/shot_sr_0.mp3">▶</button>
+<label>旧1: Winchester Magnum XTR <small>bigsoundbank / Free (BigSoundBank) / 3.22秒</small></label>
+<input type="radio" name="r_shot_sr" value="o1"></div>
+<div class="c"><button data-f="snd/shot_sr_1.wav">▶</button>
+<label>旧2: Gunshots: Black Powder <small>opengameart / CC0 / 4.02秒</small></label>
+<input type="radio" name="r_shot_sr" value="o2"></div>
+<div class="c"><button data-f="snd/shot_sr_2.wav">▶</button>
+<label>旧3: Gunshots: 22 Magnum <small>opengameart / CC0 / 2.16秒</small></label>
+<input type="radio" name="r_shot_sr" value="o3"></div>
+<div class="sec new">再探索の候補</div>
+<div class="c"><button data-f="snd2/n_shot_sr_0.mp3">▶</button>
+<label>新1: Gun Gunshot 02<small>soundjay / SoundJay Free / 1.6秒</small></label>
+<input type="radio" name="r_shot_sr" value="n1"></div>
+<div class="c"><button data-f="snd2/n_shot_sr_1.mp3">▶</button>
+<label>新2: Real gunshot<small>quicksounds / QuickSounds Free / 1.96秒</small></label>
+<input type="radio" name="r_shot_sr" value="n2"></div>
+<div class="c"><button data-f="snd2/n_shot_sr_2.mp3">▶</button>
+<label>新3: GunShoting<small>quicksounds / QuickSounds Free / 1.8秒</small></label>
+<input type="radio" name="r_shot_sr" value="n3"></div>
+<div class="c"><button disabled style="opacity:.3">－</button>
+<label>音なし（この場面では鳴らさない）</label>
+<input type="radio" name="r_shot_sr" value="none"></div></div>
+<div class="slot" data-id="reload_hg"><div class="nm">拳銃のリロード</div><div class="ds">スロット: reload_hg</div>
+<div class="sec">第1弾の候補</div>
+<div class="c"><button data-f="snd/reload_hg_0.wav">▶</button>
+<label>旧1: Handgun Reload <span class="cur">★いま使用中</span><small>opengameart / CC0 / 1.59秒</small></label>
+<input type="radio" name="r_reload_hg" value="o1" checked></div>
+<div class="c"><button data-f="snd/reload_hg_1.wav">▶</button>
+<label>旧2: Clip load 2 <small>opengameart / CC0 / 0.21秒</small></label>
+<input type="radio" name="r_reload_hg" value="o2"></div>
+<div class="c"><button data-f="snd/reload_hg_2.mp3">▶</button>
+<label>旧3: Handgun release <small>mixkit / Mixkit Free / 0.18秒</small></label>
+<input type="radio" name="r_reload_hg" value="o3"></div>
+<div class="sec new">再探索の候補</div>
+<div class="c"><button data-f="snd2/n_reload_hg_0.mp3">▶</button>
+<label>新1: Shotgun Reload<small>quicksounds / QuickSounds Free / 1.06秒</small></label>
+<input type="radio" name="r_reload_hg" value="n1"></div>
+<div class="c"><button data-f="snd2/n_reload_hg_1.mp3">▶</button>
+<label>新2: Gun Cocking 02<small>soundjay / SoundJay Free / 1.23秒</small></label>
+<input type="radio" name="r_reload_hg" value="n2"></div>
+<div class="c"><button disabled style="opacity:.3">－</button>
+<label>音なし（この場面では鳴らさない）</label>
+<input type="radio" name="r_reload_hg" value="none"></div></div>
+<div class="slot" data-id="reload_rf"><div class="nm">小銃のリロード</div><div class="ds">スロット: reload_rf</div>
+<div class="sec">第1弾の候補</div>
+<div class="c"><button data-f="snd/reload_rf_0.wav">▶</button>
+<label>旧1: Assault rifle reload <span class="cur">★いま使用中</span><small>opengameart / CC0 / 1.56秒</small></label>
+<input type="radio" name="r_reload_rf" value="o1" checked></div>
+<div class="c"><button data-f="snd/reload_rf_1.wav">▶</button>
+<label>旧2: Gun reload 1 <small>opengameart / CC0 / 1.58秒</small></label>
+<input type="radio" name="r_reload_rf" value="o2"></div>
+<div class="c"><button data-f="snd/reload_rf_2.mp3">▶</button>
+<label>旧3: Handgun movement <small>mixkit / Mixkit Free / 0.54秒</small></label>
+<input type="radio" name="r_reload_rf" value="o3"></div>
+<div class="sec new">再探索の候補</div>
+<div class="c"><button data-f="snd2/n_reload_rf_1.mp3">▶</button>
+<label>新1: Shotgun Reload<small>quicksounds / QuickSounds Free / 1.06秒</small></label>
+<input type="radio" name="r_reload_rf" value="n1"></div>
+<div class="c"><button data-f="snd2/n_reload_rf_2.mp3">▶</button>
+<label>新2: Gun Cocking 03<small>soundjay / SoundJay Free / 1.33秒</small></label>
+<input type="radio" name="r_reload_rf" value="n2"></div>
+<div class="c"><button disabled style="opacity:.3">－</button>
+<label>音なし（この場面では鳴らさない）</label>
+<input type="radio" name="r_reload_rf" value="none"></div></div>
+<div class="slot" data-id="bolt"><div class="nm">狙撃銃のボルト操作（1発ごと）</div><div class="ds">スロット: bolt</div>
+<div class="sec">第1弾の候補</div>
+<div class="c"><button data-f="snd/bolt_0.wav">▶</button>
+<label>旧1: Shotgun cock <span class="cur">★いま使用中</span><small>opengameart / CC0 / 0.47秒</small></label>
+<input type="radio" name="r_bolt" value="o1" checked></div>
+<div class="c"><button data-f="snd/bolt_1.mp3">▶</button>
+<label>旧2: Shotgun pump <small>mixkit / Mixkit Free / 0.38秒</small></label>
+<input type="radio" name="r_bolt" value="o2"></div>
+<div class="c"><button data-f="snd/bolt_2.mp3">▶</button>
+<label>旧3: Shotgun hard pump <small>mixkit / Mixkit Free / 0.35秒</small></label>
+<input type="radio" name="r_bolt" value="o3"></div>
+<div class="sec new">再探索の候補</div>
+<div class="c"><button data-f="snd2/n_bolt_0.mp3">▶</button>
+<label>新1: Gun Cocking 01<small>soundjay / SoundJay Free / 0.77秒</small></label>
+<input type="radio" name="r_bolt" value="n1"></div>
+<div class="c"><button data-f="snd2/n_bolt_2.mp3">▶</button>
+<label>新2: Weapon Rifle Cock From Distance 2<small>quicksounds / QuickSounds Free / 0.5秒</small></label>
+<input type="radio" name="r_bolt" value="n2"></div>
+<div class="c"><button disabled style="opacity:.3">－</button>
+<label>音なし（この場面では鳴らさない）</label>
+<input type="radio" name="r_bolt" value="none"></div></div>
+<div class="slot" data-id="equip"><div class="nm">武器を取り出す・構え上げ</div><div class="ds">スロット: equip</div>
+<div class="sec">第1弾の候補</div>
+<div class="c"><button data-f="snd/equip_0.wav">▶</button>
+<label>旧1: beltHandle1.ogg <span class="cur">★いま使用中</span><small>kenney / CC0 / 0.28秒</small></label>
+<input type="radio" name="r_equip" value="o1" checked></div>
+<div class="c"><button data-f="snd/equip_1.wav">▶</button>
+<label>旧2: metalClick.ogg <small>kenney / CC0 / 0.45秒</small></label>
+<input type="radio" name="r_equip" value="o2"></div>
+<div class="c"><button data-f="snd/equip_2.mp3">▶</button>
+<label>旧3: Handgun click <small>mixkit / Mixkit Free / 0.93秒</small></label>
+<input type="radio" name="r_equip" value="o3"></div>
+<div class="sec new">再探索の候補</div>
+<div class="c"><button data-f="snd2/n_equip_2.mp3">▶</button>
+<label>新1: Gun Trigger Click 01<small>soundjay / SoundJay Free / 0.9秒</small></label>
+<input type="radio" name="r_equip" value="n1"></div>
+<div class="c"><button disabled style="opacity:.3">－</button>
+<label>音なし（この場面では鳴らさない）</label>
+<input type="radio" name="r_equip" value="none"></div></div>
+<div class="slot" data-id="scope"><div class="nm">スコープに入る・出る</div><div class="ds">スロット: scope</div>
+<div class="sec">第1弾の候補</div>
+<div class="c"><button data-f="snd/scope_0.mp3">▶</button>
+<label>旧1: Camera lens shutter <small>mixkit / Mixkit Free / 1.42秒</small></label>
+<input type="radio" name="r_scope" value="o1"></div>
+<div class="c"><button data-f="snd/scope_1.wav">▶</button>
+<label>旧2: minimize_004.ogg <small>kenney / CC0 / 0.42秒</small></label>
+<input type="radio" name="r_scope" value="o2"></div>
+<div class="c"><button data-f="snd/scope_2.wav">▶</button>
+<label>旧3: maximize_004.ogg <small>kenney / CC0 / 0.42秒</small></label>
+<input type="radio" name="r_scope" value="o3"></div>
+<div class="sec new">再探索の候補</div>
+<div class="c"><button data-f="snd2/n_scope_0.mp3">▶</button>
+<label>新1: Zoom Sniper Scope In<small>quicksounds / QuickSounds Free / 0.25秒</small></label>
+<input type="radio" name="r_scope" value="n1"></div>
+<div class="c"><button data-f="snd2/n_scope_1.mp3">▶</button>
+<label>新2: Zoom Sniper Scope Out<small>quicksounds / QuickSounds Free / 0.25秒</small></label>
+<input type="radio" name="r_scope" value="n2"></div>
+<div class="c"><button disabled style="opacity:.3">－</button>
+<label>音なし（この場面では鳴らさない）<span class="cur">★いま音なし</span></label>
+<input type="radio" name="r_scope" value="none" checked></div></div>
+<div class="slot" data-id="impact_wall"><div class="nm">着弾（壁・箱・柱）</div><div class="ds">スロット: impact_wall</div>
+<div class="sec">第1弾の候補</div>
+<div class="c"><button data-f="snd/impact_wall_0.wav">▶</button>
+<label>旧1: impactMining_000.ogg <small>kenney / CC0 / 0.94秒</small></label>
+<input type="radio" name="r_impact_wall" value="o1"></div>
+<div class="c"><button data-f="snd/impact_wall_1.wav">▶</button>
+<label>旧2: impactPlank_medium_002.ogg <span class="cur">★いま使用中</span><small>kenney / CC0 / 0.78秒</small></label>
+<input type="radio" name="r_impact_wall" value="o2" checked></div>
+<div class="c"><button data-f="snd/impact_wall_2.wav">▶</button>
+<label>旧3: impactGeneric_light_002.ogg <small>kenney / CC0 / 0.14秒</small></label>
+<input type="radio" name="r_impact_wall" value="o3"></div>
+<div class="sec new">再探索の候補</div>
+<div class="c"><button data-f="snd2/n_impact_wall_0.mp3">▶</button>
+<label>新1: Hammer fall on concrete<small>bigsoundbank / Free (BigSoundBank) / 1.29秒</small></label>
+<input type="radio" name="r_impact_wall" value="n1"></div>
+<div class="c"><button data-f="snd2/n_impact_wall_2.wav">▶</button>
+<label>新2: Metal Impact clink<small>opengameart / CC0 / 0.31秒</small></label>
+<input type="radio" name="r_impact_wall" value="n2"></div>
+<div class="c"><button disabled style="opacity:.3">－</button>
+<label>音なし（この場面では鳴らさない）</label>
+<input type="radio" name="r_impact_wall" value="none"></div></div>
+<div class="slot" data-id="hit_enemy"><div class="nm">敵に命中</div><div class="ds">スロット: hit_enemy</div>
+<div class="sec">第1弾の候補</div>
+<div class="c"><button data-f="snd/hit_enemy_0.wav">▶</button>
+<label>旧1: impactPunch_medium_000.ogg <small>kenney / CC0 / 0.43秒</small></label>
+<input type="radio" name="r_hit_enemy" value="o1"></div>
+<div class="c"><button data-f="snd/hit_enemy_1.mp3">▶</button>
+<label>旧2: Body punch quick hit <span class="cur">★いま使用中</span><small>mixkit / Mixkit Free / 0.46秒</small></label>
+<input type="radio" name="r_hit_enemy" value="o2" checked></div>
+<div class="c"><button data-f="snd/hit_enemy_2.mp3">▶</button>
+<label>旧3: Weak hit impact <small>mixkit / Mixkit Free / 0.59秒</small></label>
+<input type="radio" name="r_hit_enemy" value="o3"></div>
+<div class="sec new">再探索の候補</div>
+<div class="c"><button data-f="snd2/n_hit_enemy_1.mp3">▶</button>
+<label>新1: Real punch<small>quicksounds / QuickSounds Free / 1.54秒</small></label>
+<input type="radio" name="r_hit_enemy" value="n1"></div>
+<div class="c"><button disabled style="opacity:.3">－</button>
+<label>音なし（この場面では鳴らさない）</label>
+<input type="radio" name="r_hit_enemy" value="none"></div></div>
+<div class="slot" data-id="enemy_down"><div class="nm">敵が倒れる（どさっ）</div><div class="ds">スロット: enemy_down</div>
+<div class="sec">第1弾の候補</div>
+<div class="c"><button data-f="snd/enemy_down_0.wav">▶</button>
+<label>旧1: impactSoft_heavy_000.ogg <small>kenney / CC0 / 0.51秒</small></label>
+<input type="radio" name="r_enemy_down" value="o1"></div>
+<div class="c"><button data-f="snd/enemy_down_1.mp3">▶</button>
+<label>旧2: Body falling into the sand <small>mixkit / Mixkit Free / 1.1秒</small></label>
+<input type="radio" name="r_enemy_down" value="o2"></div>
+<div class="c"><button data-f="snd/enemy_down_2.mp3">▶</button>
+<label>旧3: Heavy fall into mud <span class="cur">★いま使用中</span><small>mixkit / Mixkit Free / 0.63秒</small></label>
+<input type="radio" name="r_enemy_down" value="o3" checked></div>
+<div class="sec new">再探索の候補</div>
+<div class="c"><button data-f="snd2/n_enemy_down_0.mp3">▶</button>
+<label>新1: Body Fall<small>quicksounds / QuickSounds Free / 1.75秒</small></label>
+<input type="radio" name="r_enemy_down" value="n1"></div>
+<div class="c"><button data-f="snd2/n_enemy_down_1.mp3">▶</button>
+<label>新2: Medium Body Falls On Wood<small>quicksounds / QuickSounds Free / 1.59秒</small></label>
+<input type="radio" name="r_enemy_down" value="n2"></div>
+<div class="c"><button data-f="snd2/n_enemy_down_2.wav">▶</button>
+<label>新3: Thud Underfoot<small>opengameart / CC-BY 3.0 / 2.36秒</small></label>
+<input type="radio" name="r_enemy_down" value="n3"></div>
+<div class="c"><button disabled style="opacity:.3">－</button>
+<label>音なし（この場面では鳴らさない）</label>
+<input type="radio" name="r_enemy_down" value="none"></div></div>
+<h2>C 近接・制圧</h2>
+<div class="slot" data-id="choke"><div class="nm">背後から絞める（力み）</div><div class="ds">スロット: choke</div>
+<div class="sec">第1弾の候補</div>
+<div class="c"><button data-f="snd/choke_0.mp3">▶</button>
+<label>旧1: Voice from effort to punch <small>mixkit / Mixkit Free / 0.58秒</small></label>
+<input type="radio" name="r_choke" value="o1"></div>
+<div class="c"><button data-f="snd/choke_1.wav">▶</button>
+<label>旧2: cloth3.ogg <span class="cur">★いま使用中</span><small>kenney / CC0 / 0.48秒</small></label>
+<input type="radio" name="r_choke" value="o2" checked></div>
+<div class="c"><button data-f="snd/choke_2.mp3">▶</button>
+<label>旧3: Fighting man voice of pain <small>mixkit / Mixkit Free / 0.76秒</small></label>
+<input type="radio" name="r_choke" value="o3"></div>
+<div class="sec new">再探索の候補</div>
+<div class="c"><button data-f="snd2/n_choke_1.mp3">▶</button>
+<label>新1: Bone Crack 1<small>soundjay / SoundJay Free / 0.65秒</small></label>
+<input type="radio" name="r_choke" value="n1"></div>
+<div class="c"><button data-f="snd2/t_choke_0.wav">▶</button>
+<label>新2: 男の呻き3（切り出し）<small>opengameart.org / CC0 / 0.44秒</small></label>
+<input type="radio" name="r_choke" value="n2"></div>
+<div class="c"><button disabled style="opacity:.3">－</button>
+<label>音なし（この場面では鳴らさない）</label>
+<input type="radio" name="r_choke" value="none"></div></div>
+<div class="slot" data-id="throw"><div class="nm">上手投げの振り回し（風切り）</div><div class="ds">スロット: throw</div>
+<div class="sec">第1弾の候補</div>
+<div class="c"><button data-f="snd/throw_0.mp3">▶</button>
+<label>旧1: Fast whoosh transition <small>mixkit / Mixkit Free / 1.76秒</small></label>
+<input type="radio" name="r_throw" value="o1"></div>
+<div class="c"><button data-f="snd/throw_1.mp3">▶</button>
+<label>旧2: Arrow whoosh <span class="cur">★いま使用中</span><small>mixkit / Mixkit Free / 1.1秒</small></label>
+<input type="radio" name="r_throw" value="o2" checked></div>
+<div class="c"><button data-f="snd/throw_2.mp3">▶</button>
+<label>旧3: Sword Through the Air <small>bigsoundbank / Free (BigSoundBank) / 0.55秒</small></label>
+<input type="radio" name="r_throw" value="o3"></div>
+<div class="sec new">再探索の候補</div>
+<div class="c"><button data-f="snd2/n_throw_0.mp3">▶</button>
+<label>新1: Fast whoosh<small>quicksounds / QuickSounds Free / 1.2秒</small></label>
+<input type="radio" name="r_throw" value="n1"></div>
+<div class="c"><button data-f="snd2/n_throw_1.mp3">▶</button>
+<label>新2: Whoosh 1<small>quicksounds / QuickSounds Free / 1.59秒</small></label>
+<input type="radio" name="r_throw" value="n2"></div>
+<div class="c"><button disabled style="opacity:.3">－</button>
+<label>音なし（この場面では鳴らさない）</label>
+<input type="radio" name="r_throw" value="none"></div></div>
+<div class="slot" data-id="throw_land"><div class="nm">投げの落下（叩きつけ）</div><div class="ds">スロット: throw_land</div>
+<div class="sec">第1弾の候補</div>
+<div class="c"><button data-f="snd/throw_land_0.wav">▶</button>
+<label>旧1: impactSoft_heavy_002.ogg <small>kenney / CC0 / 0.57秒</small></label>
+<input type="radio" name="r_throw_land" value="o1"></div>
+<div class="c"><button data-f="snd/throw_land_1.mp3">▶</button>
+<label>旧2: Body falling into the sand <span class="cur">★いま使用中</span><small>mixkit / Mixkit Free / 1.1秒</small></label>
+<input type="radio" name="r_throw_land" value="o2" checked></div>
+<div class="c"><button data-f="snd/throw_land_2.mp3">▶</button>
+<label>旧3: Impact of a strong punch <small>mixkit / Mixkit Free / 1.69秒</small></label>
+<input type="radio" name="r_throw_land" value="o3"></div>
+<div class="sec new">再探索の候補</div>
+<div class="c"><button data-f="snd2/n_throw_land_0.mp3">▶</button>
+<label>新1: Body Fall<small>quicksounds / QuickSounds Free / 1.75秒</small></label>
+<input type="radio" name="r_throw_land" value="n1"></div>
+<div class="c"><button data-f="snd2/n_throw_land_1.wav">▶</button>
+<label>新2: Thud Underfoot<small>opengameart / CC-BY 3.0 / 2.36秒</small></label>
+<input type="radio" name="r_throw_land" value="n2"></div>
+<div class="c"><button disabled style="opacity:.3">－</button>
+<label>音なし（この場面では鳴らさない）</label>
+<input type="radio" name="r_throw_land" value="none"></div></div>
+<div class="slot" data-id="carry_up"><div class="nm">担ぎ上げ（よいしょ）</div><div class="ds">スロット: carry_up</div>
+<div class="sec">第1弾の候補</div>
+<div class="c"><button data-f="snd/carry_up_0.wav">▶</button>
+<label>旧1: dropLeather.ogg <span class="cur">★いま使用中</span><small>kenney / CC0 / 0.42秒</small></label>
+<input type="radio" name="r_carry_up" value="o1" checked></div>
+<div class="c"><button data-f="snd/carry_up_1.wav">▶</button>
+<label>旧2: clothBelt.ogg <small>kenney / CC0 / 0.72秒</small></label>
+<input type="radio" name="r_carry_up" value="o2"></div>
+<div class="c"><button data-f="snd/carry_up_2.mp3">▶</button>
+<label>旧3: Effort man voice <small>mixkit / Mixkit Free / 1.07秒</small></label>
+<input type="radio" name="r_carry_up" value="o3"></div>
+<div class="sec new">再探索の候補</div>
+<div class="c"><button data-f="snd2/n_carry_up_1.mp3">▶</button>
+<label>新1: Jacket Zipper 2<small>soundjay / SoundJay Free / 1.01秒</small></label>
+<input type="radio" name="r_carry_up" value="n1"></div>
+<div class="c"><button data-f="snd2/n_carry_up_2.mp3">▶</button>
+<label>新2: T-shirt Scrubing 3<small>quicksounds / QuickSounds Free / 1.67秒</small></label>
+<input type="radio" name="r_carry_up" value="n2"></div>
+<div class="c"><button disabled style="opacity:.3">－</button>
+<label>音なし（この場面では鳴らさない）</label>
+<input type="radio" name="r_carry_up" value="none"></div></div>
+<div class="slot" data-id="hide"><div class="nm">木箱に隠す（ふたの開け閉め）</div><div class="ds">スロット: hide</div>
+<div class="sec">第1弾の候補</div>
+<div class="c"><button data-f="snd/hide_0.wav">▶</button>
+<label>旧1: doorClose_4.ogg <span class="cur">★いま使用中</span><small>kenney / CC0 / 0.6秒</small></label>
+<input type="radio" name="r_hide" value="o1" checked></div>
+<div class="c"><button data-f="snd/hide_1.wav">▶</button>
+<label>旧2: impactWood_medium_002.ogg <small>kenney / CC0 / 0.33秒</small></label>
+<input type="radio" name="r_hide" value="o2"></div>
+<div class="c"><button data-f="snd/hide_2.wav">▶</button>
+<label>旧3: metalLatch.ogg <small>kenney / CC0 / 0.26秒</small></label>
+<input type="radio" name="r_hide" value="o3"></div>
+<div class="sec new">再探索の候補</div>
+<div class="c"><button data-f="snd2/n_hide_0.mp3">▶</button>
+<label>新1: Trap Door 1<small>soundjay / SoundJay Free / 1.73秒</small></label>
+<input type="radio" name="r_hide" value="n1"></div>
+<div class="c"><button disabled style="opacity:.3">－</button>
+<label>音なし（この場面では鳴らさない）</label>
+<input type="radio" name="r_hide" value="none"></div></div>
+<h2>D ドア</h2>
+<div class="slot" data-id="door_open"><div class="nm">ドアを開ける</div><div class="ds">スロット: door_open</div>
+<div class="sec">第1弾の候補</div>
+<div class="c"><button data-f="snd/door_open_0.wav">▶</button>
+<label>旧1: doorOpen_1.ogg <span class="cur">★いま使用中</span><small>kenney / CC0 / 0.92秒</small></label>
+<input type="radio" name="r_door_open" value="o1" checked></div>
+<div class="c"><button data-f="snd/door_open_1.wav">▶</button>
+<label>旧2: doorOpen_2.ogg <small>kenney / CC0 / 1.41秒</small></label>
+<input type="radio" name="r_door_open" value="o2"></div>
+<div class="c"><button data-f="snd/door_open_2.mp3">▶</button>
+<label>旧3: Creaky door open <small>mixkit / Mixkit Free / 2.68秒</small></label>
+<input type="radio" name="r_door_open" value="o3"></div>
+<div class="sec new">再探索の候補</div>
+<div class="c"><button data-f="snd2/n_door_open_0.mp3">▶</button>
+<label>新1: Door 1 Open<small>soundjay / SoundJay Free / 1.11秒</small></label>
+<input type="radio" name="r_door_open" value="n1"></div>
+<div class="c"><button data-f="snd2/n_door_open_1.mp3">▶</button>
+<label>新2: Door 2 Open<small>soundjay / SoundJay Free / 0.84秒</small></label>
+<input type="radio" name="r_door_open" value="n2"></div>
+<div class="c"><button disabled style="opacity:.3">－</button>
+<label>音なし（この場面では鳴らさない）</label>
+<input type="radio" name="r_door_open" value="none"></div></div>
+<div class="slot" data-id="door_close"><div class="nm">ドアが閉まる</div><div class="ds">スロット: door_close</div>
+<div class="sec">第1弾の候補</div>
+<div class="c"><button data-f="snd/door_close_0.wav">▶</button>
+<label>旧1: doorClose_1.ogg <span class="cur">★いま使用中</span><small>kenney / CC0 / 0.68秒</small></label>
+<input type="radio" name="r_door_close" value="o1" checked></div>
+<div class="c"><button data-f="snd/door_close_1.mp3">▶</button>
+<label>旧2: Door hard shut <small>mixkit / Mixkit Free / 0.46秒</small></label>
+<input type="radio" name="r_door_close" value="o2"></div>
+<div class="c"><button data-f="snd/door_close_2.mp3">▶</button>
+<label>旧3: Cabinet door closing <small>mixkit / Mixkit Free / 0.57秒</small></label>
+<input type="radio" name="r_door_close" value="o3"></div>
+<div class="sec new">再探索の候補</div>
+<div class="c"><button data-f="snd2/n_door_close_0.mp3">▶</button>
+<label>新1: Door 1 Close<small>soundjay / SoundJay Free / 1.97秒</small></label>
+<input type="radio" name="r_door_close" value="n1"></div>
+<div class="c"><button data-f="snd2/n_door_close_1.mp3">▶</button>
+<label>新2: Door 2 Close<small>soundjay / SoundJay Free / 1.18秒</small></label>
+<input type="radio" name="r_door_close" value="n2"></div>
+<div class="c"><button data-f="snd2/n_door_close_2.mp3">▶</button>
+<label>新3: Door 3 Close<small>soundjay / SoundJay Free / 1.95秒</small></label>
+<input type="radio" name="r_door_close" value="n3"></div>
+<div class="c"><button disabled style="opacity:.3">－</button>
+<label>音なし（この場面では鳴らさない）</label>
+<input type="radio" name="r_door_close" value="none"></div></div>
+<div class="slot" data-id="door_peek"><div class="nm">ドアを少し開けて覗く（きしみ）</div><div class="ds">スロット: door_peek</div>
+<div class="sec">第1弾の候補</div>
+<div class="c"><button data-f="snd/door_peek_0.wav">▶</button>
+<label>旧1: creak1.ogg <span class="cur">★いま使用中</span><small>kenney / CC0 / 0.66秒</small></label>
+<input type="radio" name="r_door_peek" value="o1" checked></div>
+<div class="c"><button data-f="snd/door_peek_1.wav">▶</button>
+<label>旧2: creak3.ogg <small>kenney / CC0 / 0.34秒</small></label>
+<input type="radio" name="r_door_peek" value="o2"></div>
+<div class="c"><button data-f="snd/door_peek_2.mp3">▶</button>
+<label>旧3: Wooden floorboard creak <small>mixkit / Mixkit Free / 1.02秒</small></label>
+<input type="radio" name="r_door_peek" value="o3"></div>
+<div class="sec new">再探索の候補</div>
+<div class="c"><button data-f="snd2/n_door_peek_1.mp3">▶</button>
+<label>新1: Creaking Door 2<small>soundjay / SoundJay Free / 3.05秒</small></label>
+<input type="radio" name="r_door_peek" value="n1"></div>
+<div class="c"><button disabled style="opacity:.3">－</button>
+<label>音なし（この場面では鳴らさない）</label>
+<input type="radio" name="r_door_peek" value="none"></div></div>
+<h2>E 敵の反応</h2>
+<div class="slot" data-id="sus_q"><div class="nm">？ 不審（ん？）</div><div class="ds">スロット: sus_q</div>
+<div class="sec">第1弾の候補</div>
+<div class="c"><button data-f="snd/sus_q_0.wav">▶</button>
+<label>旧1: question_001.ogg <small>kenney / CC0 / 0.49秒</small></label>
+<input type="radio" name="r_sus_q" value="o1"></div>
+<div class="c"><button data-f="snd/sus_q_1.wav">▶</button>
+<label>旧2: question_003.ogg <span class="cur">★いま使用中</span><small>kenney / CC0 / 0.33秒</small></label>
+<input type="radio" name="r_sus_q" value="o2" checked></div>
+<div class="c"><button data-f="snd/sus_q_2.mp3">▶</button>
+<label>旧3: Dry pop up alert <small>mixkit / Mixkit Free / 0.3秒</small></label>
+<input type="radio" name="r_sus_q" value="o3"></div>
+<div class="sec new">再探索の候補</div>
+<div class="c"><button data-f="snd2/n_sus_q_0.mp3">▶</button>
+<label>新1: Beep 05<small>soundjay / SoundJay Free / 0.99秒</small></label>
+<input type="radio" name="r_sus_q" value="n1"></div>
+<div class="c"><button data-f="snd2/n_sus_q_1.wav">▶</button>
+<label>新2: Beep Tone<small>opengameart / CC0 / 0.1秒</small></label>
+<input type="radio" name="r_sus_q" value="n2"></div>
+<div class="c"><button data-f="snd2/n_sus_q_2.mp3">▶</button>
+<label>新3: Pop Sound Effect<small>quicksounds / QuickSounds Free / 0.73秒</small></label>
+<input type="radio" name="r_sus_q" value="n3"></div>
+<div class="c"><button disabled style="opacity:.3">－</button>
+<label>音なし（この場面では鳴らさない）</label>
+<input type="radio" name="r_sus_q" value="none"></div></div>
+<div class="slot" data-id="spot"><div class="nm">！ 発見</div><div class="ds">スロット: spot</div>
+<div class="sec">第1弾の候補</div>
+<div class="c"><button data-f="snd/spot_0.mp3">▶</button>
+<label>旧1: Digital quick tone <span class="cur">★いま使用中</span><small>mixkit / Mixkit Free / 1.29秒</small></label>
+<input type="radio" name="r_spot" value="o1" checked></div>
+<div class="c"><button data-f="snd/spot_1.wav">▶</button>
+<label>旧2: error_004.ogg <small>kenney / CC0 / 0.1秒</small></label>
+<input type="radio" name="r_spot" value="o2"></div>
+<div class="c"><button data-f="snd/spot_2.mp3">▶</button>
+<label>旧3: Double beep tone alert <small>mixkit / Mixkit Free / 1.17秒</small></label>
+<input type="radio" name="r_spot" value="o3"></div>
+<div class="sec new">再探索の候補</div>
+<div class="c"><button data-f="snd2/n_spot_0.wav">▶</button>
+<label>新1: Short alarm<small>opengameart / CC0 / 1.71秒</small></label>
+<input type="radio" name="r_spot" value="n1"></div>
+<div class="c"><button data-f="snd2/n_spot_1.mp3">▶</button>
+<label>新2: Beep 09<small>soundjay / SoundJay Free / 0.99秒</small></label>
+<input type="radio" name="r_spot" value="n2"></div>
+<div class="c"><button data-f="snd2/n_spot_2.wav">▶</button>
+<label>新3: Select Beep<small>opengameart / CC-BY 3.0 / 0.4秒</small></label>
+<input type="radio" name="r_spot" value="n3"></div>
+<div class="c"><button disabled style="opacity:.3">－</button>
+<label>音なし（この場面では鳴らさない）</label>
+<input type="radio" name="r_spot" value="none"></div></div>
+<div class="slot" data-id="shout"><div class="nm">仲間を呼ぶ（叫び）</div><div class="ds">スロット: shout</div>
+<div class="sec">第1弾の候補</div>
+<div class="c"><button data-f="snd/shout_0.mp3">▶</button>
+<label>旧1: Battle man scream <small>mixkit / Mixkit Free / 1.8秒</small></label>
+<input type="radio" name="r_shout" value="o1"></div>
+<div class="c"><button data-f="snd/shout_1.mp3">▶</button>
+<label>旧2: Fighting man voice 1 <small>mixkit / Mixkit Free / 1.36秒</small></label>
+<input type="radio" name="r_shout" value="o2"></div>
+<div class="c"><button data-f="snd/shout_2.mp3">▶</button>
+<label>旧3: Fighting man voice 2 <small>mixkit / Mixkit Free / 0.88秒</small></label>
+<input type="radio" name="r_shout" value="o3"></div>
+<div class="sec new">再探索の候補</div>
+<div class="c"><button data-f="snd2/t_shout_0.wav">▶</button>
+<label>新1: 男の呻き1（切り出し）<small>opengameart.org / CC0 / 1.2秒</small></label>
+<input type="radio" name="r_shout" value="n1"></div>
+<div class="c"><button data-f="snd2/t_shout_1.wav">▶</button>
+<label>新2: 男の呻き2（切り出し）<small>opengameart.org / CC0 / 0.96秒</small></label>
+<input type="radio" name="r_shout" value="n2"></div>
+<div class="c"><button disabled style="opacity:.3">－</button>
+<label>音なし（この場面では鳴らさない）<span class="cur">★いま音なし</span></label>
+<input type="radio" name="r_shout" value="none" checked></div></div>
+<h2>F 被弾・結末</h2>
+<div class="slot" data-id="hurt"><div class="nm">被弾（自分が撃たれた）</div><div class="ds">スロット: hurt</div>
+<div class="sec">第1弾の候補</div>
+<div class="c"><button data-f="snd/hurt_0.wav">▶</button>
+<label>旧1: impactPunch_heavy_001.ogg <small>kenney / CC0 / 0.54秒</small></label>
+<input type="radio" name="r_hurt" value="o1"></div>
+<div class="c"><button data-f="snd/hurt_1.mp3">▶</button>
+<label>旧2: Soft quick punch <small>mixkit / Mixkit Free / 0.48秒</small></label>
+<input type="radio" name="r_hurt" value="o2"></div>
+<div class="c"><button data-f="snd/hurt_2.mp3">▶</button>
+<label>旧3: Short punch in the face <span class="cur">★いま使用中</span><small>mixkit / Mixkit Free / 1.18秒</small></label>
+<input type="radio" name="r_hurt" value="o3" checked></div>
+<div class="sec new">再探索の候補</div>
+<div class="c"><button data-f="snd2/n_hurt_0.mp3">▶</button>
+<label>新1: Punch! Sound<small>quicksounds / QuickSounds Free / 0.89秒</small></label>
+<input type="radio" name="r_hurt" value="n1"></div>
+<div class="c"><button data-f="snd2/t_hurt_0.wav">▶</button>
+<label>新2: 男の呻き4（切り出し）<small>opengameart.org / CC0 / 0.9秒</small></label>
+<input type="radio" name="r_hurt" value="n2"></div>
+<div class="c"><button disabled style="opacity:.3">－</button>
+<label>音なし（この場面では鳴らさない）</label>
+<input type="radio" name="r_hurt" value="none"></div></div>
+<div class="slot" data-id="dead"><div class="nm">やられ（見つかってしまった…）</div><div class="ds">スロット: dead</div>
+<div class="sec">第1弾の候補</div>
+<div class="c"><button data-f="snd/dead_0.wav">▶</button>
+<label>旧1: jingles_NES00.ogg <small>kenney / CC0 / 1.76秒</small></label>
+<input type="radio" name="r_dead" value="o1"></div>
+<div class="c"><button data-f="snd/dead_1.wav">▶</button>
+<label>旧2: jingles_NES01.ogg <span class="cur">★いま使用中</span><small>kenney / CC0 / 0.41秒</small></label>
+<input type="radio" name="r_dead" value="o2" checked></div>
+<div class="c"><button data-f="snd/dead_2.mp3">▶</button>
+<label>旧3: Orchestral emergency alarm <small>mixkit / Mixkit Free / 3.2秒</small></label>
+<input type="radio" name="r_dead" value="o3"></div>
+<div class="sec new">再探索の候補</div>
+<div class="c"><button data-f="snd2/n_dead_0.wav">▶</button>
+<label>新1: jingles_HIT16.ogg<small>kenney / CC0 / 0.29秒</small></label>
+<input type="radio" name="r_dead" value="n1"></div>
+<div class="c"><button data-f="snd2/n_dead_1.wav">▶</button>
+<label>新2: jingles_NES07.ogg<small>kenney / CC0 / 0.75秒</small></label>
+<input type="radio" name="r_dead" value="n2"></div>
+<div class="c"><button data-f="snd2/n_dead_2.wav">▶</button>
+<label>新3: jingles_NES10.ogg<small>kenney / CC0 / 0.41秒</small></label>
+<input type="radio" name="r_dead" value="n3"></div>
+<div class="c"><button disabled style="opacity:.3">－</button>
+<label>音なし（この場面では鳴らさない）</label>
+<input type="radio" name="r_dead" value="none"></div></div>
+<div class="slot" data-id="retry"><div class="nm">もう一度（やり直しの決定）</div><div class="ds">スロット: retry</div>
+<div class="sec">第1弾の候補</div>
+<div class="c"><button data-f="snd/retry_0.wav">▶</button>
+<label>旧1: confirmation_001.ogg <small>kenney / CC0 / 0.29秒</small></label>
+<input type="radio" name="r_retry" value="o1"></div>
+<div class="c"><button data-f="snd/retry_1.wav">▶</button>
+<label>旧2: select_005.ogg <small>kenney / CC0 / 0.38秒</small></label>
+<input type="radio" name="r_retry" value="o2"></div>
+<div class="c"><button data-f="snd/retry_2.mp3">▶</button>
+<label>旧3: Confirmation tone <span class="cur">★いま使用中</span><small>mixkit / Mixkit Free / 1.3秒</small></label>
+<input type="radio" name="r_retry" value="o3" checked></div>
+<div class="sec new">再探索の候補</div>
+<div class="c"><button data-f="snd2/n_retry_0.mp3">▶</button>
+<label>新1: Button 1<small>soundjay / SoundJay Free / 0.65秒</small></label>
+<input type="radio" name="r_retry" value="n1"></div>
+<div class="c"><button data-f="snd2/n_retry_1.mp3">▶</button>
+<label>新2: Button 4<small>soundjay / SoundJay Free / 0.68秒</small></label>
+<input type="radio" name="r_retry" value="n2"></div>
+<div class="c"><button data-f="snd2/n_retry_2.wav">▶</button>
+<label>新3: Menu Selection Click<small>opengameart / CC-BY 3.0 / 0.23秒</small></label>
+<input type="radio" name="r_retry" value="n3"></div>
+<div class="c"><button disabled style="opacity:.3">－</button>
+<label>音なし（この場面では鳴らさない）</label>
+<input type="radio" name="r_retry" value="none"></div></div>
+<h2>G UI</h2>
+<div class="slot" data-id="ui_move"><div class="nm">武器カルーセルを送る（1コマ）</div><div class="ds">スロット: ui_move</div>
+<div class="sec">第1弾の候補</div>
+<div class="c"><button data-f="snd/ui_move_0.wav">▶</button>
+<label>旧1: tick_001.ogg <small>kenney / CC0 / 0.02秒</small></label>
+<input type="radio" name="r_ui_move" value="o1"></div>
+<div class="c"><button data-f="snd/ui_move_1.wav">▶</button>
+<label>旧2: click_002.ogg <span class="cur">★いま使用中</span><small>kenney / CC0 / 0.01秒</small></label>
+<input type="radio" name="r_ui_move" value="o2" checked></div>
+<div class="c"><button data-f="snd/ui_move_2.wav">▶</button>
+<label>旧3: back_002.ogg <small>kenney / CC0 / 0.07秒</small></label>
+<input type="radio" name="r_ui_move" value="o3"></div>
+<div class="sec new">再探索の候補</div>
+<div class="c"><button data-f="snd2/n_ui_move_0.wav">▶</button>
+<label>新1: Click<small>opengameart / CC0 / 0.04秒</small></label>
+<input type="radio" name="r_ui_move" value="n1"></div>
+<div class="c"><button data-f="snd2/n_ui_move_1.wav">▶</button>
+<label>新2: mouse click<small>opengameart / CC0 / 0.11秒</small></label>
+<input type="radio" name="r_ui_move" value="n2"></div>
+<div class="c"><button data-f="snd2/n_ui_move_2.mp3">▶</button>
+<label>新3: Button 6<small>soundjay / SoundJay Free / 0.5秒</small></label>
+<input type="radio" name="r_ui_move" value="n3"></div>
+<div class="c"><button disabled style="opacity:.3">－</button>
+<label>音なし（この場面では鳴らさない）</label>
+<input type="radio" name="r_ui_move" value="none"></div></div>
+<div class="slot" data-id="ui_equip"><div class="nm">装備を決定</div><div class="ds">スロット: ui_equip</div>
+<div class="sec">第1弾の候補</div>
+<div class="c"><button data-f="snd/ui_equip_0.wav">▶</button>
+<label>旧1: confirmation_002.ogg <small>kenney / CC0 / 0.54秒</small></label>
+<input type="radio" name="r_ui_equip" value="o1"></div>
+<div class="c"><button data-f="snd/ui_equip_1.wav">▶</button>
+<label>旧2: switch_002.ogg <span class="cur">★いま使用中</span><small>kenney / CC0 / 0.61秒</small></label>
+<input type="radio" name="r_ui_equip" value="o2" checked></div>
+<div class="c"><button data-f="snd/ui_equip_2.wav">▶</button>
+<label>旧3: click_005.ogg <small>kenney / CC0 / 0.01秒</small></label>
+<input type="radio" name="r_ui_equip" value="o3"></div>
+<div class="sec new">再探索の候補</div>
+<div class="c"><button data-f="snd2/n_ui_equip_1.mp3">▶</button>
+<label>新1: Button 3<small>soundjay / SoundJay Free / 0.42秒</small></label>
+<input type="radio" name="r_ui_equip" value="n1"></div>
+<div class="c"><button data-f="snd2/n_ui_equip_2.mp3">▶</button>
+<label>新2: click 1<small>opengameart / CC0 / 0.24秒</small></label>
+<input type="radio" name="r_ui_equip" value="n2"></div>
+<div class="c"><button disabled style="opacity:.3">－</button>
+<label>音なし（この場面では鳴らさない）</label>
+<input type="radio" name="r_ui_equip" value="none"></div></div>
+<div class="slot" data-id="ui_map"><div class="nm">見取り図の開閉</div><div class="ds">スロット: ui_map</div>
+<div class="sec">第1弾の候補</div>
+<div class="c"><button data-f="snd/ui_map_0.wav">▶</button>
+<label>旧1: maximize_006.ogg <small>kenney / CC0 / 0.38秒</small></label>
+<input type="radio" name="r_ui_map" value="o1"></div>
+<div class="c"><button data-f="snd/ui_map_1.wav">▶</button>
+<label>旧2: minimize_006.ogg <small>kenney / CC0 / 0.38秒</small></label>
+<input type="radio" name="r_ui_map" value="o2"></div>
+<div class="c"><button data-f="snd/ui_map_2.wav">▶</button>
+<label>旧3: toggle_002.ogg <span class="cur">★いま使用中</span><small>kenney / CC0 / 0.14秒</small></label>
+<input type="radio" name="r_ui_map" value="o3" checked></div>
+<div class="sec new">再探索の候補</div>
+<div class="c"><button data-f="snd2/n_ui_map_0.mp3">▶</button>
+<label>新1: Button 7<small>soundjay / SoundJay Free / 0.47秒</small></label>
+<input type="radio" name="r_ui_map" value="n1"></div>
+<div class="c"><button data-f="snd2/n_ui_map_1.mp3">▶</button>
+<label>新2: Beep 03<small>soundjay / SoundJay Free / 0.5秒</small></label>
+<input type="radio" name="r_ui_map" value="n2"></div>
+<div class="c"><button data-f="snd2/n_ui_map_2.mp3">▶</button>
+<label>新3: click 4<small>opengameart / CC0 / 0.08秒</small></label>
+<input type="radio" name="r_ui_map" value="n3"></div>
+<div class="c"><button disabled style="opacity:.3">－</button>
+<label>音なし（この場面では鳴らさない）</label>
+<input type="radio" name="r_ui_map" value="none"></div></div>
+<div class="slot" data-id="ui_target"><div class="nm">敵をタップ（構え開始）</div><div class="ds">スロット: ui_target</div>
+<div class="sec">第1弾の候補</div>
+<div class="c"><button data-f="snd/ui_target_0.wav">▶</button>
+<label>旧1: select_002.ogg <small>kenney / CC0 / 0.04秒</small></label>
+<input type="radio" name="r_ui_target" value="o1"></div>
+<div class="c"><button data-f="snd/ui_target_1.wav">▶</button>
+<label>旧2: pluck_001.ogg <small>kenney / CC0 / 0.1秒</small></label>
+<input type="radio" name="r_ui_target" value="o2"></div>
+<div class="c"><button data-f="snd/ui_target_2.mp3">▶</button>
+<label>旧3: Handgun click <span class="cur">★いま使用中</span><small>mixkit / Mixkit Free / 0.93秒</small></label>
+<input type="radio" name="r_ui_target" value="o3" checked></div>
+<div class="sec new">再探索の候補</div>
+<div class="c"><button data-f="snd2/n_ui_target_0.mp3">▶</button>
+<label>新1: Gun Trigger Click 01<small>soundjay / SoundJay Free / 0.9秒</small></label>
+<input type="radio" name="r_ui_target" value="n1"></div>
+<div class="c"><button data-f="snd2/n_ui_target_1.mp3">▶</button>
+<label>新2: Button 8<small>soundjay / SoundJay Free / 1.04秒</small></label>
+<input type="radio" name="r_ui_target" value="n2"></div>
+<div class="c"><button data-f="snd2/n_ui_target_2.mp3">▶</button>
+<label>新3: click 2<small>opengameart / CC0 / 0.17秒</small></label>
+<input type="radio" name="r_ui_target" value="n3"></div>
+<div class="c"><button disabled style="opacity:.3">－</button>
+<label>音なし（この場面では鳴らさない）</label>
+<input type="radio" name="r_ui_target" value="none"></div></div>
+<div id="out"><button id="dump">選びを書き出す</button><textarea id="outT" readonly></textarea></div>
+<script>
+let cur=null,curBtn=null;
+document.querySelectorAll('.c button[data-f]').forEach(b=>{b.addEventListener('click',()=>{
+ if(cur){cur.pause();curBtn.classList.remove('playing');if(curBtn===b){cur=null;curBtn=null;return;}}
+ cur=new Audio(b.dataset.f);curBtn=b;b.classList.add('playing');
+ cur.play().catch(()=>{});cur.onended=()=>{b.classList.remove('playing');cur=null;curBtn=null;};});});
+const KEY='seSel2';
+try{const sv=JSON.parse(localStorage.getItem(KEY)||'{}');
+ for(const k in sv){const r=document.querySelector(`[name="r_${k}"][value="${sv[k]}"]`);r&&(r.checked=true);}}catch(e){}
+document.querySelectorAll('input[type=radio]').forEach(r=>r.addEventListener('change',()=>{
+ try{const sv=JSON.parse(localStorage.getItem(KEY)||'{}');sv[r.name.slice(2)]=r.value;localStorage.setItem(KEY,JSON.stringify(sv));}catch(e){}}));
+document.getElementById('dump').addEventListener('click',()=>{
+ const t=document.getElementById('outT');const rows=[];
+ document.querySelectorAll('.slot').forEach(s=>{const c=s.querySelector('input:checked');
+  rows.push(s.dataset.id+'='+(c?c.value:'-'));});
+ t.value=rows.join(' ');t.style.display='block';t.select();});
+</script></body></html>

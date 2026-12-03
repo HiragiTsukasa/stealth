@@ -1,0 +1,748 @@
+{
+ "walk": [
+  {
+   "file": "t_walk_0.wav",
+   "src": "bigsoundbank.com",
+   "lic": "Free (BigSoundBank)",
+   "label": "靴のコンクリ足音（切り出し）",
+   "dur": 0.5,
+   "ref": "https://bigsoundbank.com/UPLOAD/ogg/0514.ogg（単発を切り出し）"
+  },
+  {
+   "file": "t_walk_1.wav",
+   "src": "bigsoundbank.com",
+   "lic": "Free (BigSoundBank)",
+   "label": "寄木張りの足音（切り出し）",
+   "dur": 0.46,
+   "ref": "https://bigsoundbank.com/UPLOAD/ogg/0376.ogg（単発を切り出し）"
+  }
+ ],
+ "run": [
+  {
+   "file": "t_run_0.wav",
+   "src": "bigsoundbank.com",
+   "lic": "Free (BigSoundBank)",
+   "label": "速い足音コンクリ（切り出し）",
+   "dur": 0.45,
+   "ref": "https://bigsoundbank.com/UPLOAD/ogg/1318.ogg（単発を切り出し）"
+  },
+  {
+   "file": "t_run_1.wav",
+   "src": "bigsoundbank.com",
+   "lic": "Free (BigSoundBank)",
+   "label": "石段の足音（切り出し）",
+   "dur": 0.5,
+   "ref": "https://bigsoundbank.com/UPLOAD/ogg/0606.ogg（単発を切り出し）"
+  }
+ ],
+ "sneak": [
+  {
+   "file": "t_sneak_0.wav",
+   "src": "bigsoundbank.com",
+   "lic": "Free (BigSoundBank)",
+   "label": "長い草の足音（切り出し）",
+   "dur": 0.55,
+   "ref": "https://bigsoundbank.com/UPLOAD/ogg/0855.ogg（単発を切り出し）"
+  },
+  {
+   "file": "t_sneak_1.wav",
+   "src": "bigsoundbank.com",
+   "lic": "Free (BigSoundBank)",
+   "label": "霜草の足音（切り出し）",
+   "dur": 0.55,
+   "ref": "https://bigsoundbank.com/UPLOAD/ogg/0882.ogg（単発を切り出し）"
+  }
+ ],
+ "crawl": [
+  {
+   "file": "t_crawl_0.wav",
+   "src": "bigsoundbank.com",
+   "lic": "Free (BigSoundBank)",
+   "label": "布の擦れ（切り出し）",
+   "dur": 0.87,
+   "ref": "https://bigsoundbank.com/UPLOAD/ogg/0013.ogg（単発を切り出し）"
+  },
+  {
+   "file": "t_crawl_1.wav",
+   "src": "bigsoundbank.com",
+   "lic": "Free (BigSoundBank)",
+   "label": "コートの擦れ（切り出し）",
+   "dur": 1.1,
+   "ref": "https://bigsoundbank.com/UPLOAD/ogg/1104.ogg（単発を切り出し）"
+  }
+ ],
+ "posture": [
+  {
+   "file": "t_posture_0.wav",
+   "src": "bigsoundbank.com",
+   "lic": "Free (BigSoundBank)",
+   "label": "コートの擦れ2（切り出し）",
+   "dur": 0.9,
+   "ref": "https://bigsoundbank.com/UPLOAD/ogg/1104.ogg（単発を切り出し）"
+  },
+  {
+   "file": "t_posture_1.wav",
+   "src": "bigsoundbank.com",
+   "lic": "Free (BigSoundBank)",
+   "label": "布の擦れ2（切り出し）",
+   "dur": 0.79,
+   "ref": "https://bigsoundbank.com/UPLOAD/ogg/0013.ogg（単発を切り出し）"
+  }
+ ],
+ "vault": [
+  {
+   "file": "n_vault_0.wav",
+   "src": "opengameart",
+   "lic": "CC0",
+   "label": "Jump Landing",
+   "dur": 0.41,
+   "ref": "https://opengameart.org/sites/default/files/jumpland.wav"
+  },
+  {
+   "file": "n_vault_1.wav",
+   "src": "opengameart",
+   "lic": "CC0",
+   "label": "Jump 1",
+   "dur": 0.59,
+   "ref": "https://opengameart.org/sites/default/files/Jump%201.wav"
+  },
+  {
+   "file": "n_vault_2.mp3",
+   "src": "quicksounds",
+   "lic": "QuickSounds Free",
+   "label": "Medium Body Falls On Wood",
+   "dur": 1.59,
+   "ref": "https://quicksounds.com/uploads/tracks/64550247_502664579_444726085.mp3"
+  }
+ ],
+ "wallstick": [
+  {
+   "file": "n_wallstick_1.mp3",
+   "src": "soundjay",
+   "lic": "SoundJay Free",
+   "label": "Belt 2",
+   "dur": 1.47,
+   "ref": "https://www.soundjay.com/cloth_c2026/sounds/belt-2.mp3"
+  },
+  {
+   "file": "t_wallstick_0.wav",
+   "src": "bigsoundbank.com",
+   "lic": "Free (BigSoundBank)",
+   "label": "コートの擦れ3（切り出し）",
+   "dur": 0.63,
+   "ref": "https://bigsoundbank.com/UPLOAD/ogg/1104.ogg（単発を切り出し）"
+  }
+ ],
+ "peek": [
+  {
+   "file": "n_peek_0.mp3",
+   "src": "soundjay",
+   "lic": "SoundJay Free",
+   "label": "Scratching 1",
+   "dur": 1.27,
+   "ref": "https://www.soundjay.com/human_c2026/sounds/scratching-1.mp3"
+  },
+  {
+   "file": "t_peek_0.wav",
+   "src": "bigsoundbank.com",
+   "lic": "Free (BigSoundBank)",
+   "label": "布の擦れ3（切り出し）",
+   "dur": 0.1,
+   "ref": "https://bigsoundbank.com/UPLOAD/ogg/0013.ogg（単発を切り出し）"
+  }
+ ],
+ "shot_hg": [
+  {
+   "file": "n_shot_hg_0.mp3",
+   "src": "soundjay",
+   "lic": "SoundJay Free",
+   "label": "Gun Gunshot 01",
+   "dur": 1.53,
+   "ref": "https://www.soundjay.com/mechanical_c2026/sounds/gun-gunshot-01.mp3"
+  },
+  {
+   "file": "n_shot_hg_1.mp3",
+   "src": "soundjay",
+   "lic": "SoundJay Free",
+   "label": "Gun Gunshot 02",
+   "dur": 1.6,
+   "ref": "https://www.soundjay.com/mechanical_c2026/sounds/gun-gunshot-02.mp3"
+  },
+  {
+   "file": "n_shot_hg_2.mp3",
+   "src": "quicksounds",
+   "lic": "QuickSounds Free",
+   "label": "Pistol sound effect",
+   "dur": 1.15,
+   "ref": "https://quicksounds.com/uploads/tracks/1392748149_1191563269_817382433.mp3"
+  },
+  {
+   "file": "n_shot_hg_3.mp3",
+   "src": "quicksounds",
+   "lic": "QuickSounds Free",
+   "label": "Real gunshot",
+   "dur": 1.96,
+   "ref": "https://quicksounds.com/uploads/tracks/1445315535_504846521_1834124742.mp3"
+  }
+ ],
+ "shot_rf": [
+  {
+   "file": "n_shot_rf_0.mp3",
+   "src": "quicksounds",
+   "lic": "QuickSounds Free",
+   "label": "AK-47 Gunshot",
+   "dur": 4.52,
+   "ref": "https://quicksounds.com/uploads/tracks/1350162635_2116284023_1778593101.mp3"
+  },
+  {
+   "file": "n_shot_rf_1.mp3",
+   "src": "soundjay",
+   "lic": "SoundJay Free",
+   "label": "Machine Gun 01",
+   "dur": 2.34,
+   "ref": "https://www.soundjay.com/mechanical_c2026/sounds/machine-gun-01.mp3"
+  },
+  {
+   "file": "n_shot_rf_2.mp3",
+   "src": "quicksounds",
+   "lic": "QuickSounds Free",
+   "label": "Gun shots",
+   "dur": 4.81,
+   "ref": "https://quicksounds.com/uploads/tracks/553886184_177120778_453083144.mp3"
+  }
+ ],
+ "shot_sr": [
+  {
+   "file": "n_shot_sr_0.mp3",
+   "src": "soundjay",
+   "lic": "SoundJay Free",
+   "label": "Gun Gunshot 02",
+   "dur": 1.6,
+   "ref": "https://www.soundjay.com/mechanical_c2026/sounds/gun-gunshot-02.mp3"
+  },
+  {
+   "file": "n_shot_sr_1.mp3",
+   "src": "quicksounds",
+   "lic": "QuickSounds Free",
+   "label": "Real gunshot",
+   "dur": 1.96,
+   "ref": "https://quicksounds.com/uploads/tracks/1445315535_504846521_1834124742.mp3"
+  },
+  {
+   "file": "n_shot_sr_2.mp3",
+   "src": "quicksounds",
+   "lic": "QuickSounds Free",
+   "label": "GunShoting",
+   "dur": 1.8,
+   "ref": "https://quicksounds.com/uploads/tracks/797154985_1612272150_461699994.mp3"
+  }
+ ],
+ "reload_hg": [
+  {
+   "file": "n_reload_hg_0.mp3",
+   "src": "quicksounds",
+   "lic": "QuickSounds Free",
+   "label": "Shotgun Reload",
+   "dur": 1.06,
+   "ref": "https://quicksounds.com/uploads/tracks/400289910_781773505_495035192.mp3"
+  },
+  {
+   "file": "n_reload_hg_1.mp3",
+   "src": "soundjay",
+   "lic": "SoundJay Free",
+   "label": "Gun Cocking 02",
+   "dur": 1.23,
+   "ref": "https://www.soundjay.com/mechanical_c2026/sounds/gun-cocking-02.mp3"
+  }
+ ],
+ "reload_rf": [
+  {
+   "file": "n_reload_rf_1.mp3",
+   "src": "quicksounds",
+   "lic": "QuickSounds Free",
+   "label": "Shotgun Reload",
+   "dur": 1.06,
+   "ref": "https://quicksounds.com/uploads/tracks/400289910_781773505_495035192.mp3"
+  },
+  {
+   "file": "n_reload_rf_2.mp3",
+   "src": "soundjay",
+   "lic": "SoundJay Free",
+   "label": "Gun Cocking 03",
+   "dur": 1.33,
+   "ref": "https://www.soundjay.com/mechanical_c2026/sounds/gun-cocking-03.mp3"
+  }
+ ],
+ "bolt": [
+  {
+   "file": "n_bolt_0.mp3",
+   "src": "soundjay",
+   "lic": "SoundJay Free",
+   "label": "Gun Cocking 01",
+   "dur": 0.77,
+   "ref": "https://www.soundjay.com/mechanical_c2026/sounds/gun-cocking-01.mp3"
+  },
+  {
+   "file": "n_bolt_2.mp3",
+   "src": "quicksounds",
+   "lic": "QuickSounds Free",
+   "label": "Weapon Rifle Cock From Distance 2",
+   "dur": 0.5,
+   "ref": "https://quicksounds.com/uploads/tracks/1525828554_8836919_656353473.mp3"
+  }
+ ],
+ "equip": [
+  {
+   "file": "n_equip_2.mp3",
+   "src": "soundjay",
+   "lic": "SoundJay Free",
+   "label": "Gun Trigger Click 01",
+   "dur": 0.9,
+   "ref": "https://www.soundjay.com/mechanical_c2026/sounds/gun-trigger-click-01.mp3"
+  }
+ ],
+ "scope": [
+  {
+   "file": "n_scope_0.mp3",
+   "src": "quicksounds",
+   "lic": "QuickSounds Free",
+   "label": "Zoom Sniper Scope In",
+   "dur": 0.25,
+   "ref": "https://quicksounds.com/uploads/tracks/801466788_1663718241_2145817179.mp3"
+  },
+  {
+   "file": "n_scope_1.mp3",
+   "src": "quicksounds",
+   "lic": "QuickSounds Free",
+   "label": "Zoom Sniper Scope Out",
+   "dur": 0.25,
+   "ref": "https://quicksounds.com/uploads/tracks/1574001152_1357645980_1057782260.mp3"
+  }
+ ],
+ "impact_wall": [
+  {
+   "file": "n_impact_wall_0.mp3",
+   "src": "bigsoundbank",
+   "lic": "Free (BigSoundBank)",
+   "label": "Hammer fall on concrete",
+   "dur": 1.29,
+   "ref": "https://bigsoundbank.com/UPLOAD/mp3/1108.mp3"
+  },
+  {
+   "file": "n_impact_wall_2.wav",
+   "src": "opengameart",
+   "lic": "CC0",
+   "label": "Metal Impact clink",
+   "dur": 0.31,
+   "ref": "https://opengameart.org/sites/default/files/clink1_0.wav"
+  }
+ ],
+ "hit_enemy": [
+  {
+   "file": "n_hit_enemy_1.mp3",
+   "src": "quicksounds",
+   "lic": "QuickSounds Free",
+   "label": "Real punch",
+   "dur": 1.54,
+   "ref": "https://quicksounds.com/uploads/tracks/889665062_1274152899_463942113.mp3"
+  }
+ ],
+ "enemy_down": [
+  {
+   "file": "n_enemy_down_0.mp3",
+   "src": "quicksounds",
+   "lic": "QuickSounds Free",
+   "label": "Body Fall",
+   "dur": 1.75,
+   "ref": "https://quicksounds.com/uploads/tracks/841051440_1541443563_580828272.mp3"
+  },
+  {
+   "file": "n_enemy_down_1.mp3",
+   "src": "quicksounds",
+   "lic": "QuickSounds Free",
+   "label": "Medium Body Falls On Wood",
+   "dur": 1.59,
+   "ref": "https://quicksounds.com/uploads/tracks/64550247_502664579_444726085.mp3"
+  },
+  {
+   "file": "n_enemy_down_2.wav",
+   "src": "opengameart",
+   "lic": "CC-BY 3.0",
+   "label": "Thud Underfoot",
+   "dur": 2.36,
+   "ref": "https://opengameart.org/sites/default/files/Thud%20Underfoot.wav"
+  }
+ ],
+ "choke": [
+  {
+   "file": "n_choke_1.mp3",
+   "src": "soundjay",
+   "lic": "SoundJay Free",
+   "label": "Bone Crack 1",
+   "dur": 0.65,
+   "ref": "https://www.soundjay.com/human_c2026/sounds/bone-crack-1.mp3"
+  },
+  {
+   "file": "t_choke_0.wav",
+   "src": "opengameart.org",
+   "lic": "CC0",
+   "label": "男の呻き3（切り出し）",
+   "dur": 0.44,
+   "ref": "https://opengameart.org/sites/default/files/death%20pain%20grunts.wav（単発を切り出し）"
+  }
+ ],
+ "throw": [
+  {
+   "file": "n_throw_0.mp3",
+   "src": "quicksounds",
+   "lic": "QuickSounds Free",
+   "label": "Fast whoosh",
+   "dur": 1.2,
+   "ref": "https://quicksounds.com/uploads/tracks/315076809_81574124_1020178856.mp3"
+  },
+  {
+   "file": "n_throw_1.mp3",
+   "src": "quicksounds",
+   "lic": "QuickSounds Free",
+   "label": "Whoosh 1",
+   "dur": 1.59,
+   "ref": "https://quicksounds.com/uploads/tracks/1715406064_429703873_664482654.mp3"
+  }
+ ],
+ "throw_land": [
+  {
+   "file": "n_throw_land_0.mp3",
+   "src": "quicksounds",
+   "lic": "QuickSounds Free",
+   "label": "Body Fall",
+   "dur": 1.75,
+   "ref": "https://quicksounds.com/uploads/tracks/841051440_1541443563_580828272.mp3"
+  },
+  {
+   "file": "n_throw_land_1.wav",
+   "src": "opengameart",
+   "lic": "CC-BY 3.0",
+   "label": "Thud Underfoot",
+   "dur": 2.36,
+   "ref": "https://opengameart.org/sites/default/files/Thud%20Underfoot.wav"
+  }
+ ],
+ "carry_up": [
+  {
+   "file": "n_carry_up_1.mp3",
+   "src": "soundjay",
+   "lic": "SoundJay Free",
+   "label": "Jacket Zipper 2",
+   "dur": 1.01,
+   "ref": "https://www.soundjay.com/cloth_c2026/sounds/jacket-zipper-2.mp3"
+  },
+  {
+   "file": "n_carry_up_2.mp3",
+   "src": "quicksounds",
+   "lic": "QuickSounds Free",
+   "label": "T-shirt Scrubing 3",
+   "dur": 1.67,
+   "ref": "https://quicksounds.com/uploads/tracks/1501502439_1322381508_1607043521.mp3"
+  }
+ ],
+ "hide": [
+  {
+   "file": "n_hide_0.mp3",
+   "src": "soundjay",
+   "lic": "SoundJay Free",
+   "label": "Trap Door 1",
+   "dur": 1.73,
+   "ref": "https://www.soundjay.com/door_c2026/sounds/trap-door-1.mp3"
+  }
+ ],
+ "door_open": [
+  {
+   "file": "n_door_open_0.mp3",
+   "src": "soundjay",
+   "lic": "SoundJay Free",
+   "label": "Door 1 Open",
+   "dur": 1.11,
+   "ref": "https://www.soundjay.com/door_c2026/sounds/door-1-open.mp3"
+  },
+  {
+   "file": "n_door_open_1.mp3",
+   "src": "soundjay",
+   "lic": "SoundJay Free",
+   "label": "Door 2 Open",
+   "dur": 0.84,
+   "ref": "https://www.soundjay.com/door_c2026/sounds/door-2-open.mp3"
+  }
+ ],
+ "door_close": [
+  {
+   "file": "n_door_close_0.mp3",
+   "src": "soundjay",
+   "lic": "SoundJay Free",
+   "label": "Door 1 Close",
+   "dur": 1.97,
+   "ref": "https://www.soundjay.com/door_c2026/sounds/door-1-close.mp3"
+  },
+  {
+   "file": "n_door_close_1.mp3",
+   "src": "soundjay",
+   "lic": "SoundJay Free",
+   "label": "Door 2 Close",
+   "dur": 1.18,
+   "ref": "https://www.soundjay.com/door_c2026/sounds/door-2-close.mp3"
+  },
+  {
+   "file": "n_door_close_2.mp3",
+   "src": "soundjay",
+   "lic": "SoundJay Free",
+   "label": "Door 3 Close",
+   "dur": 1.95,
+   "ref": "https://www.soundjay.com/door_c2026/sounds/door-3-close.mp3"
+  }
+ ],
+ "door_peek": [
+  {
+   "file": "n_door_peek_1.mp3",
+   "src": "soundjay",
+   "lic": "SoundJay Free",
+   "label": "Creaking Door 2",
+   "dur": 3.05,
+   "ref": "https://www.soundjay.com/door_c2026/sounds/creaking-door-2.mp3"
+  }
+ ],
+ "sus_q": [
+  {
+   "file": "n_sus_q_0.mp3",
+   "src": "soundjay",
+   "lic": "SoundJay Free",
+   "label": "Beep 05",
+   "dur": 0.99,
+   "ref": "https://www.soundjay.com/buttons_c2026/sounds/beep-05.mp3"
+  },
+  {
+   "file": "n_sus_q_1.wav",
+   "src": "opengameart",
+   "lic": "CC0",
+   "label": "Beep Tone",
+   "dur": 0.1,
+   "ref": "https://opengameart.org/sites/default/files/beep.wav"
+  },
+  {
+   "file": "n_sus_q_2.mp3",
+   "src": "quicksounds",
+   "lic": "QuickSounds Free",
+   "label": "Pop Sound Effect",
+   "dur": 0.73,
+   "ref": "https://quicksounds.com/uploads/tracks/284732349_292348423_24807699.mp3"
+  }
+ ],
+ "spot": [
+  {
+   "file": "n_spot_0.ogg",
+   "src": "opengameart",
+   "lic": "CC0",
+   "label": "Short alarm",
+   "dur": 1.71,
+   "ref": "https://opengameart.org/sites/default/files/alarm_0.ogg"
+  },
+  {
+   "file": "n_spot_1.mp3",
+   "src": "soundjay",
+   "lic": "SoundJay Free",
+   "label": "Beep 09",
+   "dur": 0.99,
+   "ref": "https://www.soundjay.com/buttons_c2026/sounds/beep-09.mp3"
+  },
+  {
+   "file": "n_spot_2.wav",
+   "src": "opengameart",
+   "lic": "CC-BY 3.0",
+   "label": "Select Beep",
+   "dur": 0.4,
+   "ref": "https://opengameart.org/sites/default/files/select_blip6.wav"
+  }
+ ],
+ "shout": [
+  {
+   "file": "t_shout_0.wav",
+   "src": "opengameart.org",
+   "lic": "CC0",
+   "label": "男の呻き1（切り出し）",
+   "dur": 1.2,
+   "ref": "https://opengameart.org/sites/default/files/death%20pain%20grunts.wav（単発を切り出し）"
+  },
+  {
+   "file": "t_shout_1.wav",
+   "src": "opengameart.org",
+   "lic": "CC0",
+   "label": "男の呻き2（切り出し）",
+   "dur": 0.96,
+   "ref": "https://opengameart.org/sites/default/files/death%20pain%20grunts.wav（単発を切り出し）"
+  }
+ ],
+ "hurt": [
+  {
+   "file": "n_hurt_0.mp3",
+   "src": "quicksounds",
+   "lic": "QuickSounds Free",
+   "label": "Punch! Sound",
+   "dur": 0.89,
+   "ref": "https://quicksounds.com/uploads/tracks/390249463_1328292623_1639089860.mp3"
+  },
+  {
+   "file": "t_hurt_0.wav",
+   "src": "opengameart.org",
+   "lic": "CC0",
+   "label": "男の呻き4（切り出し）",
+   "dur": 0.9,
+   "ref": "https://opengameart.org/sites/default/files/death%20pain%20grunts.wav（単発を切り出し）"
+  }
+ ],
+ "dead": [
+  {
+   "file": "n_dead_0.ogg",
+   "src": "kenney",
+   "lic": "CC0",
+   "label": "jingles_HIT16.ogg",
+   "dur": 0.29,
+   "ref": "/tmp/claude-0/-home-user-stealth/7e725119-88df-53a3-b20f-80f82e205248/scratchpad/se/dl/k_music-jingles/Audio/Hit jingles/jingles_HIT16.ogg"
+  },
+  {
+   "file": "n_dead_1.ogg",
+   "src": "kenney",
+   "lic": "CC0",
+   "label": "jingles_NES07.ogg",
+   "dur": 0.75,
+   "ref": "/tmp/claude-0/-home-user-stealth/7e725119-88df-53a3-b20f-80f82e205248/scratchpad/se/dl/k_music-jingles/Audio/8-Bit jingles/jingles_NES07.ogg"
+  },
+  {
+   "file": "n_dead_2.ogg",
+   "src": "kenney",
+   "lic": "CC0",
+   "label": "jingles_NES10.ogg",
+   "dur": 0.41,
+   "ref": "/tmp/claude-0/-home-user-stealth/7e725119-88df-53a3-b20f-80f82e205248/scratchpad/se/dl/k_music-jingles/Audio/8-Bit jingles/jingles_NES10.ogg"
+  }
+ ],
+ "retry": [
+  {
+   "file": "n_retry_0.mp3",
+   "src": "soundjay",
+   "lic": "SoundJay Free",
+   "label": "Button 1",
+   "dur": 0.65,
+   "ref": "https://www.soundjay.com/buttons_c2026/sounds/button-1.mp3"
+  },
+  {
+   "file": "n_retry_1.mp3",
+   "src": "soundjay",
+   "lic": "SoundJay Free",
+   "label": "Button 4",
+   "dur": 0.68,
+   "ref": "https://www.soundjay.com/buttons_c2026/sounds/button-4.mp3"
+  },
+  {
+   "file": "n_retry_2.wav",
+   "src": "opengameart",
+   "lic": "CC-BY 3.0",
+   "label": "Menu Selection Click",
+   "dur": 0.23,
+   "ref": "https://opengameart.org/sites/default/files/Menu%20Selection%20Click.wav"
+  }
+ ],
+ "ui_move": [
+  {
+   "file": "n_ui_move_0.wav",
+   "src": "opengameart",
+   "lic": "CC0",
+   "label": "Click",
+   "dur": 0.04,
+   "ref": "https://opengameart.org/sites/default/files/click.wav"
+  },
+  {
+   "file": "n_ui_move_1.wav",
+   "src": "opengameart",
+   "lic": "CC0",
+   "label": "mouse click",
+   "dur": 0.11,
+   "ref": "https://opengameart.org/sites/default/files/mouseclick.wav"
+  },
+  {
+   "file": "n_ui_move_2.mp3",
+   "src": "soundjay",
+   "lic": "SoundJay Free",
+   "label": "Button 6",
+   "dur": 0.5,
+   "ref": "https://www.soundjay.com/buttons_c2026/sounds/button-6.mp3"
+  }
+ ],
+ "ui_equip": [
+  {
+   "file": "n_ui_equip_1.mp3",
+   "src": "soundjay",
+   "lic": "SoundJay Free",
+   "label": "Button 3",
+   "dur": 0.42,
+   "ref": "https://www.soundjay.com/buttons_c2026/sounds/button-3.mp3"
+  },
+  {
+   "file": "n_ui_equip_2.mp3",
+   "src": "opengameart",
+   "lic": "CC0",
+   "label": "click 1",
+   "dur": 0.24,
+   "ref": "https://opengameart.org/sites/default/files/click_sound_1.mp3"
+  }
+ ],
+ "ui_map": [
+  {
+   "file": "n_ui_map_0.mp3",
+   "src": "soundjay",
+   "lic": "SoundJay Free",
+   "label": "Button 7",
+   "dur": 0.47,
+   "ref": "https://www.soundjay.com/buttons_c2026/sounds/button-7.mp3"
+  },
+  {
+   "file": "n_ui_map_1.mp3",
+   "src": "soundjay",
+   "lic": "SoundJay Free",
+   "label": "Beep 03",
+   "dur": 0.5,
+   "ref": "https://www.soundjay.com/buttons_c2026/sounds/beep-03.mp3"
+  },
+  {
+   "file": "n_ui_map_2.mp3",
+   "src": "opengameart",
+   "lic": "CC0",
+   "label": "click 4",
+   "dur": 0.08,
+   "ref": "https://opengameart.org/sites/default/files/click_sound_4.mp3"
+  }
+ ],
+ "ui_target": [
+  {
+   "file": "n_ui_target_0.mp3",
+   "src": "soundjay",
+   "lic": "SoundJay Free",
+   "label": "Gun Trigger Click 01",
+   "dur": 0.9,
+   "ref": "https://www.soundjay.com/mechanical_c2026/sounds/gun-trigger-click-01.mp3"
+  },
+  {
+   "file": "n_ui_target_1.mp3",
+   "src": "soundjay",
+   "lic": "SoundJay Free",
+   "label": "Button 8",
+   "dur": 1.04,
+   "ref": "https://www.soundjay.com/buttons_c2026/sounds/button-8.mp3"
+  },
+  {
+   "file": "n_ui_target_2.mp3",
+   "src": "opengameart",
+   "lic": "CC0",
+   "label": "click 2",
+   "dur": 0.17,
+   "ref": "https://opengameart.org/sites/default/files/click_sound_2.mp3"
+  }
+ ]
+}
