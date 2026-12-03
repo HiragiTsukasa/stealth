@@ -17,11 +17,14 @@ body{margin:0;background:#101217;color:#e9ebef;font-family:-apple-system,"Hiragi
 .hp i{display:block;width:72%;height:100%;border-radius:6px;background:#7fc46a}
 .pose{position:absolute;right:4%;top:10px;width:42%;height:44px;border-radius:13px;background:rgba(12,14,18,.55);border:1px solid rgba(255,255,255,.18);display:flex}
 .pose .pic{flex:1;display:flex;align-items:center;justify-content:center}
-.pose .pic svg{height:62%}.pose svg *{fill:#8d96a4}
+.pose .pic:nth-child(1) svg{height:64%}
+.pose .pic:nth-child(2) svg{height:56%}
+.pose .pic:nth-child(3) svg{width:62%;height:auto}
+.pose svg *{fill:#8d96a4}
 .pose .pic.on{border:2px solid #f0b23a;border-radius:10px;margin:3px}.pose .pic.on svg *{fill:#f0b23a}
-.band{position:absolute;left:4%;right:4%;top:66px;height:64px;border-radius:14px;background:rgba(12,14,18,.55);border:1px solid rgba(255,255,255,.18);
- display:flex;align-items:center;justify-content:center;gap:34px;font-size:11px}
-.band b{border:2.5px solid #f0b23a;border-radius:10px;padding:8px 12px;font-size:12px}
+.band{position:absolute;left:50%;transform:translateX(-50%);top:70px;height:52px;padding:0 16px;border-radius:14px;background:rgba(12,14,18,.55);border:1px solid rgba(255,255,255,.18);
+ display:flex;align-items:center;justify-content:center;gap:18px;font-size:11px}
+.band b{border:2.5px solid #f0b23a;border-radius:10px;padding:7px 11px;font-size:12px}
 .stk{position:absolute;left:9%;bottom:22px;width:112px;height:112px;border-radius:50%;border:2px dashed rgba(255,255,255,.17)}
 .stk:after{content:'';position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.12)}
 .campad{position:absolute;right:9%;bottom:22px;width:112px;height:112px;border-radius:24px;border:2px dashed rgba(140,170,220,.22)}
